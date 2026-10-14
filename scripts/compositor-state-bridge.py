@@ -669,6 +669,36 @@ def _publish_terminal(
             continue
 
 
+def _notify_backend_event(notifications: queue.Queue[tuple[str, Any]]) -> None:
+    """Signal an event, retaining the newest timestamp if the queue is full."""
+    marker = ("event", time.monotonic())
+    try:
+        notifications.put_nowait(marker)
+        return
+    except queue.Full:
+        pass
+
+    # Replace a stale event marker with this event's timestamp. Keeping only
+    # the first marker can end the quiet window too early during a fast burst.
+    try:
+        queued = notifications.get_nowait()
+    except queue.Empty:
+        queued = None
+    if queued is not None and queued[0] != "event":
+        # A terminal marker is not expected while reading events, but preserve
+        # it defensively if the reader lifecycle ever changes.
+        try:
+            notifications.put_nowait(queued)
+        except queue.Full:
+            pass
+        return
+    try:
+        notifications.put_nowait(marker)
+    except queue.Full:
+        # The consumer can race this replacement; another event will retry.
+        pass
+
+
 def _read_backend_events(
     backend: Backend,
     notifications: queue.Queue[tuple[str, Any]],
@@ -683,23 +713,7 @@ def _read_backend_events(
         for _event in backend.events():
             if stop_reader.is_set():
                 return
-            # Carry the latest event time even when the one-slot queue is full.
-            # Otherwise a very fast reader could drop every later marker and let
-            # the consumer's quiet deadline expire from the first event.
-            marker = ("event", time.monotonic())
-            try:
-                notifications.put_nowait(marker)
-            except queue.Full:
-                try:
-                    notifications.get_nowait()
-                except queue.Empty:
-                    pass
-                try:
-                    notifications.put_nowait(marker)
-                except queue.Full:
-                    # The consumer can race this replacement; a later event will
-                    # publish another marker if the event burst is still active.
-                    pass
+            _notify_backend_event(notifications)
     except Exception as exc:
         terminal = ("error", exc)
     else:
