@@ -62,7 +62,7 @@ Scope {
 
     Process {
         id: systemProbe
-        command: [Quickshell.env("HOME") + "/.config/quickshell/collective/scripts/system-stats"]
+        command: [Quickshell.shellDir + "/scripts/system-stats"]
 
         stdout: SplitParser {
             onRead: data => {
