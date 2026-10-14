@@ -68,8 +68,10 @@ def test_stage_header_is_split_with_home_left_and_navigation_right_retaining_all
     assert "anchors.right: parent.right" in navigation
     assert "anchors.rightMargin: 12" in navigation
     assert "navRow.implicitWidth + 20" in navigation
-    for name in ("Home", "Diorama", "Game", "Music", "Timeline", "Recorder", "Observe"):
-        assert f'label: "{name}"' in CANVAS
+    assert 'label: "Home"' not in navigation
+    assert '{id: "home", icon: root.theme.drawer.icons.hub, label: "Home"' not in navigation
+    for name in ("Diorama", "Game", "Music", "Timeline", "Recorder", "Observe"):
+        assert f'label: "{name}"' in navigation
     assert 'sequence: "Tab"' in CANVAS and 'sequence: "Shift+Tab"' in CANVAS
 
 def test_cinema_title_panel_width_tracks_title_and_is_bounded():
