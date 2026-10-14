@@ -11,7 +11,7 @@ SnapshotCompositorState {
     supportsToggleFloating: true
     supportsMoveWindowToWorkspace: true
     supportsToggleWindowState: false
-    bridgeCommand: [Quickshell.env("HOME") + "/.config/quickshell/collective/scripts/compositor-state-bridge.py", "scroll"]
+    bridgeCommand: [Quickshell.shellDir + "/scripts/compositor-state-bridge.py", "scroll"]
 
     function workspaceForIndex(output, idx) {
         const index = Number(idx)
