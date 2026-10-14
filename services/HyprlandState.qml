@@ -11,7 +11,7 @@ SnapshotCompositorState {
     supportsToggleFloating: true
     supportsMoveWindowToWorkspace: true
     supportsToggleWindowState: false
-    bridgeCommand: [Quickshell.env("HOME") + "/.config/quickshell/collective/scripts/compositor-state-bridge.py", "hyprland"]
+    bridgeCommand: [Quickshell.shellDir + "/scripts/compositor-state-bridge.py", "hyprland"]
 
     function windowForId(id) {
         return root.windows.find(win => win && Number(win.id) === Number(id)) || null
