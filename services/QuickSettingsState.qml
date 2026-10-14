@@ -18,7 +18,7 @@ Item {
     property var vpnNames: []
     property bool vpnKnown: false
     readonly property bool vpnBusy: vpnProbe.running
-    readonly property string helper: Quickshell.env("HOME") + "/.config/quickshell/collective/scripts/quick-settings.py"
+    readonly property string helper: Quickshell.shellDir + "/scripts/quick-settings.py"
     readonly property bool connected: !!network && network.connected
     readonly property string connectionType: network ? network.connectionType : "Unavailable"
     readonly property string connectionName: network ? network.connectionName : "Network service unavailable"
