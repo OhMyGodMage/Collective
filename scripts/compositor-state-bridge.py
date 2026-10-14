@@ -21,7 +21,7 @@ import subprocess
 import sys
 import threading
 import time
-from typing import Any, Iterable
+from typing import Any, Callable, Iterable
 
 COMMAND_TIMEOUT = 2.5
 RECONNECT_SECONDS = 1.0
@@ -700,12 +700,13 @@ def consume_event_notifications(
     previous: str,
     notifications: queue.Queue[tuple[str, Exception | None]],
     quiet_window: float = EVENT_DEBOUNCE_SECONDS,
+    monotonic: Callable[[], float] = time.monotonic,
 ) -> str:
     """Refresh after a quiet window, merging event bursts without idle polling."""
     pending = False
     deadline: float | None = None
     while True:
-        timeout = None if deadline is None else max(0.0, deadline - time.monotonic())
+        timeout = None if deadline is None else max(0.0, deadline - monotonic())
         try:
             kind, detail = notifications.get(timeout=timeout)
         except queue.Empty:
@@ -717,7 +718,7 @@ def consume_event_notifications(
 
         if kind == "event":
             pending = True
-            deadline = time.monotonic() + max(0.0, quiet_window)
+            deadline = monotonic() + max(0.0, quiet_window)
             continue
 
         # A disconnected/failed stream cannot deliver more events. Flush its
