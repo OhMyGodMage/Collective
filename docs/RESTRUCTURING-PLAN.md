@@ -1,8 +1,8 @@
 # Collective Quickshell Optimization and Restructuring Plan
 
-**Status:** Candidate path/state isolation and Git-pinned packaging implemented on the working branch; automated and runtime validation pending  
+**Status:** Candidate path/state isolation and Git-pinned packaging implemented; event-burst coalescer added on `work/event-burst-coalescing`; validation pending  
 **Baseline:** `main` at `df2294fdd93d419b66bb3e3835f4fdee7e328c7e` (`Collective 4.17.4 audit snapshot`)  
-**Working branch:** `work/restructure-audit`  
+**Branches:** `work/restructure-audit` (validated base) and `work/event-burst-coalescing` (event-coalescing candidate)  
 **Live installation:** `~/.config/quickshell/collective` — do not edit as part of audit/candidate development
 
 ## Goals
@@ -28,6 +28,7 @@ This is not a backend-removal project by itself. Halley and Hyprland are immedia
 - Previous baseline validation reported `241 passed, 1 skipped`, plus successful `release-audit.py` and `stage-release-audit.py`. Re-run them from the isolated candidate before treating that result as reproducible.
 - Idle runtime sample: `qs -c collective` (PID 1768) started at roughly 364 MiB RSS and ended around 354 MiB RSS over the sample; `halley-state.py` (PID 1924) was about 16.5 MiB RSS. The initial `ps` CPU values were 0.3% and 0.0%. The `top` output showed system-wide CPU, not a reliable per-process CPU profile, so no strong CPU conclusion can be drawn from it.
 - Only the Halley state helper appeared beside Quickshell in that process sample. This is a starting observation, not a full renderer or interaction profile.
+- 2026-10-14 Hyprland idle sample (60 seconds): the live `compositor-state-bridge.py hyprland` helper persisted at **21,764 KiB RSS (~21.3 MiB)**, with `ps` reporting **0.0% CPU** in the sampled rows. CPU was rounded and the command did not count snapshots or measure event-to-update latency; treat this as an idle process/memory observation, not a before/after performance result.
 - `README.md` is materially stale: it describes “Collective Bar v1”, `~/.config/quickshell/collective-bar/`, the first Waybar replacement, and Niri-centric behavior rather than the current 4.17.4 implementation.
 
 ## Architecture map
@@ -94,9 +95,15 @@ This is path/state isolation, not a system sandbox: external Waypaper state/sync
 
 ### P1 — Correct event-burst coalescing in the shared state bridge
 
-**Observed issue:** `scripts/compositor-state-bridge.py` sleeps 45 ms after each event and queries a full snapshot after each sleep. This may multiply work during bursts instead of consolidating them.
+**Observed issue:** the original bridge slept 45 ms after each event and queried a full snapshot after each sleep, which did not consolidate an event burst.
 
-**Work:** implement a real quiet-window debounce/coalescer while preserving event-driven idle behavior, shutdown handling, reconnect logic, and the latest final state. Keep the backend-neutral coalescing policy separate from backend event parsers when possible.
+**Implementation on `work/event-burst-coalescing` (validation pending):**
+- Native event iteration runs on a dedicated reader thread and signals through a bounded one-marker queue, so event bursts do not accumulate an unbounded queue of redundant notifications.
+- Snapshot refresh uses a trailing 45 ms quiet window. Events within the window reset the deadline; a later event causes a later snapshot. Idle remains blocked on the queue rather than polling.
+- A pending change is flushed when a stream ends or errors, the active subprocess/socket has an explicit shutdown path, and each reconnect starts with a fresh authoritative snapshot.
+- `tests/test_compositor_event_coalescing.py` covers burst collapse, later independent events, idle behavior, disconnect flushing, and fresh state acquisition after reconnect using a fake clock for deterministic debounce tests.
+
+**Remaining work:** run the focused and full Python tests, both release audits, and the release packager on the candidate branch; then compare an interactive Hyprland burst and validate shutdown/reconnect behavior at runtime. The implementation is not yet deployed and no performance improvement is claimed until comparable measurements exist.
 
 **Acceptance:** deterministic tests prove many events inside the debounce window produce one snapshot, a later event produces a new snapshot, events are not lost after reconnect, and idle state does not poll. Measure Hyprland responsiveness and helper CPU before/after.
 
@@ -179,7 +186,7 @@ Every affected change should declare which checks it needs.
 1. Baseline repository and commit established.
 2. User approved the general optimization/restructuring pass, compositor modularity, and documentation consistency checks.
 3. User clarified the intended outcome is to be able to try compositors and remove them later with minimal cleanup **without reducing the functionality of retained or experimental backends**.
-4. No application source code has yet been changed by this plan. The plan is committed on `work/restructure-audit` only; `main` and the live install remain untouched.
+4. Event-burst coalescing source and deterministic tests were added on `work/event-burst-coalescing`, based on validated commit `7e8276f0ec6764696d192a7361c7b6fd000ecf51`. The new candidate has not been validated or deployed; `main` and the live install remain untouched by this workstream.
 
 ## Immediate next actions
 
@@ -187,4 +194,4 @@ Every affected change should declare which checks it needs.
 2. If checks pass, launch the candidate with the live shell stopped and verify QML imports, helper process paths, settings isolation, and clean shutdown; do not merge or deploy yet.
 3. Design and validate a separate installation/rollback transaction that consumes a pinned artifact without altering the live installation during candidate development.
 4. Capture a process-specific idle baseline plus one interactive workflow baseline.
-5. Implement the true event-burst coalescer with unit tests as the first measured runtime optimization; keep hidden-panel lazy-loading as a separate experiment.
+5. Validate the event-burst coalescer candidate (focused tests, full suite, both audits, packaging), then perform candidate-only runtime smoke tests and a comparable interactive measurement. Keep hidden-panel lazy-loading as a separate experiment.
