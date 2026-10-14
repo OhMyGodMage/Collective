@@ -11,6 +11,12 @@ Scope {
     // The global bar.json is always loaded first and remains the fallback.
     property string screenName: ""
     property bool useMonitorOverride: true
+    // Candidate launches can use a seeded, per-checkout settings directory.
+    readonly property string settingsRoot: {
+        const override = Quickshell.env("COLLECTIVE_SETTINGS_DIR")
+        return override && override.length > 0
+            ? override : Quickshell.env("HOME") + "/.config/collective"
+    }
     property string musicViewingScene: "live"
     property var musicSavedMoments: []
 
@@ -91,7 +97,7 @@ Scope {
     ]
 
     readonly property string monitorSettingsPath: root.useMonitorOverride && root.screenName.length > 0
-        ? Quickshell.env("HOME") + "/.config/collective/monitors/" + root.screenName + "/bar.json"
+        ? root.settingsRoot + "/monitors/" + root.screenName + "/bar.json"
         : ""
 
     function resetDefaults() {
@@ -426,12 +432,12 @@ Scope {
     function reloadSettings() {
         root.resetDefaults()
 
-        const globalData = root.parseView(globalSettingsFile, "~/.config/collective/bar.json")
+        const globalData = root.parseView(globalSettingsFile, root.settingsRoot + "/bar.json")
         root.applyObject(globalData)
 
         if (root.useMonitorOverride && root.screenName.length > 0) {
             const monitorData = root.parseView(monitorSettingsFile,
-                "~/.config/collective/monitors/" + root.screenName + "/bar.json")
+                root.settingsRoot + "/monitors/" + root.screenName + "/bar.json")
             root.applyObject(monitorData)
         }
     }
@@ -440,7 +446,7 @@ Scope {
         id: globalSettingsFile
         objectName: "globalSettingsFile"
         atomicWrites: true
-        path: Quickshell.env("HOME") + "/.config/collective/bar.json"
+        path: root.settingsRoot + "/bar.json"
         printErrors: false
         watchChanges: true
         blockLoading: true
