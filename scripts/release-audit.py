@@ -56,6 +56,7 @@ required = [
     "services/CompositorState.qml",
     "services/HalleyState.qml",
     "services/NiriState.qml",
+    "scripts/launch-candidate.fish",
 ]
 for rel in required:
     if not (ROOT / rel).is_file():
@@ -66,6 +67,29 @@ for path in qml_files:
     text = path.read_text()
     if re.search(r"/home/[^/]+/", text) and path.name != "shell.qml":
         raise SystemExit(f"hard-coded home path in {path.relative_to(ROOT)}")
+
+# Candidate paths must resolve from the active shell root, not from the live install.
+shell_entry = (ROOT / "shell.qml").read_text(encoding="utf-8")
+if "//@ pragma DefaultEnv QML_IMPORT_PATH =" not in shell_entry:
+    raise SystemExit("QML_IMPORT_PATH must use DefaultEnv so a candidate can override it")
+if "//@ pragma Env QML_IMPORT_PATH =" in shell_entry:
+    raise SystemExit("QML_IMPORT_PATH uses Env and would override the candidate module root")
+
+for path in qml_files:
+    text = path.read_text(encoding="utf-8")
+    if "/.config/quickshell/collective/scripts/" in text:
+        raise SystemExit(f"live-install helper path in {path.relative_to(ROOT)}")
+
+candidate_launcher = ROOT / "scripts/launch-candidate.fish"
+candidate_text = candidate_launcher.read_text(encoding="utf-8")
+for marker in [
+    'set -lx QML_IMPORT_PATH "$root/qml"',
+    'set -lx COLLECTIVE_SETTINGS_DIR "$settings_dir"',
+    'set -lx COLLECTIVE_CACHE_DIR "$cache_dir"',
+    'exec qs -p "$root/shell.qml" $argv',
+]:
+    if marker not in candidate_text:
+        raise SystemExit(f"candidate launcher isolation contract missing: {marker}")
 
 # Reject the retired cyan accent anywhere in runtime QML/settings.
 for path in [*qml_files] + ([DEFAULTS] if DEFAULTS.is_file() else []):
