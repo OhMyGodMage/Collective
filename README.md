@@ -124,4 +124,4 @@ When removing a tested compositor, remove only its adapter registration, impleme
 - Update documentation and regression checks whenever an architectural contract or supported capability changes.
 - Do not remove source, native modules, or release guards until references and replacement coverage are verified.
 
-See [the restructuring plan](docs/RESTRUCTURING-PLAN.md) for the current ordered workstreams and their acceptance criteria.
+See the [architecture reference](docs/ARCHITECTURE.md) for the current component map and target adapter boundary, and the [restructuring plan](docs/RESTRUCTURING-PLAN.md) for the ordered workstreams and acceptance criteria.
