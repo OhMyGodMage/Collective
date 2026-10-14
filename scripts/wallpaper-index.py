@@ -97,7 +97,9 @@ def create_video_poster(path: Path, cache_dir: Path | None = None, deadline: flo
         stat = absolute.stat()
         identity = f"v1\0{absolute}\0{stat.st_size}\0{stat.st_mtime_ns}"
         cache_key = hashlib.sha256(identity.encode("utf-8", errors="surrogateescape")).hexdigest()
-        cache = cache_dir or (Path.home() / ".cache" / "collective" / "wallpaper-posters")
+        cache_root = os.environ.get("COLLECTIVE_CACHE_DIR", "").strip()
+        base_cache = Path(cache_root).expanduser() if cache_root else Path.home() / ".cache" / "collective"
+        cache = cache_dir or (base_cache / "wallpaper-posters")
         poster = cache / f"{cache_key}.jpg"
         if poster.is_file() and poster.stat().st_size > 0:
             return poster
