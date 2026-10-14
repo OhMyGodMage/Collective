@@ -491,7 +491,6 @@ FocusScope {
 
                                                 Repeater {
                                                     model: [
-                                                        {id: "home", icon: root.theme.drawer.icons.hub, label: "Home", position: 0.12},
                                                         {id: "diorama", icon: root.theme.drawer.icons.workspace, label: "Diorama", position: 0.30},
                                                         {id: "game", icon: root.theme.drawer.icons.gaming, label: "Game", position: 0.46},
                                                         {id: "music", icon: root.theme.drawer.icons.media, label: "Music", position: 0.62},
