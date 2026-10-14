@@ -70,6 +70,10 @@ The launcher also seeds a per-checkout settings copy under `$XDG_STATE_HOME/coll
 
 **This is path/state isolation, not an OS sandbox.** The candidate still communicates with the real compositor and system services, and the installed Waypaper synchronization helper/state remains an external integration. Stop the live Collective shell before starting the candidate to avoid overlapping surfaces. Do not assume external commands are harmless merely because they came from a candidate checkout.
 
+**Candidate shortcut note:** this checkout is launched by file path rather than as the named `collective` configuration. A compositor-global Super+Space command targeting `qs -c collective` will not open this path-launched instance. The candidate's local Stage shortcut can still close Stage once it owns keyboard focus. Use `qs -p <candidate-root> ipc call stage toggle` for candidate open/close tests; do not change the installed shortcut during this smoke test.
+
+**Stage navigation:** the top-left Home button is now the only Home control. The redundant Home item has been removed from the right navigation on this branch; all other page destinations remain.
+
 User settings live outside the source tree:
 
 - Global settings: `~/.config/collective/bar.json`
