@@ -1,0 +1,120 @@
+#!/usr/bin/env bash
+set -u
+
+read_cpu() {
+    local _ user nice system idle iowait irq softirq steal guest guest_nice
+    read -r _ user nice system idle iowait irq softirq steal guest guest_nice < /proc/stat
+    local idle_all=$((idle + iowait))
+    local non_idle=$((user + nice + system + irq + softirq + steal))
+    echo "$((idle_all + non_idle)) $idle_all"
+}
+
+read -r total1 idle1 < <(read_cpu)
+sleep 0.12
+read -r total2 idle2 < <(read_cpu)
+dtotal=$((total2 - total1))
+didle=$((idle2 - idle1))
+if (( dtotal > 0 )); then
+    cpu_usage=$(awk -v total="$dtotal" -v idle="$didle" 'BEGIN { printf "%.1f", (total-idle)*100/total }')
+else
+    cpu_usage="0.0"
+fi
+
+cpu_temp="--"
+for hw in /sys/class/hwmon/hwmon*; do
+    [[ -r "$hw/name" ]] || continue
+    name=$(<"$hw/name")
+    case "$name" in
+        k10temp|coretemp|zenpower)
+            chosen=""
+            for label in "$hw"/temp*_label; do
+                [[ -r "$label" ]] || continue
+                text=$(<"$label")
+                case "$text" in
+                    Tctl|Tdie|"Package id 0") chosen="${label%_label}_input"; break ;;
+                esac
+            done
+            [[ -n "$chosen" ]] || chosen="$hw/temp1_input"
+            if [[ -r "$chosen" ]]; then
+                raw=$(<"$chosen")
+                cpu_temp=$(awk -v t="$raw" 'BEGIN { printf "%.1f", t/1000 }')
+                break
+            fi
+            ;;
+    esac
+done
+
+if [[ "$cpu_temp" == "--" ]] && command -v sensors >/dev/null 2>&1; then
+    cpu_temp=$(sensors 2>/dev/null | awk '/Tctl:|Package id 0:/ {gsub(/[+°C]/,"",$2); print $2; exit}')
+    [[ -n "$cpu_temp" ]] || cpu_temp="--"
+fi
+
+gpu_usage="--"
+gpu_temp="--"
+vram_used_bytes=0
+vram_total_bytes=0
+
+for card in /sys/class/drm/card[0-9]*; do
+    dev="$card/device"
+    [[ -r "$dev/vendor" ]] || continue
+    [[ "$(<"$dev/vendor")" == "0x1002" ]] || continue
+
+    if [[ -r "$dev/gpu_busy_percent" ]]; then
+        gpu_usage=$(<"$dev/gpu_busy_percent")
+    fi
+    if [[ -r "$dev/mem_info_vram_used" ]]; then
+        vram_used_bytes=$(<"$dev/mem_info_vram_used")
+    fi
+    if [[ -r "$dev/mem_info_vram_total" ]]; then
+        vram_total_bytes=$(<"$dev/mem_info_vram_total")
+    fi
+
+    for hw in "$dev"/hwmon/hwmon*; do
+        [[ -d "$hw" ]] || continue
+        chosen=""
+        for label in "$hw"/temp*_label; do
+            [[ -r "$label" ]] || continue
+            text=$(<"$label")
+            case "$text" in
+                edge|junction) chosen="${label%_label}_input"; break ;;
+            esac
+        done
+        [[ -n "$chosen" ]] || chosen="$hw/temp1_input"
+        if [[ -r "$chosen" ]]; then
+            raw=$(<"$chosen")
+            gpu_temp=$(awk -v t="$raw" 'BEGIN { printf "%.1f", t/1000 }')
+            break
+        fi
+    done
+    break
+done
+
+if [[ "$gpu_temp" == "--" ]] && command -v sensors >/dev/null 2>&1; then
+    gpu_temp=$(sensors 2>/dev/null | awk '/edge:|junction:/ {gsub(/[+°C]/,"",$2); print $2; exit}')
+    [[ -n "$gpu_temp" ]] || gpu_temp="--"
+fi
+
+mem_total_kb=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)
+mem_available_kb=$(awk '/^MemAvailable:/ {print $2}' /proc/meminfo)
+mem_used_kb=$((mem_total_kb - mem_available_kb))
+mem_total_bytes=$((mem_total_kb * 1024))
+mem_used_bytes=$((mem_used_kb * 1024))
+if (( mem_total_kb > 0 )); then
+    ram_percent=$(awk -v used="$mem_used_kb" -v total="$mem_total_kb" 'BEGIN { printf "%.1f", used*100/total }')
+else
+    ram_percent="0.0"
+fi
+
+if (( vram_total_bytes > 0 )); then
+    vram_percent=$(awk -v used="$vram_used_bytes" -v total="$vram_total_bytes" 'BEGIN { printf "%.1f", used*100/total }')
+else
+    vram_percent="0.0"
+fi
+
+read -r storage_total storage_used storage_available storage_percent < <(df -B1 --output=size,used,avail,pcent / | awk 'NR==2 {gsub(/%/,"",$4); print $1, $2, $3, $4}')
+
+printf '%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s\n' \
+    "$cpu_usage" "$cpu_temp" "$gpu_usage" "$gpu_temp" \
+    "$mem_used_bytes" "$mem_total_bytes" "$ram_percent" \
+    "$vram_used_bytes" "$vram_total_bytes" "$vram_percent" \
+    "${storage_used:-0}" "${storage_total:-0}" "${storage_available:-0}" "${storage_percent:-0}"

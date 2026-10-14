@@ -1,0 +1,108 @@
+import QtQuick
+import Quickshell
+
+SnapshotCompositorState {
+    id: root
+
+    compositorName: "Hyprland"
+    contextNoun: "Workspace"
+    supportsCloseWindow: true
+    supportsToggleFullscreen: true
+    supportsToggleFloating: true
+    supportsMoveWindowToWorkspace: true
+    supportsToggleWindowState: false
+    bridgeCommand: [Quickshell.env("HOME") + "/.config/quickshell/collective/scripts/compositor-state-bridge.py", "hyprland"]
+
+    function windowForId(id) {
+        return root.windows.find(win => win && Number(win.id) === Number(id)) || null
+    }
+
+    function addressForId(id) {
+        const win = root.windowForId(id)
+        if (win && win.address)
+            return String(win.address)
+        const numeric = Number(id)
+        if (!Number.isFinite(numeric) || numeric < 0)
+            return ""
+        return "0x" + Math.trunc(numeric).toString(16)
+    }
+
+    function workspaceForIndex(output, idx) {
+        const index = Number(idx)
+        return root.workspacesForOutput(output).find(ws => root.workspaceIndex(ws) === index) || null
+    }
+
+    function workspaceSelector(output, idx) {
+        const workspace = root.workspaceForIndex(output, idx)
+        if (!workspace)
+            return String(Number(idx))
+        const name = String(workspace.name || "")
+        return name.length > 0 && name !== String(Number(idx)) ? "name:" + name : String(Number(idx))
+    }
+
+    function focusWorkspace(output, idx) {
+        const index = Number(idx)
+        if (!root.active || index <= 0)
+            return false
+        const selector = root.workspaceSelector(output, index)
+        if (output) {
+            Quickshell.execDetached([
+                "sh", "-c",
+                "hyprctl dispatch focusmonitor \"$1\" >/dev/null && hyprctl dispatch workspace \"$2\" >/dev/null",
+                "sh", String(output), selector
+            ])
+        } else {
+            Quickshell.execDetached(["hyprctl", "dispatch", "workspace", selector])
+        }
+        return true
+    }
+
+    function focusWindow(id) {
+        const address = root.addressForId(id)
+        if (!root.active || !address)
+            return false
+        Quickshell.execDetached(["hyprctl", "dispatch", "focuswindow", "address:" + address])
+        return true
+    }
+
+    function closeWindow(id) {
+        const address = root.addressForId(id)
+        if (!root.active || !address)
+            return false
+        const selector = "address:" + address
+        const expression = "hl.dsp.window.close({ window = \"" + selector + "\" })"
+        Quickshell.execDetached(["hyprctl", "dispatch", expression])
+        return true
+    }
+
+    function toggleFullscreen(id) {
+        const address = root.addressForId(id)
+        if (!root.active || !address)
+            return false
+        const selector = "address:" + address
+        const expression = "hl.dsp.window.fullscreen({ mode = \"fullscreen\", action = \"toggle\", window = \"" + selector + "\" })"
+        Quickshell.execDetached(["hyprctl", "dispatch", expression])
+        return true
+    }
+
+    function toggleFloating(id) {
+        const address = root.addressForId(id)
+        if (!root.active || !address)
+            return false
+        const selector = "address:" + address
+        const expression = "hl.dsp.window.float({ action = \"toggle\", window = \"" + selector + "\" })"
+        Quickshell.execDetached(["hyprctl", "dispatch", expression])
+        return true
+    }
+
+    function moveWindowToWorkspace(id, workspace, followFocus) {
+        const index = root.workspaceIndex(workspace)
+        const address = root.addressForId(id)
+        if (!root.active || !address || index <= 0)
+            return false
+        const dispatcher = followFocus ? "movetoworkspace" : "movetoworkspacesilent"
+        const selector = root.workspaceSelector(String(workspace.output || ""), index)
+        Quickshell.execDetached(["hyprctl", "dispatch", dispatcher, selector + ",address:" + address])
+        return true
+    }
+}

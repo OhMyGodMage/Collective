@@ -1,0 +1,8 @@
+module Collective.Media
+linktarget collective_mediaplugin
+optional plugin collective_mediaplugin
+classname Collective_MediaPlugin
+typeinfo collective_media.qmltypes
+prefer :/qt/qml/Collective/Media/
+depends QtQuick
+

@@ -1,0 +1,8 @@
+module Caelestia.Blobs
+linktarget collective_blobsplugin
+optional plugin collective_blobsplugin
+classname Caelestia_BlobsPlugin
+typeinfo collective_blobs.qmltypes
+prefer :/qt/qml/Caelestia/Blobs/
+depends QtQuick
+
