@@ -191,7 +191,7 @@ Scope {
     Process {
         id: halleyBridge
         running: root.active
-        command: [Quickshell.env("HOME") + "/.config/quickshell/collective/scripts/halley-state.py"]
+        command: [Quickshell.shellDir + "/scripts/halley-state.py"]
         stdout: SplitParser { onRead: data => root.handleLine(data) }
         onRunningChanged: {
             if (!running && root.active)
