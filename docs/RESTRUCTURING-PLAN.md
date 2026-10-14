@@ -1,6 +1,6 @@
 # Collective Quickshell Optimization and Restructuring Plan
 
-**Status:** Approved work plan; implementation not yet started  
+**Status:** P0 candidate path/state isolation implemented on the working branch; automated and runtime validation pending  
 **Baseline:** `main` at `df2294fdd93d419b66bb3e3835f4fdee7e328c7e` (`Collective 4.17.4 audit snapshot`)  
 **Working branch:** `work/restructure-audit`  
 **Live installation:** `~/.config/quickshell/collective` — do not edit as part of audit/candidate development
@@ -62,13 +62,22 @@ This is not a backend-removal project by itself. Halley and Hyprland are immedia
 
 ## Ranked workstreams
 
-### P0 — Make candidate execution hermetic
+### P0 — Isolate candidate source paths and writable state
 
-**Observed issue:** `shell.qml` contains a machine-specific QML import-path pragma, and multiple QML services construct helper paths beneath `~/.config/quickshell/collective/scripts/`. A candidate under another directory could load QML modules or execute helper scripts from the live installation.
+**Baseline issue:** `shell.qml` forced a machine-specific QML import path, and QML services resolved helper scripts from `~/.config/quickshell/collective/scripts/`. A checkout could therefore load modules or scripts from the live installation.
 
-**Work:** determine the supported Quickshell startup/import mechanism; move installation-root resolution to a single well-defined mechanism; make runtime helper resolution follow the active source root; add a candidate launch/validation procedure that sets all required environment paths and native-module paths for the candidate.
+**Implemented on `work/restructure-audit` (validation pending):**
+- `shell.qml` now uses `DefaultEnv` for the import-path fallback, so an explicit candidate environment can override it without changing the normal installed invocation.
+- Repository-owned helper scripts in Quick Settings, system stats, Halley, Hyprland, Scroll, Triad, Niri Animation Lab, and Wallpaper Picker resolve from `Quickshell.shellDir`.
+- `scripts/launch-candidate.fish` launches the checked-out root with `qs -p`, selects only that checkout's `qml/` directory for QML imports, and initializes per-checkout settings and writable cache directories.
+- `Settings.qml` and wallpaper palette/poster caching honor the candidate-specific settings/cache environment variables.
+- `tests/test_candidate_paths.py` and `release-audit.py` now enforce these path contracts.
 
-**Acceptance:** logs/process arguments prove that candidate QML and helpers all originate in the candidate. Running tests/linters against a candidate must not execute or mutate the live configuration. The installed invocation remains unchanged until a validated deployment step.
+This is path/state isolation, not a system sandbox: external Waypaper state/synchronization, compositor IPC, and actual system-control actions remain real integrations.
+
+**Remaining work:** run the new tests and release checks locally, verify the Fish launcher with a mocked `qs`, and smoke-test candidate module/helper resolution on the desktop after stopping the live shell. Then adapt reproducible release packaging and deployment/rollback around a pinned Git revision.
+
+**Acceptance:** automated tests prove candidate import, helper, settings, and writable-cache paths; runtime logs/process arguments confirm module and child-process origins; the default installed invocation remains unchanged. Do not describe this as a full sandbox or deploy until the exact branch commit passes local and live validation.
 
 **Risk:** high if import resolution or native module discovery is changed without testing. Validate a cold start, plugin imports, every helper entry point, IPC, and graceful shutdown.
 
@@ -173,8 +182,8 @@ Every affected change should declare which checks it needs.
 
 ## Immediate next actions
 
-1. Verify the local audit clone against the branch and make candidate paths hermetic before executing candidate code.
-2. Re-run the current baseline tests and release audits from that candidate.
-3. Capture a process-specific idle baseline plus one interactive workflow baseline.
-4. Implement the true event-burst coalescer with unit tests as the first isolated runtime optimization; keep hidden-panel lazy-loading as a separate experiment.
-5. Start the shared compositor-contract migration only after the execution-root/path fix and baseline are locked.
+1. Run the full test suite and both release audits on the updated branch, including the new candidate-path tests.
+2. If checks pass, launch the candidate with the live shell stopped and verify QML imports, helper process paths, settings isolation, and clean shutdown; do not merge or deploy yet.
+3. Adapt reproducible packaging to build an artifact from a pinned Git commit, then test deployment failure/rollback without changing the live installation.
+4. Capture a process-specific idle baseline plus one interactive workflow baseline.
+5. Implement the true event-burst coalescer with unit tests as the first measured runtime optimization; keep hidden-panel lazy-loading as a separate experiment.
