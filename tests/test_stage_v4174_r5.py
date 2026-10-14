@@ -67,10 +67,10 @@ def test_stage_status_and_navigation_are_split_across_top_edge():
     assert "scene · " in status and '" session"' in status
     assert "anchors.right: parent.right" in nav and "anchors.rightMargin: 12" in nav
     assert "navRow.implicitWidth + 20" in nav
-    assert 'label: "Home"' not in navigation
-    assert '{id: "home", icon: root.theme.drawer.icons.hub, label: "Home"' not in navigation
+    assert 'label: "Home"' not in nav
+    assert '{id: "home", icon: root.theme.drawer.icons.hub, label: "Home"' not in nav
     for page in ("Diorama", "Game", "Music", "Timeline", "Recorder", "Observe"):
-        assert f'label: "{page}"' in navigation
+        assert f'label: "{page}"' in nav
 
 
 def test_home_shortcut_legend_is_removed_without_removing_shortcuts():
