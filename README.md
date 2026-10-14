@@ -1,97 +1,127 @@
-# Collective Bar v1
+# Collective
 
-First-pass Quickshell replacement for the current Waybar configuration.
+Collective is a Quickshell-based desktop shell and interaction environment. This repository snapshot is **Collective 4.17.4** and includes the panel/modules, searchable shell UI, drawers, Stage experiences, settings/services, compositor adapters, Python helpers, tests, and native Qt Quick modules.
 
-## Design target
+The project is in an optimization and restructuring pass focused on performance, readable boundaries, reliable candidate testing, and making compositor experiments reversible without sacrificing the features of a retained backend.
 
-- 32px top panel
-- existing left/center/right module order retained
-- Niri workspaces/window title from `niri msg --json event-stream`
-- native Quickshell SystemTray
-- native Quickshell PipeWire output/input volume
-- 2-second CPU/GPU/RAM probe and 60-second root-storage probe
-- power-profile status
-- Quickshell power popup
-- Waybar remains untouched during testing
+> **Development status:** The current source includes Halley, Hyprland, Niri, Scroll, and Triad state adapters. Adapter presence is not by itself a guarantee that every feature has been tested on every compositor. Halley and Hyprland are the current primary runtime validation targets. The others remain in the source baseline until their status is deliberately decided; do not remove them as incidental cleanup.
 
-## Install
+## Project goals
 
-Copy this entire directory to:
+- Preserve the current shell's features and visual/interaction contracts while improving code quality and performance.
+- Keep shared UI independent of compositor-specific command names and data formats.
+- Isolate native state, actions, layout hints, and optional features in replaceable adapters with explicit capabilities.
+- Make adding, testing, and retiring a compositor a localized operation.
+- Keep tests, release checks, architecture documentation, and this README aligned with the implementation.
 
-`~/.config/quickshell/collective-bar/`
+## Features
 
-Then launch:
+- Panel and modules for workspaces/contexts, media, audio, connectivity, power profiles, system status, tray, and other shell integrations.
+- Search and top drawers, including the Collective Hub and configuration/presentation controls.
+- Stage with workspace/window-oriented experiences and persistent media playback.
+- MPRIS-aware media presentation, playback controls, adaptive artwork, and wallpaper-aware shell materials.
+- Settings with global defaults and per-monitor overrides.
+- Native Qt Quick components for the SDF blob material and embedded media rendering.
+- Compositor-aware state/action support through a shared facade and backend implementations.
+- Screenshot routing for supported compositor paths and optional compositor-specific tools.
 
-`qs -c collective-bar`
+Feature availability depends on compositor capabilities and installed system utilities. The source contract and per-backend behavior are the source of truth; a shared UI control should not imply support where the selected backend cannot provide it.
 
-## Stop test instance
+## Architecture map
 
-`qs -c collective-bar kill`
+| Area | Location | Responsibility |
+|---|---|---|
+| Composition root | `shell.qml` | Shared services, IPC handlers, and per-output setup |
+| Bar and modules | `Bar.qml`, `modules/` | Visible modules, theme tokens, and entry points |
+| Shell surfaces | `components/ShellSurface.qml`, `components/PopoutHost.qml`, `components/SearchDrawer.qml` | Full-output material/input surface, drawer choreography, and Search |
+| Stage | `components/StageSurface.qml`, `components/stage/`, `services/StageController.qml` | Stage rendering, experiences, and lifecycle |
+| Compositor facade/adapters | `services/CompositorState.qml`, `services/*State.qml` | Normalized compositor state, operations, and capability reporting |
+| Shared state/services | `services/` | Settings, statistics, notifications, media, networking, and policy |
+| External helpers | `scripts/` | Bounded system probes, compositor bridges, media/search, screenshots, and release validation |
+| Native QML modules | `plugin/src/`, `qml/` | `Caelestia.Blobs` and `Collective.Media` |
+| Tests and release checks | `tests/`, `scripts/release-audit.py`, `scripts/stage-release-audit.py` | Regression checks and source/release invariants |
+| Restructuring plan | `docs/RESTRUCTURING-PLAN.md` | Approved workstreams, risks, and validation gates |
 
-If your `qs` build does not accept the config name with `kill`, use:
+The intended direction is capability-oriented, not a permanent hard-coded compositor lineup. Generic UI should call the shared interface; it should not need to know which executable or IPC protocol implements an operation. Optional Niri animation tooling is a separate integration and should remain isolated from the general compositor contract.
 
-`qs kill -c collective-bar`
+## Current runtime and paths
 
-## Important
+The live installation used for the baseline audit is at:
 
-Do not change Niri startup or remove Waybar until the first-pass bar has been tested.
+```text
+~/.config/quickshell/collective
+```
 
-## v1.1 fixes
+Its current instance is launched as:
 
-- Fix Theme object binding so all modules receive the intended colors, sizes, and fonts.
-- Read the active power profile from `org.freedesktop.UPower.PowerProfiles` over the system D-Bus instead of requiring `powerprofilesctl`.
-- Bar height remains 32px.
+```sh
+qs -c collective
+```
 
-## v1.2 fixes
+The repository is a version-controlled source/audit baseline, **not currently a fully relocatable drop-in clone**. At the baseline commit, `shell.qml` has an absolute QML import-path pragma and several helper services resolve scripts beneath the live installation path. Correcting that coupling is a P0 item in the restructuring plan. Until that is addressed and validated, do not run a candidate clone as if it were isolated; it could load modules or helpers from the live installation.
 
-- Correct invalid QML quoting in the power-profile probe.
-- Query Tuned's PPD-compatible `org.freedesktop.UPower.PowerProfiles`
-  D-Bus interface directly with `busctl`.
-- Does not require `power-profiles-daemon` or `powerprofilesctl`.
-- Retains the v1.1 theme-binding fix and 32px bar height.
+User settings live outside the source tree:
 
-## v1.3 fixes
+- Global settings: `~/.config/collective/bar.json`
+- Per-monitor overrides: `~/.config/collective/monitors/<output-name>/bar.json`
+- Wallpaper/palette state and caches: under `~/.cache/collective/`
 
-- Removes the separate Theme.qml object from the runtime path.
-- Bar.qml now owns the shared palette, typography, radii, and dimensions directly.
-- Child modules receive the Bar object itself as `barTheme`.
-- Panel height and exclusive zone remain fixed at 32px.
-- Keeps Tuned's PPD-compatible D-Bus profile read from v1.2.
+Do not commit personal settings, credentials, access tokens, or machine-specific state to the source repository.
 
-## v1.4 changes
+## Native modules
 
-- Bar height increased from 32px to 34px.
-- Visual palette returned to the original Waybar theme:
-  dark plum module capsules, white text, original workspace states,
-  and original popup/tooltip colors.
-- Gold active power-profile highlight retained.
-- Replaced in-panel Qt tooltips with real PopupWindow tooltips so they
-  can render below the bar without being clipped.
-- System tray right-click now uses QsMenuAnchor.
-- Missing theme tray icons now fall back to a Nerd Font glyph; udiskie
-  specifically falls back to the drive glyph instead of the purple/black
-  missing-texture square.
+The QML UI imports two native modules:
 
-## v1.5 changes
+- `Caelestia.Blobs`
+- `Collective.Media`
 
-- Power-profile capsule now cycles Tuned's PPD-compatible profiles on left click.
-- Mouse wheel on the profile capsule cycles forward/backward.
-- Profile changes are written through the standard
-  `org.freedesktop.UPower.PowerProfiles.ActiveProfile` D-Bus property.
-- Tray right-click now uses `SystemTrayItem.display()` with coordinates mapped
-  directly into the PanelWindow instead of QsMenuAnchor.
-- Power menu restored toward the original Waybar dropdown style:
-  compact rows, icons for every action, and `Logout` instead of `Exit Niri`.
-- Existing original-Waybar palette, 34px bar height, tooltip fix, udiskie icon
-  fallback, and gold power-profile state are retained.
+The source/build entry point is `plugin/CMakeLists.txt`. The build declares CMake 3.21+, C++20, Qt 6.9+ (Core, Qml, Quick, ShaderTools), and MpvQt 1.2+. The repository also contains prebuilt Linux shared libraries; those binaries are specific to their Qt/ABI/runtime environment and should not be assumed portable to every machine. Rebuild and validate them when the toolchain or runtime differs.
 
-## v1.6 changes
+Example native build (outputs to the build directory; it does not install into the live configuration):
 
-- Adds `//@ pragma UseQApplication` at the top of `shell.qml`, which is required
-  for Quickshell to display native platform menus used by system-tray items.
-- Retains the direct `SystemTrayItem.display()` right-click path from v1.5.
-- Moves `Logout` above `Reboot` in the power dropdown.
-- Fixes the remaining Clock and Audio tooltip warnings by assigning ids to
-  their hover MouseAreas.
-- All accepted v1.5 behavior, original-Waybar styling, 34px bar height,
-  Tuned profile switching, tooltip popups, and udiskie icon fallback remain.
+```sh
+cmake -S plugin -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+```
+
+A safe, reproducible candidate-launch/install procedure—including QML and native-module path selection—is being established as part of the restructuring plan. Do not copy build outputs over the live modules without validating the candidate first.
+
+## Validation
+
+The baseline audit previously reported **241 tests passed and 1 skipped**, and both release-audit scripts passed. These are historical baseline results, not proof that a later candidate passes. Re-run the checks against the exact candidate commit before deploying it.
+
+From the repository root:
+
+```sh
+python -m pytest -q
+python scripts/release-audit.py
+python scripts/stage-release-audit.py
+```
+
+Some test coverage is conditional on local development dependencies or an external legacy installer baseline. Record skips and environmental limitations rather than treating them as passes. The UI regression harness uses PySide6 doubles and does not replace live Quickshell, native shader, layer-shell, D-Bus, or compositor testing.
+
+Changes affecting runtime behavior also need a Quickshell smoke test and relevant interaction tests. For compositor changes, test the selected backend's state feed, supported actions, screenshots, workspace/window behavior, output filtering, failure/reconnect behavior, and unsupported-capability handling. For performance work, compare before and after using the same session, screens, and workload.
+
+## Adding or retiring a compositor
+
+When experimenting with a new compositor:
+
+1. Implement an adapter behind the shared compositor contract and declare the capabilities it supports.
+2. Normalize that compositor's workspace/context, window identity, focus, geometry, and actions at the adapter boundary.
+3. Add adapter contract tests and focused tests for any native behavior or feature that differs.
+4. Route optional functionality—such as screenshots—through the capability/adapter boundary rather than duplicating a list of compositor names in UI, scripts, tests, and release metadata.
+5. Update this README, the architecture guide, support metadata, and release checks in the same change.
+6. Validate existing retained backends to ensure the new adapter did not create regressions.
+
+When removing a tested compositor, remove only its adapter registration, implementation, native helpers, and backend-specific tests/documentation after cross-reference checks. Keep generic UI, other adapters, and optional tools that still have an independent use. Do not declare a backend retired merely because it is not the current session.
+
+## Change discipline
+
+- Work on a branch or isolated candidate; keep the live configuration untouched during audits.
+- Prefer small changes with one clear reason and a reviewable diff.
+- Capture baseline behavior before optimization; test functionality and performance independently.
+- Preserve current features unless an explicit behavior change is agreed and tested.
+- Update documentation and regression checks whenever an architectural contract or supported capability changes.
+- Do not remove source, native modules, or release guards until references and replacement coverage are verified.
+
+See [the restructuring plan](docs/RESTRUCTURING-PLAN.md) for the current ordered workstreams and their acceptance criteria.
