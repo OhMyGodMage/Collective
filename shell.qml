@@ -1,5 +1,5 @@
 //@ pragma UseQApplication
-//@ pragma Env QML_IMPORT_PATH = /home/Samson/.config/quickshell/collective/qml
+//@ pragma DefaultEnv QML_IMPORT_PATH = /home/Samson/.config/quickshell/collective/qml
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
