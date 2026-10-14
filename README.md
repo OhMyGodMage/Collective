@@ -94,7 +94,13 @@ cmake -S plugin -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ```
 
-The source candidate launcher selects the checkout's QML/native module tree and is covered by source-level regression checks. Reproducible packaging from a specific Git revision, deployment into the live configuration, and rollback automation are still pending validation. Do not copy build outputs over the live modules or change the live installation until the exact candidate commit has passed the tests, release audits, smoke test, and feature regression matrix.
+To package a validated source revision, run this from a clean Git checkout:
+
+```fish
+python scripts/package-release.py
+```
+
+The packager refuses a dirty working tree, runs the full Python suite and both release audits, then creates a deterministic archive from `HEAD` and prints the exact commit and SHA-256 digest. The archive is written outside the checkout by default. This builds an artifact; it does **not** install it. Deployment into the live configuration and automated rollback are still pending validation. Do not copy build outputs over the live modules or change the live installation until the exact candidate commit has passed desktop smoke tests and the feature regression matrix.
 
 ## Validation
 
