@@ -98,7 +98,7 @@ This is path/state isolation, not a system sandbox: external Waypaper state/sync
 **Observed issue:** the original bridge slept 45 ms after each event and queried a full snapshot after each sleep, which did not consolidate an event burst.
 
 **Implementation on `work/event-burst-coalescing` (validation pending):**
-- Native event iteration runs on a dedicated reader thread and signals through a bounded one-marker queue, so event bursts do not accumulate an unbounded queue of redundant notifications.
+- Native event iteration runs on a dedicated reader thread and signals through a bounded one-marker queue, so event bursts do not accumulate an unbounded queue of redundant notifications. The marker retains the latest event timestamp even when the queue is full, preventing queue pressure from ending the quiet window prematurely.
 - Snapshot refresh uses a trailing 45 ms quiet window. Events within the window reset the deadline; a later event causes a later snapshot. Idle remains blocked on the queue rather than polling.
 - A pending change is flushed when a stream ends or errors, the active subprocess/socket has an explicit shutdown path, and each reconnect starts with a fresh authoritative snapshot.
 - `tests/test_compositor_event_coalescing.py` covers burst collapse, later independent events, idle behavior, disconnect flushing, and fresh state acquisition after reconnect using a fake clock for deterministic debounce tests.
