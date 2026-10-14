@@ -655,8 +655,8 @@ def emit_snapshot(backend: Backend, previous: str) -> str:
 
 
 def _publish_terminal(
-    notifications: queue.Queue[tuple[str, Exception | None]],
-    terminal: tuple[str, Exception | None],
+    notifications: queue.Queue[tuple[str, Any]],
+    terminal: tuple[str, Any],
     stop_reader: threading.Event,
 ) -> None:
     # Preserve ordering behind any queued event marker, but allow an interrupted
@@ -671,7 +671,7 @@ def _publish_terminal(
 
 def _read_backend_events(
     backend: Backend,
-    notifications: queue.Queue[tuple[str, Exception | None]],
+    notifications: queue.Queue[tuple[str, Any]],
     stop_reader: threading.Event,
 ) -> None:
     """Read the blocking native event iterator off-thread and signal changes.
@@ -683,11 +683,23 @@ def _read_backend_events(
         for _event in backend.events():
             if stop_reader.is_set():
                 return
+            # Carry the latest event time even when the one-slot queue is full.
+            # Otherwise a very fast reader could drop every later marker and let
+            # the consumer's quiet deadline expire from the first event.
+            marker = ("event", time.monotonic())
             try:
-                notifications.put_nowait(("event", None))
+                notifications.put_nowait(marker)
             except queue.Full:
-                # A refresh is already pending; merge this event into that burst.
-                pass
+                try:
+                    notifications.get_nowait()
+                except queue.Empty:
+                    pass
+                try:
+                    notifications.put_nowait(marker)
+                except queue.Full:
+                    # The consumer can race this replacement; a later event will
+                    # publish another marker if the event burst is still active.
+                    pass
     except Exception as exc:
         terminal = ("error", exc)
     else:
@@ -698,7 +710,7 @@ def _read_backend_events(
 def consume_event_notifications(
     backend: Backend,
     previous: str,
-    notifications: queue.Queue[tuple[str, Exception | None]],
+    notifications: queue.Queue[tuple[str, Any]],
     quiet_window: float = EVENT_DEBOUNCE_SECONDS,
     monotonic: Callable[[], float] = time.monotonic,
 ) -> str:
@@ -718,7 +730,8 @@ def consume_event_notifications(
 
         if kind == "event":
             pending = True
-            deadline = monotonic() + max(0.0, quiet_window)
+            event_time = detail if isinstance(detail, (int, float)) else monotonic()
+            deadline = float(event_time) + max(0.0, quiet_window)
             continue
 
         # A disconnected/failed stream cannot deliver more events. Flush its
@@ -740,7 +753,7 @@ def stream(backend: Backend) -> int:
     previous = ""
     failures = 0
     while True:
-        notifications: queue.Queue[tuple[str, Exception | None]] = queue.Queue(maxsize=1)
+        notifications: queue.Queue[tuple[str, Any]] = queue.Queue(maxsize=1)
         stop_reader = threading.Event()
         reader: threading.Thread | None = None
         try:
