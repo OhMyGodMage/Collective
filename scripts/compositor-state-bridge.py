@@ -14,10 +14,12 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import queue
 import signal
 import socket
 import subprocess
 import sys
+import threading
 import time
 from typing import Any, Iterable
 
@@ -25,6 +27,7 @@ COMMAND_TIMEOUT = 2.5
 RECONNECT_SECONDS = 1.0
 EVENT_DEBOUNCE_SECONDS = 0.045
 ACTIVE_CHILD: subprocess.Popen[str] | None = None
+ACTIVE_SOCKET: socket.socket | None = None
 
 
 def stop_active_child() -> None:
@@ -40,8 +43,27 @@ def stop_active_child() -> None:
         child.kill()
 
 
-def handle_termination(signum: int, _frame: Any) -> None:
+def stop_active_stream() -> None:
+    """Interrupt whichever native event source is currently being consumed."""
+    global ACTIVE_SOCKET
+
     stop_active_child()
+    active_socket = ACTIVE_SOCKET
+    ACTIVE_SOCKET = None
+    if active_socket is None:
+        return
+    try:
+        active_socket.shutdown(socket.SHUT_RDWR)
+    except OSError:
+        pass
+    try:
+        active_socket.close()
+    except OSError:
+        pass
+
+
+def handle_termination(signum: int, _frame: Any) -> None:
+    stop_active_stream()
     raise SystemExit(128 + signum)
 
 
@@ -445,12 +467,16 @@ class HyprlandBackend(Backend):
         sock.settimeout(2.0)
         sock.connect(path)
         sock.settimeout(None)
+        global ACTIVE_SOCKET
+        ACTIVE_SOCKET = sock
         file = sock.makefile("r", encoding="utf-8", errors="replace")
         try:
             for line in file:
                 if line.strip():
                     yield line
         finally:
+            if ACTIVE_SOCKET is sock:
+                ACTIVE_SOCKET = None
             file.close()
             sock.close()
 
@@ -628,19 +654,107 @@ def emit_snapshot(backend: Backend, previous: str) -> str:
     return previous
 
 
+def _publish_terminal(
+    notifications: queue.Queue[tuple[str, Exception | None]],
+    terminal: tuple[str, Exception | None],
+    stop_reader: threading.Event,
+) -> None:
+    # Preserve ordering behind any queued event marker, but allow an interrupted
+    # consumer to stop the reader without leaving a blocked daemon thread behind.
+    while not stop_reader.is_set():
+        try:
+            notifications.put(terminal, timeout=0.05)
+            return
+        except queue.Full:
+            continue
+
+
+def _read_backend_events(
+    backend: Backend,
+    notifications: queue.Queue[tuple[str, Exception | None]],
+    stop_reader: threading.Event,
+) -> None:
+    """Read the blocking native event iterator off-thread and signal changes.
+
+    The queue is bounded to one marker: individual event payloads are not needed
+    because every refresh reads the compositor's authoritative current snapshot.
+    """
+    try:
+        for _event in backend.events():
+            if stop_reader.is_set():
+                return
+            try:
+                notifications.put_nowait(("event", None))
+            except queue.Full:
+                # A refresh is already pending; merge this event into that burst.
+                pass
+    except Exception as exc:
+        terminal = ("error", exc)
+    else:
+        terminal = ("end", None)
+    _publish_terminal(notifications, terminal, stop_reader)
+
+
+def consume_event_notifications(
+    backend: Backend,
+    previous: str,
+    notifications: queue.Queue[tuple[str, Exception | None]],
+    quiet_window: float = EVENT_DEBOUNCE_SECONDS,
+) -> str:
+    """Refresh after a quiet window, merging event bursts without idle polling."""
+    pending = False
+    deadline: float | None = None
+    while True:
+        timeout = None if deadline is None else max(0.0, deadline - time.monotonic())
+        try:
+            kind, detail = notifications.get(timeout=timeout)
+        except queue.Empty:
+            if pending:
+                previous = emit_snapshot(backend, previous)
+                pending = False
+                deadline = None
+            continue
+
+        if kind == "event":
+            pending = True
+            deadline = time.monotonic() + max(0.0, quiet_window)
+            continue
+
+        # A disconnected/failed stream cannot deliver more events. Flush its
+        # pending change before reconnecting; the next loop also takes a fresh
+        # snapshot, so state remains correct even if a connection drops mid-burst.
+        if pending:
+            previous = emit_snapshot(backend, previous)
+            pending = False
+        if kind == "error":
+            if detail is None:
+                raise RuntimeError("compositor event reader failed without an error")
+            raise detail
+        if kind == "end":
+            return previous
+        raise RuntimeError(f"unknown compositor event notification: {kind}")
+
+
 def stream(backend: Backend) -> int:
     previous = ""
     failures = 0
     while True:
+        notifications: queue.Queue[tuple[str, Exception | None]] = queue.Queue(maxsize=1)
+        stop_reader = threading.Event()
+        reader: threading.Thread | None = None
         try:
+            # The initial snapshot on every connection is intentional: after a
+            # reconnect it reconciles state even if native events were missed.
             previous = emit_snapshot(backend, previous)
             failures = 0
-            for _event in backend.events():
-                # Coalesce event bursts (title + focus + workspace, etc.) into a
-                # single state query while remaining event-driven at idle.
-                if EVENT_DEBOUNCE_SECONDS:
-                    time.sleep(EVENT_DEBOUNCE_SECONDS)
-                previous = emit_snapshot(backend, previous)
+            reader = threading.Thread(
+                target=_read_backend_events,
+                args=(backend, notifications, stop_reader),
+                name=f"collective-{backend.name.lower()}-event-reader",
+                daemon=True,
+            )
+            reader.start()
+            previous = consume_event_notifications(backend, previous, notifications)
             log(f"{backend.name} event stream ended; reconnecting")
         except KeyboardInterrupt:
             return 0
@@ -648,6 +762,11 @@ def stream(backend: Backend) -> int:
             failures += 1
             if failures == 1 or failures % 10 == 0:
                 log(f"{backend.name}: {exc}")
+        finally:
+            stop_reader.set()
+            if reader is not None and reader.is_alive():
+                stop_active_stream()
+                reader.join(timeout=0.5)
         time.sleep(RECONNECT_SECONDS)
 
 
