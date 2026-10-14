@@ -20,9 +20,19 @@ Item {
     property bool passive: false
 
     readonly property string homePath: Quickshell.env("HOME")
+    readonly property string settingsRoot: {
+        const override = Quickshell.env("COLLECTIVE_SETTINGS_DIR")
+        return override && override.length > 0
+            ? override : homePath + "/.config/collective"
+    }
+    readonly property string cacheRoot: {
+        const override = Quickshell.env("COLLECTIVE_CACHE_DIR")
+        return override && override.length > 0
+            ? override : homePath + "/.cache/collective"
+    }
     readonly property string statePath: Qt.resolvedUrl("file://" + homePath + "/.cache/collective/waypaper-state.json")
-    readonly property string cachePath: Qt.resolvedUrl("file://" + homePath + "/.cache/collective/wallpaper-palettes.json")
-    readonly property string configPath: Qt.resolvedUrl("file://" + homePath + "/.config/collective/wallpaper.json")
+    readonly property string cachePath: Qt.resolvedUrl("file://" + cacheRoot + "/wallpaper-palettes.json")
+    readonly property string configPath: Qt.resolvedUrl("file://" + settingsRoot + "/wallpaper.json")
     readonly property string syncHelper: homePath + "/.local/bin/collective-waypaper-sync"
     readonly property string waypaperConfigPath: Qt.resolvedUrl("file://" + homePath + "/.config/waypaper/config.ini")
 
