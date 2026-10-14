@@ -1084,6 +1084,11 @@ for _path, _source, _markers in [
             raise SystemExit(f"v4.17.4-r6 contract missing in {_path}: {_marker}")
 if "H Home  ·  D Diorama  ·  G Game  ·  M Music" in _stage_r6_home:
     raise SystemExit("r6 unexpectedly restored the Stage Home shortcut legend")
+if '{id: "home", icon: root.theme.drawer.icons.hub, label: "Home", position: 0.12}' in _stage_r6_canvas:
+    raise SystemExit("Stage navigation header duplicates the top-left Home button")
+for _page in ["Diorama", "Game", "Music", "Timeline", "Recorder", "Observe"]:
+    if f'label: "{_page}"' not in _stage_r6_canvas:
+        raise SystemExit(f"Stage navigation destination missing: {_page}")
 for _feature in [
     "stageEdgeToEdgeSquareFrame", "stageStatusHeaderTopLeft", "stageNavigationHeaderTopRight",
     "stageHomeButtonInHeader", "stageHomeShortcutLegendHidden", "stageRemembersLastExperience",
