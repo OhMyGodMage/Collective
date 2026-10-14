@@ -11,7 +11,7 @@ Item {
     width: 0
     height: 0
 
-    readonly property string helper: Quickshell.env("HOME") + "/.config/quickshell/collective/scripts/niri-animations.py"
+    readonly property string helper: Quickshell.shellDir + "/scripts/niri-animations.py"
     property bool busy: false
     property string operation: ""
     property bool resetCandidateAfterResult: false
