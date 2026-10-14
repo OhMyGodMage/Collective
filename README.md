@@ -58,7 +58,17 @@ Its current instance is launched as:
 qs -c collective
 ```
 
-The repository is a version-controlled source/audit baseline, **not currently a fully relocatable drop-in clone**. At the baseline commit, `shell.qml` has an absolute QML import-path pragma and several helper services resolve scripts beneath the live installation path. Correcting that coupling is a P0 item in the restructuring plan. Until that is addressed and validated, do not run a candidate clone as if it were isolated; it could load modules or helpers from the live installation.
+The candidate launcher now makes source paths checkout-aware:
+
+```fish
+fish scripts/launch-candidate.fish
+```
+
+It starts the checked-out `shell.qml` with `qs -p`, sets `QML_IMPORT_PATH` to that checkout's `qml/` directory only, and resolves repository-owned helper scripts from `Quickshell.shellDir`. Missing candidate modules therefore fail visibly rather than silently falling back to the live installation.
+
+The launcher also seeds a per-checkout settings copy under `$XDG_STATE_HOME/collective-candidates/<checkout-name>/config` (default: `~/.local/state/...`) and gives writable wallpaper/presentation caches their own directory under `$XDG_CACHE_HOME/collective-candidates/<checkout-name>` (default: `~/.cache/...`). The settings copy is seeded once from `~/.config/collective`; changes made in the candidate do not write back to that live settings directory.
+
+**This is path/state isolation, not an OS sandbox.** The candidate still communicates with the real compositor and system services, and the installed Waypaper synchronization helper/state remains an external integration. Stop the live Collective shell before starting the candidate to avoid overlapping surfaces. Do not assume external commands are harmless merely because they came from a candidate checkout.
 
 User settings live outside the source tree:
 
@@ -84,7 +94,7 @@ cmake -S plugin -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ```
 
-A safe, reproducible candidate-launch/install procedure—including QML and native-module path selection—is being established as part of the restructuring plan. Do not copy build outputs over the live modules without validating the candidate first.
+The source candidate launcher selects the checkout's QML/native module tree and is covered by source-level regression checks. Reproducible packaging from a specific Git revision, deployment into the live configuration, and rollback automation are still pending validation. Do not copy build outputs over the live modules or change the live installation until the exact candidate commit has passed the tests, release audits, smoke test, and feature regression matrix.
 
 ## Validation
 
