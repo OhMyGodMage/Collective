@@ -104,7 +104,8 @@ Retiring one should remove only its registration, adapter/helper code, backend-s
 8. **Event debounce:** the generic bridge's current fixed sleep occurs after each event. Replace with a bounded quiet-window debounce and deterministic tests.
 9. **Release-audit rigidity:** source-text assertions protect many valuable feature contracts, but several encode exact names/strings/backend sets. Replace each brittle guard with an explicit contract/invariant test before removing the source-shape assertion.
 10. **Unused-looking files:** `components/FrameWindow.qml` and `components/LauncherHandle.qml` should be checked against all static/dynamic loading, settings, release, packaging, and runtime references before classifying as removable.
-11. **Documentation drift:** README history is for Collective Bar v1 and its old Niri/Waybar migration, not this implementation. Treat docs updates as part of code changes.
+11. **Documentation synchronization:** README, architecture reference, restructuring plan, release checks, and tests must change together when source contracts or workflow behavior change.
+12. **Deployment boundary:** `scripts/package-release.py` now builds a deterministic archive from a clean, validated Git `HEAD`. A reviewed deployment transaction, live-install backup/rollback, and recovery proof are still separate required work; packaging must not automatically alter the installed shell.
 
 ## 6. Rendering and interaction contracts
 
