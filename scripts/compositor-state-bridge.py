@@ -669,9 +669,12 @@ def _publish_terminal(
             continue
 
 
-def _notify_backend_event(notifications: queue.Queue[tuple[str, Any]]) -> None:
+def _notify_backend_event(
+    notifications: queue.Queue[tuple[str, Any]],
+    monotonic: Callable[[], float] = time.monotonic,
+) -> None:
     """Signal an event, retaining the newest timestamp if the queue is full."""
-    marker = ("event", time.monotonic())
+    marker = ("event", monotonic())
     try:
         notifications.put_nowait(marker)
         return
