@@ -357,7 +357,7 @@ PanelWindow {
 
     Process {
         id: extensionlessProcess
-        command: ["python3", root.homePath + "/.config/quickshell/collective/scripts/wallpaper-index.py", root.homePath + "/Pictures/Wallpapers"]
+        command: ["python3", Quickshell.shellDir + "/scripts/wallpaper-index.py", root.homePath + "/Pictures/Wallpapers"]
         running: false
         stdout: StdioCollector { id: extensionlessOutput }
         stderr: StdioCollector { id: extensionlessErrors }
