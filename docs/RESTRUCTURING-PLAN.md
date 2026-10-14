@@ -1,6 +1,6 @@
 # Collective Quickshell Optimization and Restructuring Plan
 
-**Status:** P0 candidate path/state isolation implemented on the working branch; automated and runtime validation pending  
+**Status:** Candidate path/state isolation and Git-pinned packaging implemented on the working branch; automated and runtime validation pending  
 **Baseline:** `main` at `df2294fdd93d419b66bb3e3835f4fdee7e328c7e` (`Collective 4.17.4 audit snapshot`)  
 **Working branch:** `work/restructure-audit`  
 **Live installation:** `~/.config/quickshell/collective` — do not edit as part of audit/candidate development
@@ -72,10 +72,11 @@ This is not a backend-removal project by itself. Halley and Hyprland are immedia
 - `scripts/launch-candidate.fish` launches the checked-out root with `qs -p`, selects only that checkout's `qml/` directory for QML imports, and initializes per-checkout settings and writable cache directories.
 - `Settings.qml` and wallpaper palette/poster caching honor the candidate-specific settings/cache environment variables.
 - `tests/test_candidate_paths.py` and `release-audit.py` now enforce these path contracts.
+- `scripts/package-release.py` now requires a clean Git tree, runs the Python suite and both release audits, packages the exact `HEAD` with `git archive`, and reports the commit plus SHA-256 digest.
 
 This is path/state isolation, not a system sandbox: external Waypaper state/synchronization, compositor IPC, and actual system-control actions remain real integrations.
 
-**Remaining work:** run the new tests and release checks locally, verify the Fish launcher with a mocked `qs`, and smoke-test candidate module/helper resolution on the desktop after stopping the live shell. Then adapt reproducible release packaging and deployment/rollback around a pinned Git revision.
+**Remaining work:** run the new tests, both release checks, and packaging flow locally; verify candidate imports/helper process paths on the desktop after stopping the live shell. Deployment into the live install and rollback automation still need a separate reviewed implementation.
 
 **Acceptance:** automated tests prove candidate import, helper, settings, and writable-cache paths; runtime logs/process arguments confirm module and child-process origins; the default installed invocation remains unchanged. Do not describe this as a full sandbox or deploy until the exact branch commit passes local and live validation.
 
@@ -182,8 +183,8 @@ Every affected change should declare which checks it needs.
 
 ## Immediate next actions
 
-1. Run the full test suite and both release audits on the updated branch, including the new candidate-path tests.
+1. Run the full test suite, both release audits, and `python scripts/package-release.py` on the updated branch. The packager repeats those checks before writing an archive.
 2. If checks pass, launch the candidate with the live shell stopped and verify QML imports, helper process paths, settings isolation, and clean shutdown; do not merge or deploy yet.
-3. Adapt reproducible packaging to build an artifact from a pinned Git commit, then test deployment failure/rollback without changing the live installation.
+3. Design and validate a separate installation/rollback transaction that consumes a pinned artifact without altering the live installation during candidate development.
 4. Capture a process-specific idle baseline plus one interactive workflow baseline.
 5. Implement the true event-burst coalescer with unit tests as the first measured runtime optimization; keep hidden-panel lazy-loading as a separate experiment.
