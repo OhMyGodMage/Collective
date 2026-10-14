@@ -16,8 +16,12 @@ if not test -f "$root/shell.qml"
     echo "collective candidate: shell.qml not found under $root" >&2
     exit 2
 end
-if not test -d "$root/qml/Caelestia/Blobs" -o not test -d "$root/qml/Collective/Media"
-    echo "collective candidate: expected native QML module directories are missing under $root/qml" >&2
+if not test -d "$root/qml/Caelestia/Blobs"
+    echo "collective candidate: Caelestia.Blobs module directory is missing under $root/qml" >&2
+    exit 2
+end
+if not test -d "$root/qml/Collective/Media"
+    echo "collective candidate: Collective.Media module directory is missing under $root/qml" >&2
     exit 2
 end
 if not type -q qs
