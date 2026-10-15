@@ -1,8 +1,8 @@
 # Collective Quickshell Optimization and Restructuring Plan
 
-**Status:** Candidate path/state isolation and Git-pinned packaging implemented; event-burst coalescer added on `work/event-burst-coalescing`; validation pending  
+**Status:** Candidate path/state isolation and Git-pinned packaging implemented; event-burst coalescer added on `work/event-burst-coalescing`; validation pending
 **Baseline:** `main` at `df2294fdd93d419b66bb3e3835f4fdee7e328c7e` (`Collective 4.17.4 audit snapshot`)  
-**Branches:** `work/restructure-audit` (validated base) and `work/event-burst-coalescing` (event-coalescing candidate)  
+**Branches:** `work/restructure-audit` (validated base) and `work/event-burst-coalescing` (event-coalescing candidate)
 **Live installation:** `~/.config/quickshell/collective` — do not edit as part of audit/candidate development
 
 ## Goals
