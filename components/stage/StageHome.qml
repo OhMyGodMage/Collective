@@ -4,25 +4,25 @@ Item {
     id: root
 
     property var controller
-    property var niri
+    property var compositor
     property var theme
     property var settings
     property real screenWidth: width
     property real screenHeight: height
     property var selectedWindowId: -1
 
-    readonly property var currentWorkspace: root.niri ? root.niri.focusedWorkspace(root.controller ? root.controller.outputName : "") : null
-    readonly property var outputWorkspaces: root.niri ? root.niri.workspacesForOutput(root.controller ? root.controller.outputName : "") : []
-    readonly property var currentWindows: root.currentWorkspace && root.niri ? root.niri.windowsForWorkspace(root.currentWorkspace.id) : []
+    readonly property var currentWorkspace: root.compositor ? root.compositor.focusedWorkspace(root.controller ? root.controller.outputName : "") : null
+    readonly property var outputWorkspaces: root.compositor ? root.compositor.workspacesForOutput(root.controller ? root.controller.outputName : "") : []
+    readonly property var currentWindows: root.currentWorkspace && root.compositor ? root.compositor.windowsForWorkspace(root.currentWorkspace.id) : []
     readonly property var focusedWindow: root.controller ? root.controller.currentWindowState() : null
     readonly property var activePlayer: root.controller ? root.controller.activePlayer : null
-    readonly property bool halleyMode: !!(root.niri && root.niri.compositorName === "Halley")
-    readonly property string contextNoun: root.niri ? String(root.niri.contextNoun || "Workspace") : "Workspace"
+    readonly property bool halleyMode: !!(root.compositor && root.compositor.compositorName === "Halley")
+    readonly property string contextNoun: root.compositor ? String(root.compositor.contextNoun || "Workspace") : "Workspace"
 
     function displayContext(workspace) {
-        if (!workspace || !root.niri)
+        if (!workspace || !root.compositor)
             return root.halleyMode ? "Field" : root.contextNoun
-        const label = root.niri.workspaceLabel(workspace, root.settings)
+        const label = root.compositor.workspaceLabel(workspace, root.settings)
         return root.halleyMode ? label : root.contextNoun + " " + label
     }
 
@@ -46,9 +46,9 @@ Item {
     }
 
     function focusWindow(id) {
-        if (!root.niri || Number(id) < 0)
+        if (!root.compositor || Number(id) < 0)
             return
-        root.niri.focusWindow(id)
+        root.compositor.focusWindow(id)
         if (root.controller)
             root.controller.close()
     }
@@ -61,7 +61,7 @@ Item {
             return
         const next = root.outputWorkspaces[(index + delta + root.outputWorkspaces.length) % root.outputWorkspaces.length]
         if (next)
-            root.niri.focusWorkspace(String(next.output || root.controller.outputName), root.niri.workspaceIndex(next))
+            root.compositor.focusWorkspace(String(next.output || root.controller.outputName), root.compositor.workspaceIndex(next))
     }
 
     // Coalesce compositor-model churn without queueing a JavaScript closure that can
@@ -268,7 +268,7 @@ Item {
             width: parent.width
             height: Math.max(1, parent.height - 156)
             theme: root.theme
-            niri: root.niri
+            compositor: root.compositor
             settings: root.settings
             workspace: root.currentWorkspace
             screenWidth: root.screenWidth
@@ -277,17 +277,17 @@ Item {
             interactive: true
             onSelectedWindowChangedByUser: id => root.selectedWindowId = id
             onActivateWindowRequested: id => root.focusWindow(id)
-            onCloseWindowRequested: id => root.niri.closeWindow(id)
-            onFullscreenWindowRequested: id => root.niri.toggleFullscreen(id)
-            onFloatingWindowRequested: id => root.niri.toggleFloating(id)
+            onCloseWindowRequested: id => root.compositor.closeWindow(id)
+            onFullscreenWindowRequested: id => root.compositor.toggleFullscreen(id)
+            onFloatingWindowRequested: id => root.compositor.toggleFloating(id)
         }
 
         Row {
             width: parent.width
             height: 28
             spacing: 6
-            visible: root.selectedWindowId >= 0 && root.outputWorkspaces.length > 1 && !!root.niri
-                && root.niri.supportsMoveWindowToWorkspace !== false
+            visible: root.selectedWindowId >= 0 && root.outputWorkspaces.length > 1 && !!root.compositor
+                && root.compositor.supportsMoveWindowToWorkspace !== false
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
@@ -310,7 +310,7 @@ Item {
                     border.color: root.theme.withAlpha(root.theme.border, 0.12)
                     Text {
                         anchors.centerIn: parent
-                        text: root.niri.workspaceLabel(modelData, root.settings)
+                        text: root.compositor.workspaceLabel(modelData, root.settings)
                         color: root.theme.drawer.text
                         font.family: root.theme.drawer.labelFont
                         font.pixelSize: 8
@@ -321,7 +321,7 @@ Item {
                         enabled: !parent.current
                         hoverEnabled: true
                         cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                        onClicked: root.niri.moveWindowToWorkspace(root.selectedWindowId, modelData, false)
+                        onClicked: root.compositor.moveWindowToWorkspace(root.selectedWindowId, modelData, false)
                     }
                 }
             }

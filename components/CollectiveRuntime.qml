@@ -7,19 +7,19 @@ Item {
     objectName: "collectiveRuntime"
     property var host: null
     property var settingsRef: null
-    property var niriRef: null
+    property var compositorRef: null
     property string subscriptionToken: ""
     property var lastEvent: ({})
     readonly property string currentScene: host ? host.sceneMode : "normal"
     readonly property var policy: settingsRef && settingsRef.effectiveAttentionPolicy ? settingsRef.effectiveAttentionPolicy : ({})
     readonly property var focusedWindow: {
-        if (!niriRef || !Array.isArray(niriRef.windows)) return null
-        const id = niriRef.focusedWindowId
-        return niriRef.windows.find(win => win && (id !== undefined ? win.id === id : win.is_focused)) || null
+        if (!compositorRef || !Array.isArray(compositorRef.windows)) return null
+        const id = compositorRef.focusedWindowId
+        return compositorRef.windows.find(win => win && (id !== undefined ? win.id === id : win.is_focused)) || null
     }
     readonly property string activeApp: focusedWindow ? String(focusedWindow.app_id || "") : ""
     readonly property string activeTitle: focusedWindow ? String(focusedWindow.title || "")
-        : niriRef && niriRef.focusedTitle ? String(niriRef.focusedTitle) : ""
+        : compositorRef && compositorRef.focusedTitle ? String(compositorRef.focusedTitle) : ""
     function publish(source, severity, title, detail, category, icon) {
         return AttentionBus.publish({source: source, severity: severity, title: title, detail: detail,
             category: category, icon: icon, screen: host ? host.screenName : ""})

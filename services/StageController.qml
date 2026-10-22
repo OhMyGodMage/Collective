@@ -10,7 +10,7 @@ import Quickshell.Services.Mpris
 QtObject {
     id: root
 
-    property var niri: null
+    property var compositor: null
     property var settings: null
     property var notificationSource: null
 
@@ -82,11 +82,11 @@ QtObject {
     }
 
     function focusedOutput() {
-        if (root.niri && Array.isArray(root.niri.workspaces)) {
-            const focused = root.niri.workspaces.find(ws => ws && ws.is_focused)
+        if (root.compositor && Array.isArray(root.compositor.workspaces)) {
+            const focused = root.compositor.workspaces.find(ws => ws && ws.is_focused)
             if (focused && focused.output)
                 return String(focused.output)
-            const active = root.niri.workspaces.find(ws => ws && ws.is_active)
+            const active = root.compositor.workspaces.find(ws => ws && ws.is_active)
             if (active && active.output)
                 return String(active.output)
         }
@@ -114,22 +114,22 @@ QtObject {
     }
 
     function contextNoun() {
-        return root.niri ? String(root.niri.contextNoun || "Workspace") : "Workspace"
+        return root.compositor ? String(root.compositor.contextNoun || "Workspace") : "Workspace"
     }
 
     function currentWorkspaceState() {
-        if (!root.niri)
+        if (!root.compositor)
             return null
         const output = root.outputName || root.focusedOutput()
-        return root.niri.focusedWorkspace(output)
+        return root.compositor.focusedWorkspace(output)
     }
 
     function currentWindowState() {
-        if (!root.niri || !Array.isArray(root.niri.windows))
+        if (!root.compositor || !Array.isArray(root.compositor.windows))
             return null
-        const wanted = Number(root.niri.focusedWindowId)
-        const byId = root.niri.windows.find(win => win && Number(win.id) === wanted)
-        return byId || root.niri.windows.find(win => win && win.is_focused) || null
+        const wanted = Number(root.compositor.focusedWindowId)
+        const byId = root.compositor.windows.find(win => win && Number(win.id) === wanted)
+        return byId || root.compositor.windows.find(win => win && win.is_focused) || null
     }
 
     function eventsForCategory(category) {
@@ -216,8 +216,8 @@ QtObject {
         const workspace = root.currentWorkspaceState()
         const win = root.currentWindowState()
         const player = root.activePlayer
-        const workspaceLabel = workspace && root.niri
-            ? root.niri.workspaceLabel(workspace, root.settings) : "unknown"
+        const workspaceLabel = workspace && root.compositor
+            ? root.compositor.workspaceLabel(workspace, root.settings) : "unknown"
         const lines = [
             "Collective Diagnostic Report",
             "Version: " + root.collectiveVersion,
@@ -274,8 +274,8 @@ QtObject {
         const workspace = root.currentWorkspaceState()
         const win = root.currentWindowState()
         const player = root.activePlayer
-        const workspaceLabel = workspace && root.niri
-            ? root.niri.workspaceLabel(workspace, root.settings) : "unknown"
+        const workspaceLabel = workspace && root.compositor
+            ? root.compositor.workspaceLabel(workspace, root.settings) : "unknown"
         const policy = root.settings && root.settings.effectiveAttentionPolicy
             ? root.settings.effectiveAttentionPolicy : ({})
         const lines = [
@@ -335,8 +335,8 @@ QtObject {
         const workspace = root.currentWorkspaceState()
         const win = root.currentWindowState()
         const player = root.activePlayer
-        const workspaceLabel = workspace && root.niri
-            ? root.niri.workspaceLabel(workspace, root.settings) : "unknown"
+        const workspaceLabel = workspace && root.compositor
+            ? root.compositor.workspaceLabel(workspace, root.settings) : "unknown"
         const policy = root.settings && root.settings.effectiveAttentionPolicy
             ? root.settings.effectiveAttentionPolicy : ({})
         const output = root.cleanLine(root.outputName || root.focusedOutput() || "unknown")
@@ -697,8 +697,8 @@ QtObject {
         return root.close()
     }
 
-    property var niriTimelineConnections: Connections {
-        target: root.niri
+    property var compositorTimelineConnections: Connections {
+        target: root.compositor
         ignoreUnknownSignals: true
         function onWorkspaceActivatedEvent(id, output, index, focused) {
             if (focused)

@@ -1062,8 +1062,8 @@ Item {
         id: stableIdentity
         player: root.activePlayer
         locked: root.trackLocked
-        contextTitle: root.controller && root.controller.niri
-            ? String(root.controller.niri.focusedTitle || "") : ""
+        contextTitle: root.controller && root.controller.compositor
+            ? String(root.controller.compositor.focusedTitle || "") : ""
         settleMs: 3200
         browserSettleMs: 12000
     }

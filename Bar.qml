@@ -18,7 +18,7 @@ Item {
         screenName: root.wallpaperPaletteScreenName
         passive: true
     }
-    property var niri
+    property var compositor
     property var quickSettings
     property var stats
     property var settings
@@ -242,17 +242,17 @@ Item {
                                                   rightModules.width + root.sideMargin)
 
     function fullMixerWindow() {
-        if (!root.niri)
+        if (!root.compositor)
             return null
-        return root.niri.windows.find(win => win && win.app_id === "audio-dropdown") || null
+        return root.compositor.windows.find(win => win && win.app_id === "audio-dropdown") || null
     }
 
     function toggleFullMixer() {
         if (root.popoutHost)
             root.popoutHost.closeHost()
         const win = root.fullMixerWindow()
-        if (win && root.niri)
-            root.niri.closeWindow(win.id)
+        if (win && root.compositor)
+            root.compositor.closeWindow(win.id)
         else
             Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/collective-volume"])
     }
@@ -304,7 +304,7 @@ Item {
         WindowTitle {
             id: windowTitle
             barTheme: root
-            niri: root.niri
+            compositor: root.compositor
             popoutHost: root.popoutHost
             opacity: root.focusMode ? 0.46
                 : root.gamingMode ? 0.42
@@ -327,8 +327,8 @@ Item {
         PrivacyIndicator { barTheme: root; popoutHost: root.popoutHost }
 
         Media { id: mediaModule; barTheme: root; popoutHost: root.popoutHost }
-        Audio { id: audioModule; barTheme: root; popoutHost: root.popoutHost; niri: root.niri }
-        Workspaces { barTheme: root; niri: root.niri; screenName: root.screenName }
+        Audio { id: audioModule; barTheme: root; popoutHost: root.popoutHost; compositor: root.compositor }
+        Workspaces { barTheme: root; compositor: root.compositor; screenName: root.screenName }
     }
 
 
@@ -337,7 +337,7 @@ Item {
         anchors.fill: parent
         host: root
         settingsRef: root.settings
-        niriRef: root.niri
+        compositorRef: root.compositor
     }
 
     function publishCollectiveAttention(source, severity, title, detail, category, icon) {

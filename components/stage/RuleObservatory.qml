@@ -8,7 +8,7 @@ Item {
     id: root
 
     property var controller
-    property var niri
+    property var compositor
     property var theme
     property var settings
     property string selectedRule: "attention"
@@ -32,9 +32,9 @@ Item {
     }
 
     function workspaceLabel() {
-        if (!root.workspace || !root.niri)
+        if (!root.workspace || !root.compositor)
             return "Unknown"
-        return root.niri.workspaceLabel(root.workspace, root.settings)
+        return root.compositor.workspaceLabel(root.workspace, root.settings)
     }
 
     function motionDetail() {
@@ -157,7 +157,7 @@ Item {
             {kind: "EFFECT", title: "Palette", detail: "wallpaper-aware material", source: "WallpaperPalette"}
         ]
         return [
-            {kind: "TRIGGER", title: "Shell signals", detail: (root.niri ? root.niri.compositorName : "Wayland") + " · Stage · Search · media · notifications", source: "existing event streams"},
+            {kind: "TRIGGER", title: "Shell signals", detail: (root.compositor ? root.compositor.compositorName : "Wayland") + " · Stage · Search · media · notifications", source: "existing event streams"},
             {kind: "RULE", title: "Burst coalescing", detail: (root.controller ? root.controller.coalesceWindowMs : 2600) + "ms for noisy categories", source: "StageController.recordEvent"},
             {kind: "RULE", title: "Session boundary", detail: "memory only · no persistence", source: "StageController.timelineEvents"},
             {kind: "EFFECT", title: "Evidence budget", detail: (root.controller ? root.controller.timelineEvents.length : 0) + "/" + (root.controller ? root.controller.timelineLimit : 200) + " groups", source: "Flight Recorder"}

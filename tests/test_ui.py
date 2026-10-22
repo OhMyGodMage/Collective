@@ -204,7 +204,7 @@ Item {
     Collective.Bar {
         id: bar; objectName: "bar"
         width: parent.width; height: 30
-        settings: settings; stats: stats; niri: niri; barWindow: win; popoutHost: drawer; screenName: "DP-1"
+        settings: settings; stats: stats; compositor: niri; barWindow: win; popoutHost: drawer; screenName: "DP-1"
     }
     LivingFrame { theme: bar; popoutHost: drawer; anchors.fill: parent }
     ContextOsd { bar: bar; theme: bar; z: 3 }

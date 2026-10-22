@@ -6,7 +6,7 @@ Item {
     id: root
 
     property var controller
-    property var niri
+    property var compositor
     property var theme
     property var settings
 
@@ -167,9 +167,9 @@ Item {
                         width: parent.width
                         spacing: 16
                         Text {
-                            text: (root.niri && root.niri.compositorName === "Halley" ? "Context  " : "Workspace  ")
-                                + (root.workspace && root.niri
-                                ? root.niri.workspaceLabel(root.workspace, root.settings) : "—")
+                            text: (root.compositor && root.compositor.compositorName === "Halley" ? "Context  " : "Workspace  ")
+                                + (root.workspace && root.compositor
+                                ? root.compositor.workspaceLabel(root.workspace, root.settings) : "—")
                             color: root.theme.drawer.text
                             font.family: root.theme.drawer.labelFont
                             font.pixelSize: 10

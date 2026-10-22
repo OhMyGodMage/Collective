@@ -110,7 +110,7 @@ PanelWindow {
         sourceComponent: Component {
             StageCanvas {
                 controller: root.stageController
-                niri: root.compositor
+                compositor: root.compositor
                 theme: root.theme
                 settings: root.settings
                 screenName: root.screenName

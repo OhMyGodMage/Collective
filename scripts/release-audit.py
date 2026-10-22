@@ -1286,9 +1286,9 @@ if "repeat: true" in context_osd or "FrameAnimation" in context_osd:
 
 workspaces = (ROOT / "modules/Workspaces.qml").read_text()
 for fragment in [
-    "root.niri.workspaces",
-    'root.niri.focusWorkspace(String(workspaceItem.modelData.output || root.screenName), workspaceItem.indexValue)',
-    'root.niri.cycleWorkspace(wheel.angleDelta.y > 0 ? -1 : 1, root.screenName)',
+    "root.compositor.workspaces",
+    'root.compositor.focusWorkspace(String(workspaceItem.modelData.output || root.screenName), workspaceItem.indexValue)',
+    'root.compositor.cycleWorkspace(wheel.angleDelta.y > 0 ? -1 : 1, root.screenName)',
     'readonly property string workspaceLabel',
     'root.barTheme.goldLight',
 ]:
@@ -1453,7 +1453,7 @@ if re.search(r'execDetached|Process\s*\{|setProfile|toggleWifi|toggleBluetooth',
 window_panel = (ROOT / "panels/WindowPanel.qml").read_text()
 for fragment in ["supportsToggleFullscreen", "supportsToggleFloating", "supportsCloseWindow",
                  "supportsMoveWindowToWorkspace", "supportsToggleWindowState",
-                 "root.niri.closeWindow(root.windowId)", "root.niri.toggleWindowState(root.windowId)"]:
+                 "root.compositor.closeWindow(root.windowId)", "root.compositor.toggleWindowState(root.windowId)"]:
     if fragment not in window_panel:
         raise SystemExit(f"Window drawer facade action guard missing: {fragment}")
 if 'Quickshell.execDetached(["niri"' in window_panel:
@@ -1771,7 +1771,7 @@ stage_controller_v420 = (ROOT / "services/StageController.qml").read_text()
 capsule_v420 = (ROOT / "components/Capsule.qml").read_text()
 media_module_v420 = (ROOT / "modules/Media.qml").read_text()
 for fragment in [
-    "property var niriTimelineConnections: Connections {",
+    "property var compositorTimelineConnections: Connections {",
     "property var sceneTimelineConnections: Connections {",
     "property var mediaTimelineConnections: Connections {",
 ]:

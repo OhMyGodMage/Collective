@@ -14,8 +14,8 @@ Capsule {
     StableMediaIdentity {
         id: stableIdentity
         player: root.activePlayer
-        contextTitle: root.barTheme && root.barTheme.niri
-            ? String(root.barTheme.niri.focusedTitle || "") : ""
+        contextTitle: root.barTheme && root.barTheme.compositor
+            ? String(root.barTheme.compositor.focusedTitle || "") : ""
         settleMs: 3200
         browserSettleMs: 12000
     }

@@ -19,7 +19,7 @@ PanelWindow {
     id: root
 
     property var screenTarget
-    property var niri
+    property var compositor
     property var quickSettings
     property var stats
     property var settings
@@ -35,8 +35,8 @@ PanelWindow {
     // modal, which suppresses compositor-global Print bindings. Mirror Stage's
     // screenshot bridge at the ordinary shell surface so Print is still usable
     // while any module menu or Search is open on every supported compositor.
-    readonly property string shellCompositorName: root.niri
-        ? String(root.niri.compositorName || "") : ""
+    readonly property string shellCompositorName: root.compositor
+        ? String(root.compositor.compositorName || "") : ""
     readonly property bool shellScreenshotSupported:
         ["Halley", "Hyprland", "Niri", "Scroll", "Triad"].indexOf(root.shellCompositorName) >= 0
     readonly property bool modalShellOwnsKeyboard:
@@ -469,7 +469,7 @@ PanelWindow {
         // Desktop reservation remains root.barHeight. The Bar item itself is
         // taller only so the protruding circular Hub receives pointer events.
         height: Math.max(root.barHeight, bar.cornerHubY + bar.cornerHubButtonSize)
-        niri: root.niri
+        compositor: root.compositor
         quickSettings: root.quickSettings
         stats: root.stats
         settings: root.settings

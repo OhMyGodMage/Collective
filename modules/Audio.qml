@@ -7,7 +7,7 @@ Item {
 
     property var barTheme
     property var popoutHost
-    property var niri
+    property var compositor
 
     readonly property var sink: Pipewire.defaultAudioSink
     readonly property var source: Pipewire.defaultAudioSource
@@ -41,8 +41,8 @@ Item {
                               root.moduleCenterX())
     }
 
-    readonly property bool fullMixerOpen: root.niri
-        ? root.niri.windows.some(win => win && win.app_id === "audio-dropdown")
+    readonly property bool fullMixerOpen: root.compositor
+        ? root.compositor.windows.some(win => win && win.app_id === "audio-dropdown")
         : false
 
     implicitWidth: label.implicitWidth + 16
@@ -66,9 +66,9 @@ Item {
     }
 
     function fullMixerWindow() {
-        if (!root.niri)
+        if (!root.compositor)
             return null
-        return root.niri.windows.find(win => win && win.app_id === "audio-dropdown") || null
+        return root.compositor.windows.find(win => win && win.app_id === "audio-dropdown") || null
     }
 
     function toggleFullMixer() {
@@ -76,8 +76,8 @@ Item {
             root.popoutHost.closeHost()
 
         const win = root.fullMixerWindow()
-        if (win && root.niri) {
-            root.niri.closeWindow(win.id)
+        if (win && root.compositor) {
+            root.compositor.closeWindow(win.id)
         } else {
             Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/collective-volume"])
         }

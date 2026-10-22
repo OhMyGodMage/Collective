@@ -35,11 +35,11 @@ def test_window_drawer_is_event_backed_and_has_bounded_actions():
     assert 'supportsToggleFloating' in panel
     assert 'supportsMoveWindowToWorkspace' in panel
     assert 'supportsCloseWindow' in panel
-    assert 'root.niri.closeWindow(root.windowId)' in panel
-    assert 'root.niri.toggleWindowState(root.windowId)' in panel
+    assert 'root.compositor.closeWindow(root.windowId)' in panel
+    assert 'root.compositor.toggleWindowState(root.windowId)' in panel
     assert 'Quickshell.execDetached(["niri"' not in panel
     assert 'Timer {' not in panel
-    assert 'Array.isArray(niri.windows)' in panel
+    assert 'Array.isArray(root.compositor.windows)' in panel
 
 def test_scene_controller_owns_scene_persistence_and_dnd():
     scene = read("services/SceneController.qml")

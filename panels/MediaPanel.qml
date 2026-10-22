@@ -35,8 +35,8 @@ DrawerPage {
         id: stableIdentity
         player: root.activePlayer
         locked: root.trackLocked
-        contextTitle: root.theme && root.theme.niri
-            ? String(root.theme.niri.focusedTitle || "") : ""
+        contextTitle: root.theme && root.theme.compositor
+            ? String(root.theme.compositor.focusedTitle || "") : ""
         settleMs: 3200
         browserSettleMs: 12000
     }

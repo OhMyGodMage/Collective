@@ -5,7 +5,7 @@ Item {
     id: root
     objectName: "windowContext"
     property var barTheme
-    property var niri
+    property var compositor
     property var popoutHost
     readonly property bool popoutActive: popoutHost && popoutHost.windowVisible && popoutHost.activeKind === "window"
     readonly property bool peerReceded: popoutHost && popoutHost.windowVisible && !popoutActive
@@ -31,7 +31,7 @@ Item {
         Behavior on opacity { NumberAnimation { duration: root.barTheme.motion.effects } }
     }
     Connections {
-        target: root.niri
+        target: root.compositor
         ignoreUnknownSignals: true
         function onFocusedWindowIdChanged() {
             if (!root.visible || root.barTheme.quietMotion) return
@@ -63,7 +63,7 @@ Item {
         anchors.fill: parent
         z: 120
         theme: root.barTheme
-        onTriggered: if (root.barTheme) root.barTheme.openStage("home", "window", ({windowId: root.niri ? root.niri.focusedWindowId : -1}))
+        onTriggered: if (root.barTheme) root.barTheme.openStage("home", "window", ({windowId: root.compositor ? root.compositor.focusedWindowId : -1}))
     }
     MouseArea {
         id: windowMouse

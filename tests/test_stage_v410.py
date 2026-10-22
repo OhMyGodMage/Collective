@@ -325,7 +325,7 @@ def test_youtube_normalization_is_bounded():
 def test_timeline_connections_are_owned_properties_on_qtobject():
     controller = read("services/StageController.qml")
     assert "QtObject {" in controller
-    for name in ["niriTimelineConnections", "sceneTimelineConnections", "mediaTimelineConnections"]:
+    for name in ["compositorTimelineConnections", "sceneTimelineConnections", "mediaTimelineConnections"]:
         assert f"property var {name}: Connections {{" in controller
 
 
@@ -676,14 +676,14 @@ def test_v480_halley_does_not_fake_niri_workspace_actions():
     home = read("components/stage/StageHome.qml")
     diorama = read("components/stage/DioramaView.qml")
 
-    assert 'root.niri.focusWorkspace' in workspaces
-    assert 'root.niri.cycleWorkspace' in workspaces
+    assert 'root.compositor.focusWorkspace' in workspaces
+    assert 'root.compositor.cycleWorkspace' in workspaces
     assert 'Quickshell.execDetached(["niri"' not in workspaces
     assert 'supportsToggleWindowState' in window_panel
     assert 'supportsMoveWindowToWorkspace' in window_panel
     assert 'Quickshell.execDetached(["niri"' not in window_panel
     assert 'root.halleyMode ? "Field Diorama" : "Workspace Diorama"' in home
-    assert 'root.niri.supportsMoveWindowToWorkspace' in home
+    assert 'root.compositor.supportsMoveWindowToWorkspace' in home
     assert 'No Halley contexts are available on this output.' in diorama
 
 

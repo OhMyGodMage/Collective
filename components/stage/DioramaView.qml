@@ -4,13 +4,13 @@ Item {
     id: root
 
     property var controller
-    property var niri
+    property var compositor
     property var theme
     property var settings
     property real screenWidth: width
     property real screenHeight: height
 
-    readonly property var workspaces: root.niri ? root.niri.workspacesForOutput(root.controller ? root.controller.outputName : "") : []
+    readonly property var workspaces: root.compositor ? root.compositor.workspacesForOutput(root.controller ? root.controller.outputName : "") : []
     readonly property int columns: root.width > 1250 ? 3 : 2
     readonly property int rows: Math.max(1, Math.ceil(root.workspaces.length / root.columns))
     readonly property real gap: 16
@@ -20,15 +20,15 @@ Item {
         ? Number(root.controller.originContext.workspaceId || -1) : -1
 
     function focusWorkspace(workspace) {
-        if (!workspace || !root.niri)
+        if (!workspace || !root.compositor)
             return
-        root.niri.focusWorkspace(String(workspace.output || root.controller.outputName), root.niri.workspaceIndex(workspace))
+        root.compositor.focusWorkspace(String(workspace.output || root.controller.outputName), root.compositor.workspaceIndex(workspace))
     }
 
     function focusWindow(id) {
-        if (!root.niri)
+        if (!root.compositor)
             return
-        root.niri.focusWindow(id)
+        root.compositor.focusWindow(id)
         if (root.controller)
             root.controller.close()
     }
@@ -36,7 +36,7 @@ Item {
     Text {
         anchors.centerIn: parent
         visible: root.workspaces.length === 0
-        text: root.niri && root.niri.compositorName === "Halley"
+        text: root.compositor && root.compositor.compositorName === "Halley"
             ? "No Halley contexts are available on this output."
             : "No workspaces are available on this output."
         color: root.theme.drawer.muted
@@ -74,7 +74,7 @@ Item {
                 anchors.fill: parent
                 anchors.margins: 1
                 theme: root.theme
-                niri: root.niri
+                compositor: root.compositor
                 settings: root.settings
                 workspace: modelData
                 screenWidth: root.screenWidth
@@ -85,9 +85,9 @@ Item {
                 selectedWindowId: modelData && modelData.active_window_id !== null ? modelData.active_window_id : -1
                 onActivateWindowRequested: id => root.focusWindow(id)
                 onSelectedWindowChangedByUser: id => {}
-                onCloseWindowRequested: id => root.niri.closeWindow(id)
-                onFullscreenWindowRequested: id => root.niri.toggleFullscreen(id)
-                onFloatingWindowRequested: id => root.niri.toggleFloating(id)
+                onCloseWindowRequested: id => root.compositor.closeWindow(id)
+                onFullscreenWindowRequested: id => root.compositor.toggleFullscreen(id)
+                onFloatingWindowRequested: id => root.compositor.toggleFloating(id)
             }
 
             Rectangle {

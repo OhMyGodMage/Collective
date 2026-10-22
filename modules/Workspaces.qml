@@ -9,13 +9,13 @@ Item {
     id: root
 
     property var barTheme
-    property var niri
+    property var compositor
     property string screenName: ""
 
     function sourceWorkspaces() {
-        if (!root.niri || !root.niri.workspaces)
+        if (!root.compositor || !root.compositor.workspaces)
             return []
-        const source = root.niri.workspaces
+        const source = root.compositor.workspaces
         if (Array.isArray(source))
             return source
         if (source.values && Array.isArray(source.values))
@@ -66,7 +66,7 @@ Item {
         const name = String(workspace && workspace.name || "")
         const key = name.toLowerCase()
         const index = workspaceIndex(workspace)
-        if (root.niri && root.niri.compositorName === "Halley") {
+        if (root.compositor && root.compositor.compositorName === "Halley") {
             if (String(workspace && workspace.context_kind || "") === "field")
                 return "F"
             return index > 0 ? root.romanNumeral(index) : "C"
@@ -82,12 +82,12 @@ Item {
     }
 
     function windowCountForWorkspace(workspace) {
-        if (!workspace || !root.niri || !Array.isArray(root.niri.windows))
+        if (!workspace || !root.compositor || !Array.isArray(root.compositor.windows))
             return 0
         if (workspace.window_count !== undefined)
             return Number(workspace.window_count)
         const id = Number(workspace.id)
-        return root.niri.windows.filter(win => win && Number(win.workspace_id) === id).length
+        return root.compositor.windows.filter(win => win && Number(win.workspace_id) === id).length
     }
 
     function workspaceTooltip(workspace) {
@@ -96,7 +96,7 @@ Item {
         const name = String(workspace.name || "")
         const index = root.workspaceIndex(workspace)
         const count = root.windowCountForWorkspace(workspace)
-        const halley = root.niri && root.niri.compositorName === "Halley"
+        const halley = root.compositor && root.compositor.compositorName === "Halley"
         const kind = String(workspace.context_kind || "")
         const identity = name.length > 0 ? name : (halley ? "Context " + index : "Workspace " + index)
         const type = halley ? (kind === "field" ? "Field" : "Cluster " + index) + " · " : ""
@@ -263,13 +263,13 @@ Item {
                             stageHold.cancel()
                     }
                     onClicked: {
-                        if (!stageHold.consumed && root.niri)
-                            root.niri.focusWorkspace(String(workspaceItem.modelData.output || root.screenName), workspaceItem.indexValue)
+                        if (!stageHold.consumed && root.compositor)
+                            root.compositor.focusWorkspace(String(workspaceItem.modelData.output || root.screenName), workspaceItem.indexValue)
                     }
                     onWheel: wheel => {
                         stageHold.cancel()
-                        if (root.niri)
-                            root.niri.cycleWorkspace(wheel.angleDelta.y > 0 ? -1 : 1, root.screenName)
+                        if (root.compositor)
+                            root.compositor.cycleWorkspace(wheel.angleDelta.y > 0 ? -1 : 1, root.screenName)
                     }
                 }
             }

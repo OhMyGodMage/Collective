@@ -53,7 +53,7 @@ ShellRoot {
     // Keep the object id distinct from ShellSurface.stageController. QML scope
     // resolution otherwise lets `stageController: stageController` self-bind,
     // leaving the surface disconnected from the real controller.
-    StageController { id: stageControllerObject; niri: compositorState; settings: globalSettings; notificationSource: notificationBridge }
+    StageController { id: stageControllerObject; compositor: compositorState; settings: globalSettings; notificationSource: notificationBridge }
     IpcHandler {
         target: "stage"
         function toggle() {
@@ -125,7 +125,7 @@ ShellRoot {
             ShellSurface {
                 id: shellSurface
                 screenTarget: screenScope.modelData
-                niri: compositorState
+                compositor: compositorState
                 stageController: stageControllerObject
                 stageOverlayActive: stageSurface.stageOwnsInput
                 stageTransitionProgress: stageSurface.transitionProgress

@@ -4,7 +4,7 @@ Rectangle {
     id: root
 
     property var theme
-    property var niri
+    property var compositor
     property var settings
     property var workspace: null
     property real screenWidth: 1920
@@ -22,10 +22,10 @@ Rectangle {
 
     readonly property int workspaceId: root.workspace && root.workspace.id !== undefined
         ? Number(root.workspace.id) : -1
-    readonly property var workspaceWindows: root.niri && root.workspaceId >= 0
-        ? root.niri.windowsForWorkspace(root.workspaceId) : []
-    readonly property string workspaceName: root.niri && root.workspace
-        ? root.niri.workspaceLabel(root.workspace, root.settings) : "—"
+    readonly property var workspaceWindows: root.compositor && root.workspaceId >= 0
+        ? root.compositor.windowsForWorkspace(root.workspaceId) : []
+    readonly property string workspaceName: root.compositor && root.workspace
+        ? root.compositor.workspaceLabel(root.workspace, root.settings) : "—"
     readonly property int padding: root.compact ? 9 : 18
     readonly property int headerHeight: root.compact ? 24 : 34
     readonly property real contentX: root.padding
@@ -174,7 +174,7 @@ Rectangle {
     }
 
     function geometryFor(win, index) {
-        if (root.niri && root.niri.compositorName === "Halley")
+        if (root.compositor && root.compositor.compositorName === "Halley")
             return root.halleyGeometry(win)
         return win && win.is_floating ? root.floatingGeometry(win, index) : root.tiledGeometry(win)
     }
@@ -221,7 +221,7 @@ Rectangle {
     Text {
         anchors.centerIn: parent
         visible: root.workspaceWindows.length === 0
-        text: root.niri && root.niri.compositorName === "Halley" ? "No nodes in this context" : "Empty workspace"
+        text: root.compositor && root.compositor.compositorName === "Halley" ? "No nodes in this context" : "Empty workspace"
         color: root.theme.drawer.muted
         font.family: root.theme.drawer.labelFont
         font.pixelSize: root.compact ? 9 : 13
@@ -242,9 +242,9 @@ Rectangle {
             windowData: modelData
             compact: root.compact
             interactive: root.interactive
-            allowFullscreen: !root.niri || root.niri.supportsToggleFullscreen !== false
-            allowFloating: !root.niri || root.niri.supportsToggleFloating !== false
-            allowClose: !root.niri || root.niri.supportsCloseWindow !== false
+            allowFullscreen: !root.compositor || root.compositor.supportsToggleFullscreen !== false
+            allowFloating: !root.compositor || root.compositor.supportsToggleFloating !== false
+            allowClose: !root.compositor || root.compositor.supportsCloseWindow !== false
             palettePosition: root.palettePosition
             selected: Number(modelData.id) === Number(root.selectedWindowId)
             onSelectedRequested: id => root.selectedWindowChangedByUser(id)

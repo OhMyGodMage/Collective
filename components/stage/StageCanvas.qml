@@ -6,7 +6,7 @@ FocusScope {
     id: root
 
     property var controller
-    property var niri
+    property var compositor
     property var theme
     property var settings
     property string screenName: ""
@@ -17,14 +17,14 @@ FocusScope {
 
     readonly property string experience: root.controller ? root.controller.experience : "home"
     readonly property string experienceTitle: root.experience === "diorama"
-        ? (root.niri && root.niri.compositorName === "Halley" ? "Field Diorama" : "Workspace Diorama")
+        ? (root.compositor && root.compositor.compositorName === "Halley" ? "Field Diorama" : "Workspace Diorama")
         : root.experience === "game" ? "Game Room"
         : root.experience === "music" ? "Visual Music Room"
         : root.experience === "timeline" ? "Interactive Timeline"
         : root.experience === "recorder" ? "Shell Flight Recorder"
         : root.experience === "observatory" ? "Rule Observatory" : "Home"
     readonly property bool quietMotion: !!(root.theme && root.theme.quietMotion)
-    readonly property string stageCompositorName: root.niri ? String(root.niri.compositorName || "") : ""
+    readonly property string stageCompositorName: root.compositor ? String(root.compositor.compositorName || "") : ""
     readonly property bool stageScreenshotSupported: ["Halley", "Hyprland", "Niri", "Scroll", "Triad"].indexOf(root.stageCompositorName) >= 0
     readonly property var experienceOrder: ["home", "diorama", "game", "music", "timeline", "recorder", "observatory"]
     readonly property bool musicTextEntryActive: root.experience === "music"
@@ -459,9 +459,9 @@ FocusScope {
                                 id: stageStatusSubtitle
                                 width: parent.width
                                 text: root.screenName + " · " + root.theme.sceneLabel(root.theme.sceneMode)
-                                    + " scene · " + (root.niri && root.niri.compositorName === "Niri"
+                                    + " scene · " + (root.compositor && root.compositor.compositorName === "Niri"
                                         ? "native Niri Overview remains separate"
-                                        : (root.niri ? root.niri.compositorName + " session" : "Wayland session"))
+                                        : (root.compositor ? root.compositor.compositorName + " session" : "Wayland session"))
                                 color: root.theme.drawer.muted
                                 font.family: root.theme.drawer.labelFont
                                 font.pixelSize: 8
@@ -725,7 +725,7 @@ FocusScope {
         id: homeComponent
         StageHome {
             controller: root.controller
-            niri: root.niri
+            compositor: root.compositor
             theme: root.theme
             settings: root.settings
             screenWidth: root.width
@@ -736,7 +736,7 @@ FocusScope {
         id: dioramaComponent
         DioramaView {
             controller: root.controller
-            niri: root.niri
+            compositor: root.compositor
             theme: root.theme
             settings: root.settings
             screenWidth: root.width
@@ -747,7 +747,7 @@ FocusScope {
         id: gameComponent
         GameRoom {
             controller: root.controller
-            niri: root.niri
+            compositor: root.compositor
             theme: root.theme
             settings: root.settings
         }
@@ -778,7 +778,7 @@ FocusScope {
         id: observatoryComponent
         RuleObservatory {
             controller: root.controller
-            niri: root.niri
+            compositor: root.compositor
             theme: root.theme
             settings: root.settings
         }

@@ -5,30 +5,30 @@ import "../components"
 DrawerPage {
     id: root
 
-    // `theme.niri` is a historical property name; since v4.8 it points at the
+    // `theme.compositor` is a shared compositor facade; since v4.8 it points at the
     // compositor facade and may represent Niri, Halley, or a future backend.
-    readonly property var niri: theme ? theme.niri : null
-    readonly property string compositorName: niri ? String(niri.compositorName || "Compositor") : "Compositor"
+    readonly property var compositor: theme ? theme.compositor : null
+    readonly property string compositorName: root.compositor ? String(root.compositor.compositorName || "Compositor") : "Compositor"
     readonly property bool halley: root.compositorName === "Halley"
     readonly property var focusedWindow: {
-        if (!niri || !Array.isArray(niri.windows))
+        if (!root.compositor || !Array.isArray(root.compositor.windows))
             return null
-        return niri.windows.find(win => win && Number(win.id) === Number(niri.focusedWindowId))
-            || niri.windows.find(win => win && win.is_focused) || null
+        return root.compositor.windows.find(win => win && Number(win.id) === Number(root.compositor.focusedWindowId))
+            || root.compositor.windows.find(win => win && win.is_focused) || null
     }
     readonly property var windowId: focusedWindow && focusedWindow.id !== undefined
         ? focusedWindow.id : -1
     readonly property int workspaceId: focusedWindow && focusedWindow.workspace_id !== undefined
         ? Number(focusedWindow.workspace_id) : -1
-    readonly property var workspaces: niri && Array.isArray(niri.workspaces) ? niri.workspaces : []
+    readonly property var workspaces: root.compositor && Array.isArray(root.compositor.workspaces) ? root.compositor.workspaces : []
 
     // Backward-compatible capability lookup. Older/test compositor objects do
     // not expose capability flags; preserve the historical Niri action set in
     // that case. Explicit false from a backend (notably Halley) stays false.
     function capability(name, fallbackValue) {
-        if (!root.niri)
+        if (!root.compositor)
             return !!fallbackValue
-        const value = root.niri[name]
+        const value = root.compositor[name]
         return value === undefined || value === null ? !!fallbackValue : value === true
     }
     readonly property var currentWorkspace: workspaces.find(ws => ws && Number(ws.id) === workspaceId) || null
@@ -75,9 +75,9 @@ DrawerPage {
     }
 
     function moveToWorkspace(workspace) {
-        if (!root.niri || root.windowId < 0)
+        if (!root.compositor || root.windowId < 0)
             return
-        root.niri.moveWindowToWorkspace(root.windowId, workspace, false)
+        root.compositor.moveWindowToWorkspace(root.windowId, workspace, false)
     }
 
     DrawerHeader {
@@ -143,7 +143,7 @@ DrawerPage {
             spacing: root.theme.drawer.smallGap
 
             ActionTile {
-                visible: !!root.niri && root.capability("supportsToggleFullscreen", true)
+                visible: !!root.compositor && root.capability("supportsToggleFullscreen", true)
                 width: visible ? (parent.width - root.theme.drawer.smallGap) / 2 : 0
                 theme: root.theme
                 horizontal: true
@@ -151,10 +151,10 @@ DrawerPage {
                 text: focusedWindow && focusedWindow.is_fullscreen ? "Exit fullscreen" : "Fullscreen"
                 checked: !!focusedWindow && !!focusedWindow.is_fullscreen
                 showCheck: true
-                onClicked: if (root.niri) root.niri.toggleFullscreen(root.windowId)
+                onClicked: if (root.compositor) root.compositor.toggleFullscreen(root.windowId)
             }
             ActionTile {
-                visible: !!root.niri && root.capability("supportsToggleFloating", true)
+                visible: !!root.compositor && root.capability("supportsToggleFloating", true)
                 width: visible ? (parent.width - root.theme.drawer.smallGap) / 2 : 0
                 theme: root.theme
                 horizontal: true
@@ -162,10 +162,10 @@ DrawerPage {
                 text: focusedWindow && focusedWindow.is_floating ? "Tile window" : "Float window"
                 checked: !!focusedWindow && !!focusedWindow.is_floating
                 showCheck: true
-                onClicked: if (root.niri) root.niri.toggleFloating(root.windowId)
+                onClicked: if (root.compositor) root.compositor.toggleFloating(root.windowId)
             }
             ActionTile {
-                visible: !!root.niri && root.capability("supportsToggleWindowState", false)
+                visible: !!root.compositor && root.capability("supportsToggleWindowState", false)
                 width: visible ? (parent.width - root.theme.drawer.smallGap) / 2 : 0
                 theme: root.theme
                 horizontal: true
@@ -174,21 +174,21 @@ DrawerPage {
                     ? "Restore node" : "Collapse / restore"
                 checked: !!focusedWindow && String(focusedWindow.state || "").toLowerCase() === "node"
                 showCheck: true
-                onClicked: if (root.niri) root.niri.toggleWindowState(root.windowId)
+                onClicked: if (root.compositor) root.compositor.toggleWindowState(root.windowId)
             }
         }
 
         ActionTile {
             width: parent.width
             height: 38
-            visible: !root.niri || root.capability("supportsCloseWindow", true)
+            visible: !root.compositor || root.capability("supportsCloseWindow", true)
             theme: root.theme
             horizontal: true
             destructive: true
             iconText: root.theme.drawer.icons.close
             text: "Close window"
             onClicked: {
-                if (root.niri && root.niri.closeWindow(root.windowId))
+                if (root.compositor && root.compositor.closeWindow(root.windowId))
                     root.closeRequested()
             }
         }
@@ -199,7 +199,7 @@ DrawerPage {
         theme: root.theme
         sceneProgress: root.sceneProgress
         depthIndex: 2
-        visible: !!focusedWindow && !!root.niri && root.capability("supportsMoveWindowToWorkspace", true)
+        visible: !!focusedWindow && !!root.compositor && root.capability("supportsMoveWindowToWorkspace", true)
             && root.workspaces.length > 1
         label: "Move to workspace"
         summary: "Keep focus here"
