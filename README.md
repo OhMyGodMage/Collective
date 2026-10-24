@@ -104,11 +104,13 @@ To package a validated source revision, run this from a clean Git checkout:
 python scripts/package-release.py
 ```
 
-The packager refuses a dirty working tree, runs the full Python suite and both release audits, then creates a deterministic archive from `HEAD` and prints the exact commit and SHA-256 digest. The archive is written outside the checkout by default. This builds an artifact; it does **not** install it. Deployment into the live configuration and automated rollback are still pending validation. Do not copy build outputs over the live modules or change the live installation until the exact candidate commit has passed desktop smoke tests and the feature regression matrix.
+The packager refuses a dirty working tree, runs the full Python suite and both release audits, then creates a deterministic archive from `HEAD` and prints the exact commit and SHA-256 digest. The archive is written outside the checkout by default. This builds an artifact; it does **not** install it.
+
+**Deployment status (2026-10-24):** Commit `fe3e74ad32272a4d3285384abfa5f7f961f2a1d0` was promoted to `~/.config/quickshell/collective`. The deployed runtime files were compared against the release archive with no differences. Quickshell started successfully, and interactive checks of the bar, Stage, Music, wallpaper picker, and workspace/window information found no regressions in the tested session. This confirms a manual deployment and smoke test on this machine; it does not establish compatibility across every supported compositor or validate automated rollback. Automated rollback and the full compositor regression matrix remain pending validation.
 
 ## Validation
 
-The baseline audit previously reported **241 tests passed and 1 skipped**, and both release-audit scripts passed. These are historical baseline results, not proof that a later candidate passes. Re-run the checks against the exact candidate commit before deploying it.
+At commit `fe3e74ad32272a4d3285384abfa5f7f961f2a1d0`, validation reported **252 tests passed and 1 skipped**, with both release-audit scripts passing. These source-level checks complement, but do not replace, the live smoke test and compositor-specific interaction testing.
 
 From the repository root:
 
