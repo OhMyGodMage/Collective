@@ -1,15 +1,15 @@
 # Collective Quickshell Optimization and Restructuring Plan
 
-**Status:** Candidate path/state isolation and Git-pinned packaging implemented; event-burst coalescer added on `work/event-burst-coalescing`; validation pending
-**Baseline:** `main` at `df2294fdd93d419b66bb3e3835f4fdee7e328c7e` (`Collective 4.17.4 audit snapshot`)  
-**Branches:** `work/restructure-audit` (validated base) and `work/event-burst-coalescing` (event-coalescing candidate)
+**Status:** Candidate path/state isolation and Git-pinned packaging are present on `main`; event-burst coalescing is present in the base source; compositor-boundary refactor is active on `work/compositor-boundary-contract` / draft PR #1. Runtime validation is pending.
+**Baseline:** `main` at `d72755a2b6eeb60715bc07ee0d7b8cb2067c2993` (`Collective 4.17.4 audit snapshot`)  
+**Branch:** `work/compositor-boundary-contract` (draft PR #1; not merged or deployed)
 **Live installation:** `~/.config/quickshell/collective` — do not edit as part of audit/candidate development
 
 ## Goals
 
 Improve Collective's overall performance, code clarity, internal consistency, testability, and architectural flexibility without regressing existing features. Compositor integration must be modular: the current set of adapters is not a permanent list, and trying or retiring a compositor should require localized work rather than cleanup across shared UI code.
 
-This is not a backend-removal project by itself. Halley and Hyprland are immediate validation targets. Existing Niri, Scroll, and Triad implementations are to be classified and kept intact until a deliberate decision is made about whether to retain or retire each one. A feature being compositor-specific is not sufficient reason to remove it.
+This now includes deliberate backend retirement. Hyprland and Halley are the only supported compositors and the only preservation/validation targets. Niri, Scroll, and Triad/River-specific code can be removed after tracing every dependency and updating tests, audits, and documentation. A feature is not removed merely because it is compositor-specific; it must be exclusive to a retired backend.
 
 ## Hard constraints
 
@@ -19,7 +19,7 @@ This is not a backend-removal project by itself. Halley and Hyprland are immedia
 - Make work reviewable and reversible: isolated branch, small logical changes, explicit impact/risk, tests, runtime validation, diff review, and commit.
 - Do not claim a performance improvement without a comparable before/after measurement.
 - Keep README, architecture documentation, tests, release checks, and the implementation synchronized.
-- Separate shared shell API from backend-specific operations. Prefer declared capabilities over tests such as `compositorName === "Niri"` throughout shared UI.
+- Keep the shared facade named `compositor`; use declared operation capabilities rather than compositor-name tests in shared UI.
 - Preserve native source and binary modules unless a verified build/replacement plan proves they are redundant.
 
 ## Baseline evidence
@@ -29,7 +29,7 @@ This is not a backend-removal project by itself. Halley and Hyprland are immedia
 - Idle runtime sample: `qs -c collective` (PID 1768) started at roughly 364 MiB RSS and ended around 354 MiB RSS over the sample; `halley-state.py` (PID 1924) was about 16.5 MiB RSS. The initial `ps` CPU values were 0.3% and 0.0%. The `top` output showed system-wide CPU, not a reliable per-process CPU profile, so no strong CPU conclusion can be drawn from it.
 - Only the Halley state helper appeared beside Quickshell in that process sample. This is a starting observation, not a full renderer or interaction profile.
 - 2026-10-14 Hyprland idle sample (60 seconds): the live `compositor-state-bridge.py hyprland` helper persisted at **21,764 KiB RSS (~21.3 MiB)**, with `ps` reporting **0.0% CPU** in the sampled rows. CPU was rounded and the command did not count snapshots or measure event-to-update latency; treat this as an idle process/memory observation, not a before/after performance result.
-- `README.md` is materially stale: it describes “Collective Bar v1”, `~/.config/quickshell/collective-bar/`, the first Waybar replacement, and Niri-centric behavior rather than the current 4.17.4 implementation.
+- `README.md` already describes the 4.17.4 implementation; update its support scope and Bash candidate-launch instructions alongside the refactor.
 
 ## Architecture map
 
@@ -53,13 +53,13 @@ This is not a backend-removal project by itself. Halley and Hyprland are immedia
 
 ### Compositor state and integration
 
-- `CompositorState.qml` is already a facade, but chooses five backends: Halley, Hyprland, Niri, Scroll, and Triad.
+- `CompositorState.qml` is a facade; its registration and selection are now restricted to Halley and Hyprland.
 - `HalleyState.qml` runs `scripts/halley-state.py`, which polls every 700 ms and may issue node, cluster, and per-active-cluster information queries.
-- Hyprland, Scroll, and Triad share `SnapshotCompositorState.qml` and `scripts/compositor-state-bridge.py`. That bridge is event-driven while idle and reconnects after event-stream failures. Its current 45 ms delay occurs after each received event; it does not itself merge a whole burst into one quiet-window snapshot.
-- Niri has a dedicated state adapter and native event stream.
-- Shared-facing properties named `niri` remain pervasive (for example in `shell.qml`, `Bar.qml`, `StageController.qml`, workspace components, and media/context presentation). There are also compositor-name-specific special cases in geometry, workspace presentation, Stage copy, screenshots, and the Niri Animation Lab.
+- Hyprland uses `SnapshotCompositorState.qml` and `scripts/compositor-state-bridge.py`. The bridge is event-driven while idle, uses a trailing 45 ms quiet window to coalesce bursts, and reconnects with a fresh snapshot after event-stream failure. Runtime shutdown/reconnect and latency still need live verification.
+- Niri, Scroll, and Triad adapters and their dedicated runtime paths have been removed from the active source tree; River was only present as a Triad session marker.
+- Shared UI receives the neutral `compositor` facade. Cleanup removes Niri-derived geometry names, Stage copy, duplicated screenshot name lists, and the Niri-only Animation Lab. Halley Field/Cluster semantics and Hyprland layout geometry remain supported.
 - `stage-screenshot.py`, `ShellSurface.qml`, `StageSurface.qml`, and `stage-release-audit.py` encode matching lists of supported screenshot backends. These contracts must be updated together, and screenshot support should become a backend capability rather than an unrelated duplicated list.
-- The Niri Animation Lab is an optional Niri-specific integration, not equivalent to the general compositor-state backend. Keep it isolated and explain its availability when using another compositor rather than deleting it as collateral cleanup.
+- The Niri Animation Lab has been removed because it only configures a compositor that is no longer supported. Generic Scene animation policy/research controls remain separate and are retained.
 
 ## Ranked workstreams
 
@@ -69,8 +69,8 @@ This is not a backend-removal project by itself. Halley and Hyprland are immedia
 
 **Implemented on `work/restructure-audit` (validation pending):**
 - `shell.qml` now uses `DefaultEnv` for the import-path fallback, so an explicit candidate environment can override it without changing the normal installed invocation.
-- Repository-owned helper scripts in Quick Settings, system stats, Halley, Hyprland, Scroll, Triad, Niri Animation Lab, and Wallpaper Picker resolve from `Quickshell.shellDir`.
-- `scripts/launch-candidate.fish` launches the checked-out root with `qs -p`, selects only that checkout's `qml/` directory for QML imports, and initializes per-checkout settings and writable cache directories.
+- Repository-owned helper scripts in Quick Settings, system stats, Halley, Hyprland, and Wallpaper Picker resolve from `Quickshell.shellDir`; Stage screenshot dispatch is capability-gated for the two retained backends.
+- `scripts/launch-candidate.sh` launches the checked-out root with `qs -p`, selects only that checkout's `qml/` directory for QML imports, and initializes per-checkout settings and writable cache directories.
 - `Settings.qml` and wallpaper palette/poster caching honor the candidate-specific settings/cache environment variables.
 - `tests/test_candidate_paths.py` and `release-audit.py` now enforce these path contracts.
 - `scripts/package-release.py` now requires a clean Git tree, runs the Python suite and both release audits, packages the exact `HEAD` with `git archive`, and reports the commit plus SHA-256 digest.
@@ -114,10 +114,10 @@ This is path/state isolation, not a system sandbox: external Waypaper state/sync
 **Work:**
 1. Define the stable shared data model for outputs, contexts/workspaces, windows, focus, normalized layout hints, operations, and capability reporting.
 2. Give adapters explicit identity and status, and have them implement/declare supported operations (including screenshots) instead of scattering compositor-name checks in UI.
-3. Migrate the shared API name from historical `niri` to a neutral name in small batches. Keep a compatibility alias only while migration tests require it, then remove it in a dedicated change.
+3. Keep the existing shared API name `compositor` and prevent backend-specific names from leaking into new shared UI. No broad property migration is required.
 4. Keep compositor-specific geometry, native operations, and richer features behind adapter/profile APIs; unsupported capabilities must be explicit rather than silently dropped.
 5. Maintain an adapter registry/manifest that makes adding/removing a backend localized. It is acceptable for adding an adapter to require one registration entry and its own tests; shared UI should not need an unrelated rewrite.
-6. Keep current implementations intact while the API is migrated. Decide separately whether Niri, Scroll, and Triad should be retired after the adapter model and optional-feature boundary are proven.
+6. Preserve all Hyprland and Halley operations and visuals. Remove only Niri, Scroll, and Triad/River-exclusive implementations after tests and reference checks; preserve shared layout normalization and Field/Cluster behavior.
 
 **Acceptance:** Halley and Hyprland pass a capability contract suite; the shell can start on an unknown/partially supported Wayland compositor without crashing and can explain unavailable actions; every existing retained adapter has contract coverage; adding a mock adapter requires no backend-specific branch in shared UI.
 
@@ -145,7 +145,7 @@ This is path/state isolation, not a system sandbox: external Waypaper state/sync
 
 ### P2 — Simplify shared UI and geometry after adapter boundary is clear
 
-**Work:** consolidate redundant helpers and duplicated policies; extract stable shared tokens/functions only when it reduces conceptual complexity; document invariants where comments are materially useful; remove superseded historical comment chains after verification; investigate `FrameWindow.qml` and `LauncherHandle.qml` as possible unused components through static, dynamic, test, and packaging references before removal. Generalize hard-coded Niri-derived frame geometry as named visual design tokens or an optional geometry profile while preserving the accepted default.
+**Work:** consolidate redundant helpers and duplicated policies; extract stable shared tokens/functions only when it reduces conceptual complexity; document invariants where comments are materially useful; remove superseded historical comment chains after verification; investigate `FrameWindow.qml` and `LauncherHandle.qml` as possible unused components through static, dynamic, test, and packaging references before removal. Keep the neutral frame geometry tokens introduced in `ShellSurface.qml` and preserve their accepted dimensions while validating the rendered enclosure.
 
 **Acceptance:** no behavior loss, no cross-file reference is broken, comments describe current rationale rather than a release chronology, and the diff is easier to reason about than the original.
 

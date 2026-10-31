@@ -5,10 +5,7 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
-import shutil
 import subprocess
-
-import pytest
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -54,10 +51,6 @@ def test_candidate_settings_and_wallpaper_cache_support_overrides() -> None:
 
 
 def test_candidate_launcher_uses_local_modules_and_seeded_private_state(tmp_path: Path) -> None:
-    fish = shutil.which("fish")
-    if not fish:
-        pytest.skip("Fish is required to exercise the candidate launcher")
-
     home = tmp_path / "home"
     live_settings = home / ".config" / "collective"
     live_settings.mkdir(parents=True)
@@ -99,7 +92,7 @@ def test_candidate_launcher_uses_local_modules_and_seeded_private_state(tmp_path
         env.pop(variable, None)
 
     result = subprocess.run(
-        [fish, str(ROOT / "scripts/launch-candidate.fish"), "--dry-run"],
+        ["bash", str(ROOT / "scripts/launch-candidate.sh"), "--dry-run"],
         env=env,
         capture_output=True,
         text=True,

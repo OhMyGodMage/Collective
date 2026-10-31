@@ -1,6 +1,6 @@
 # Collective Architecture Reference
 
-**Snapshot:** Collective 4.17.4, baseline source tree at `df2294fdd93d419b66bb3e3835f4fdee7e328c7e`  
+**Snapshot:** Collective 4.17.4, `main` baseline at `d72755a2b6eeb60715bc07ee0d7b8cb2067c2993`; compositor-boundary work is in progress on `work/compositor-boundary-contract`  
 **Purpose:** A practical map of the current implementation and the boundaries the restructuring work is intended to strengthen. Sections marked *target* describe a planned contract, not a claim that the refactor is complete.
 
 ## 1. Process and QML topology
@@ -46,25 +46,22 @@ The reservation window is separate from the full-screen shell surface: it owns t
 | `services/WallpaperPalette.qml` | Event-driven wallpaper state/config watching, cached quantization, palette contract | Preserve cache reuse/passive mode; measure per-output duplication before changing ownership. |
 | `services/SnapshotCompositorState.qml` | Shared bridge process, snapshot application, event-driven lifecycle, delayed restart | Preserve normalized-state transitions and clean process reaping. |
 | `services/HalleyState.qml` + `scripts/halley-state.py` | Halley state/action adapter; helper polls and emits snapshots only when state changes | Measure each `halleyctl` command and snapshot latency; investigate subscription capability before changing cadence. |
-| `scripts/compositor-state-bridge.py` | Shared event-driven snapshot bridge for Scroll, Hyprland, and Triad | Coalesce event bursts without adding idle polling or dropping the latest state. |
-| `services/NiriState.qml` | Niri native event stream and actions | Keep separate from shared UI and optional Niri-only animation tooling. |
-| `services/AnimationController.qml` + `scripts/niri-animations.py` | Explicit Niri animation configuration/status/preview transactions | Optional feature; report unavailable on other compositors instead of assuming it is part of their adapter. |
+| `services/HyprlandState.qml` + `services/SnapshotCompositorState.qml` | Hyprland normalized snapshot/action adapter | Preserve large window IDs, output filtering, event-driven refresh, and reconnect lifecycle. |
+| `scripts/compositor-state-bridge.py` | Hyprland event-driven snapshot bridge | Coalesce event bursts without idle polling or dropping the latest state. |
+| `services/HalleyState.qml` + `scripts/halley-state.py` | Halley state/action adapter | Preserve Field/Cluster contexts and Node semantics. |
 
 ## 3. Current compositor facade
 
-`services/CompositorState.qml` currently selects a backend using `XDG_CURRENT_DESKTOP`, `XDG_SESSION_DESKTOP`, and a Triad environment marker. The explicitly instantiated adapters are:
+`services/CompositorState.qml` selects only Halley or Hyprland using `XDG_CURRENT_DESKTOP` and `XDG_SESSION_DESKTOP`. Unknown or unsupported compositor sessions have no selected backend. The current adapters are:
 
 | Adapter | State transport | Current source location |
 |---|---|---|
 | Halley | Python compatibility loop around `halleyctl`, 700 ms poll | `services/HalleyState.qml`, `scripts/halley-state.py` |
 | Hyprland | Native event socket plus normalized `hyprctl` snapshots | `services/HyprlandState.qml`, `services/SnapshotCompositorState.qml`, `scripts/compositor-state-bridge.py` |
-| Scroll | Sway-compatible event subscription plus normalized snapshots | `services/ScrollState.qml`, shared snapshot bridge |
-| Triad | Native event stream plus normalized snapshots | `services/TriadState.qml`, shared snapshot bridge |
-| Niri | Native QML process/event stream | `services/NiriState.qml` |
 
 The facade exposes normalized workspaces/contexts and windows, focus identity/title, workspace helpers, action methods, and capability booleans for selected window operations. Hyprland addresses and other large window IDs are carried as `var` where necessary to avoid a signed 32-bit QML `int` limit.
 
-**Important distinction:** the interface is only partly neutral today. Most consumers receive the facade through a property named `niri`. Generic UI also contains checks for `compositorName`, Niri-derived layout fields, and Niri-derived geometry. The facade therefore reduces coupling, but the codebase still embeds naming and behavior assumptions.
+**Current boundary:** shared UI receives the facade through the neutral `compositor` property and consumes normalized window/workspace data, optional `grid_position` hints, and explicit operation capabilities. Halley's Field/Cluster concepts remain native backend semantics rather than being flattened into ordinary numbered workspaces. Shared presentation geometry uses neutral design tokens.
 
 ## 4. Target adapter contract
 
@@ -82,7 +79,7 @@ The target is a narrow shared contract, with compositor-specific implementations
 
 ### Backend-specific code belongs behind the adapter
 
-Examples include `halleyctl`, `hyprctl`, `scrollmsg`, `triad msg`, and `niri msg`; their arguments, event parsing, IDs, state fields, and protocol-specific error handling should not be scattered through visual components.
+Examples include `halleyctl` and `hyprctl`; their arguments, event parsing, IDs, state fields, and protocol-specific error handling must remain behind the corresponding adapters.
 
 A backend may have richer native functionality. Keep it available via its adapter or a separately registered optional integration rather than forcing every backend to implement the same lowest-common-denominator feature set.
 
@@ -90,18 +87,18 @@ A backend may have richer native functionality. Keep it available via its adapte
 
 Adding one should require a new adapter, one minimal registration/manifest change (unless future discovery becomes practical), backend-specific tests, capability tests, and documentation. Shared UI should not require new backend-name branches for ordinary operations.
 
-Retiring one should remove only its registration, adapter/helper code, backend-specific tests, and optional dependencies once cross-reference and release tests prove no remaining path depends on it. Do not retire the current Niri/Scroll/Triad code as collateral cleanup; their final status is a separate explicit choice.
+The current supported set is Hyprland and Halley. Niri, Scroll, and Triad/River integrations have been removed from the active source; historical release notes/tests may retain references for provenance. Any future backend addition requires explicit approval, an adapter contract, capability tests, and live validation.
 
 ## 5. Known coupling and restructuring targets
 
-1. **Candidate source root (implementation added; validation pending):** `shell.qml` now uses `DefaultEnv` for its compatibility fallback, helper references use `Quickshell.shellDir`, and `scripts/launch-candidate.fish` chooses the checkout’s `qml/` directory. Candidate settings and writable palette/poster caches use per-checkout paths. The installed Waypaper state/sync integration and system/compositor commands remain real, so this is path/state isolation rather than an OS sandbox. Verify with the candidate-path tests and a desktop smoke test before deployment.
-2. **Historical `niri` property name:** used across shell, bar, Stage, workspaces, window title/actions, and media context. Rename the facade property in coordinated batches with compatibility tests; do not do a blind global search/replace.
-3. **Backend name lists:** screenshot support and release checks separately enumerate backends. Replace duplicated lists with capability-aware routing/central metadata, backed by tests.
-4. **Geometry names:** `ShellSurface.qml` comments and property names derive from Niri border/strut values. Preserve accepted visuals but express shared design dimensions as neutral tokens or an optional geometry profile.
+1. **Candidate source root (implementation added; validation pending):** `shell.qml` uses `DefaultEnv` for its compatibility fallback, helper references use `Quickshell.shellDir`, and `scripts/launch-candidate.sh` selects the checkout’s `qml/` directory. Candidate settings and writable palette/poster caches use per-checkout paths. The installed Waypaper state/sync integration and system/compositor commands remain real, so this is path/state isolation rather than an OS sandbox. Verify with the Bash candidate-path tests and a desktop smoke test before deployment.
+2. **Neutral facade naming:** current UI consumers use the `compositor` facade property. Keep this name stable and do not reintroduce compositor-specific aliases in shared UI.
+3. **Capability routing:** screenshot UI reads `supportsScreenshotBridge` from the facade. The native dispatcher maps the two supported backends to their distinct capture mechanisms; tests and release checks validate this capability contract rather than duplicating UI name lists.
+4. **Geometry tokens:** `ShellSurface.qml` expresses the accepted frame dimensions through neutral reference tokens. Preserve the measured values and verify the resulting silhouette/input mask in live runtime tests.
 5. **Hidden panels:** all ten `PopoutHost` panels are declared at once. Test a loader/activation strategy, accounting for player pinning, stream trackers, operations, panel state, and first-open latency.
 6. **Duplicate settings file observers:** the root global settings instance plus each screen settings instance loads/watches the global settings file. Instrument reload counts before centralizing ownership.
 7. **Halley bridge cost:** every 700 ms snapshot can run node/cluster queries plus per-active-cluster detail queries. Profile command counts and latency before considering an event source or adaptive strategy.
-8. **Event debounce:** the generic bridge's current fixed sleep occurs after each event. Replace with a bounded quiet-window debounce and deterministic tests.
+8. **Event debounce:** the Hyprland bridge already uses a bounded trailing quiet-window debounce with deterministic burst/reconnect tests. Verify shutdown, reconnect, and event-to-update latency on the live compositor before claiming runtime correctness or performance gains.
 9. **Release-audit rigidity:** source-text assertions protect many valuable feature contracts, but several encode exact names/strings/backend sets. Replace each brittle guard with an explicit contract/invariant test before removing the source-shape assertion.
 10. **Unused-looking files:** `components/FrameWindow.qml` and `components/LauncherHandle.qml` should be checked against all static/dynamic loading, settings, release, packaging, and runtime references before classifying as removable.
 11. **Documentation synchronization:** README, architecture reference, restructuring plan, release checks, and tests must change together when source contracts or workflow behavior change.

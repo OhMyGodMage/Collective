@@ -4,7 +4,7 @@ Collective is a Quickshell-based desktop shell and interaction environment. This
 
 The project is in an optimization and restructuring pass focused on performance, readable boundaries, reliable candidate testing, and making compositor experiments reversible without sacrificing the features of a retained backend.
 
-> **Development status:** The current source includes Halley, Hyprland, Niri, Scroll, and Triad state adapters. Adapter presence is not by itself a guarantee that every feature has been tested on every compositor. Halley and Hyprland are the current primary runtime validation targets. The others remain in the source baseline until their status is deliberately decided; do not remove them as incidental cleanup.
+> **Development status:** The current source supports **Hyprland and Halley only**. Their existing behavior is the preservation target. Niri, Scroll, and Triad/River-specific adapters and the Niri-only animation integration are being retired; historical release notes and conditional historical tests may still mention them. Source presence is not a substitute for live validation on both supported compositors.
 
 ## Project goals
 
@@ -42,7 +42,7 @@ Feature availability depends on compositor capabilities and installed system uti
 | Tests and release checks | `tests/`, `scripts/release-audit.py`, `scripts/stage-release-audit.py` | Regression checks and source/release invariants |
 | Restructuring plan | `docs/RESTRUCTURING-PLAN.md` | Approved workstreams, risks, and validation gates |
 
-The intended direction is capability-oriented, not a permanent hard-coded compositor lineup. Generic UI should call the shared interface; it should not need to know which executable or IPC protocol implements an operation. Optional Niri animation tooling is a separate integration and should remain isolated from the general compositor contract.
+The architecture is capability-oriented. Shared UI consumes the normalized compositor facade and explicit operation capabilities; native commands, event protocols, and compositor-specific behavior remain inside the Hyprland or Halley adapter. Future compositor additions should require localized adapter registration and contract tests, not new backend-name branches throughout the UI.
 
 ## Current runtime and paths
 
@@ -60,8 +60,8 @@ qs -c collective
 
 The candidate launcher now makes source paths checkout-aware:
 
-```fish
-fish scripts/launch-candidate.fish
+```bash
+./scripts/launch-candidate.sh
 ```
 
 It starts the checked-out `shell.qml` with `qs -p`, sets `QML_IMPORT_PATH` to that checkout's `qml/` directory only, and resolves repository-owned helper scripts from `Quickshell.shellDir`. Missing candidate modules therefore fail visibly rather than silently falling back to the live installation.
@@ -100,7 +100,7 @@ cmake --build build
 
 To package a validated source revision, run this from a clean Git checkout:
 
-```fish
+```sh
 python scripts/package-release.py
 ```
 
@@ -135,7 +135,7 @@ When experimenting with a new compositor:
 5. Update this README, the architecture guide, support metadata, and release checks in the same change.
 6. Validate existing retained backends to ensure the new adapter did not create regressions.
 
-When removing a tested compositor, remove only its adapter registration, implementation, native helpers, and backend-specific tests/documentation after cross-reference checks. Keep generic UI, other adapters, and optional tools that still have an independent use. Do not declare a backend retired merely because it is not the current session.
+When retiring a compositor, remove its registration, adapter, backend-only helper paths, and compositor-exclusive optional integrations after cross-reference checks. Preserve shared UI, normalized layout behavior, and any operation required by the retained adapters. The current support target is Hyprland and Halley only; reintroducing another backend requires an explicit decision and a complete adapter/test plan.
 
 ## Change discipline
 
