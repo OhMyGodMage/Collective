@@ -117,7 +117,7 @@ This is path/state isolation, not a system sandbox: external Waypaper state/sync
 3. Keep the existing shared API name `compositor` and prevent backend-specific names from leaking into new shared UI. No broad property migration is required.
 4. Keep compositor-specific geometry, native operations, and richer features behind adapter/profile APIs; unsupported capabilities must be explicit rather than silently dropped.
 5. Maintain an adapter registry/manifest that makes adding/removing a backend localized. It is acceptable for adding an adapter to require one registration entry and its own tests; shared UI should not need an unrelated rewrite.
-6. Preserve all Hyprland and Halley operations and visuals. Remove only Niri, Scroll, and Triad/River-exclusive implementations after tests and reference checks; preserve shared layout normalization and Field/Cluster behavior.
+6. **Backend retirement is implemented in this candidate.** The active source now registers only Hyprland and Halley; Niri, Scroll, and Triad/River-exclusive adapters/helpers have been removed. The remaining gate is validation: full tests, both release audits, candidate launch, and live Hyprland/Halley smoke checks. Preserve shared layout normalization and Halley Field/Cluster behavior throughout that validation.
 
 **Acceptance:** Halley and Hyprland pass a capability contract suite; the shell can start on an unknown/partially supported Wayland compositor without crashing and can explain unavailable actions; every existing retained adapter has contract coverage; adding a mock adapter requires no backend-specific branch in shared UI.
 
