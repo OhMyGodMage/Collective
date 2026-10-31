@@ -15,12 +15,12 @@ REQUIRED = {
     "components/ShellSurface.qml": ["stageOwnsInput", "enabled: !root.stageOwnsInput", "topDrawer.closeHost()"],
     "components/StageSurface.qml": ["StageCanvas {", "active: root.keepStageLoaded", "mediaOwnsOutput", "WlrLayershell.layer: WlrLayer.Overlay", "exclusionMode: ExclusionMode.Ignore"],
     "services/StageController.qml": ["function open(requestedOutput)", "function close()", "function back()", "property bool mediaSessionActive", "property string lastVisitedExperience", "property string lastNonMusicExperience", "property int explicitExperienceRevision", "property int mediaTakeoverStartRevision", "root.lastVisitedExperience = root.mediaTakeoverReturnExperience", "root.explicitExperienceRevision === root.mediaTakeoverStartRevision", "root.lastVisitedExperience = next", "function setMediaSessionActive(value, kind)", "function cycleExperience(step)", "function requestMediaToggle()", "signal mediaToggleRequested()"],
-    "services/CompositorState.qml": ["NiriState {", "HalleyState {", "function focusWindow(id)", "function cycleWorkspace(delta, output)"],
+    "services/CompositorState.qml": ["HalleyState {", "HyprlandState {", "supportsScreenshotBridge", "function focusWindow(id)", "function cycleWorkspace(delta, output)"],
     "services/HalleyState.qml": ["halleyctl", "node", "cluster", "function workspacesForOutput(output)"],
-    "services/NiriState.qml": ["function workspacesForOutput(output)", "function moveWindowToWorkspace"],
+    "services/HyprlandState.qml": ["supportsScreenshotBridge: true", "function focusWindow(id)"],
     "components/stage/StageCanvas.qml": ["Visual Music Room", 'keyText === "d"', "wallpaperMaterialAt", "wallpaperFrameAt", "id: musicLoader", 'sequence: "Meta+Space"', 'sequence: "Tab"', 'sequence: "Shift+Tab"', 'sequence: "Space"'],
     "components/stage/StageHome.qml": ["WorkspaceWell {", "Field Diorama", "Workspace Diorama"],
-    "components/stage/WorkspaceWell.qml": ["pos_in_scrolling_layout", "tile_pos_in_workspace_view", "wallpaperMaterialAt"],
+    "components/stage/WorkspaceWell.qml": ["grid_position", "tile_pos_in_workspace_view", "wallpaperMaterialAt"],
     "components/stage/DioramaView.qml": ["workspacesForOutput", "WorkspaceWell {", "wallpaperFrameAt"],
     "components/stage/MusicRoom.qml": ["import \"music\" as Music", "Music.MusicExperience"],
     "components/stage/music/MusicExperience.qml": ["Mpris.players.values", "youtube-search.py", "media-action.py", "queuedResults", "Play in Stage", "takeOverActivePlayer", "stageQueueLinked", "stableIdentity.url", "textEntryActive", "onMediaToggleRequested"],
@@ -546,12 +546,13 @@ def main(argv: list[str] | None = None) -> int:
         screenshot_helper = (root / "scripts/stage-screenshot.py").read_text(encoding="utf-8")
         for fragment in [
             'import Quickshell.Io', 'id: stageScreenshotShortcut', 'sequence: "Print"',
-            'stageScreenshotSupported', '["Halley", "Hyprland", "Niri", "Scroll", "Triad"]',
+            'stageScreenshotSupported', 'root.compositor.supportsScreenshotBridge === true',
             'Quickshell.shellDir + "/scripts/stage-screenshot.py"',
         ]:
             if fragment not in stage_canvas:
                 fail(f"Stage v4.14.1 screenshot bridge marker missing: {fragment}")
         for fragment in [
+            'SUPPORTED = {"halley", "hyprland"}',
             'def normalize_backend(', 'def capture_halley(', 'def capture_region(',
             '"halley-native-menu"', '"grim-slurp-region"',
             'subprocess.run([halleyctl, "capture", "menu"]',

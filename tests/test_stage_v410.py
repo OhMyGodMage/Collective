@@ -161,26 +161,9 @@ def test_stage_uses_shared_wallpaper_context_instead_of_fixed_plum_surfaces():
         assert 'theme.background' not in source
 
 
-def test_niri_stage_actions_are_bounded_and_event_backed():
-    source = read("services/NiriState.qml")
-    for action in [
-        'focus-window',
-        'close-window',
-        'fullscreen-window',
-        'toggle-window-floating',
-        'move-window-to-workspace',
-    ]:
-        assert action in source
-    assert 'function workspacesForOutput(output)' in source
-    assert 'function windowsForWorkspace(workspaceId)' in source
-    assert 'event-stream' in source
-    assert source.count('Process {') == 1
-    assert source.count('Timer {') == 1
-
-
-def test_workspace_well_uses_real_niri_layout_metadata():
+def test_workspace_well_uses_normalized_layout_metadata():
     source = read("components/stage/WorkspaceWell.qml")
-    assert 'pos_in_scrolling_layout' in source
+    assert 'grid_position' in source
     assert 'tile_pos_in_workspace_view' in source
     assert 'tile_size' in source
     assert 'is_floating' in source
@@ -653,10 +636,12 @@ def test_v480_full_output_stage_and_compositor_facade_contract():
     assert 'width: root.stageOwnsInput ? root.width : 0' in stage
     assert 'height: root.stageOwnsInput ? root.height : 0' in stage
 
-    assert 'readonly property bool isNiri' in facade
+    assert 'readonly property bool isHyprland' in facade
     assert 'readonly property bool isHalley' in facade
-    assert 'NiriState {' in facade
+    assert 'HyprlandState {' in facade
     assert 'HalleyState {' in facade
+    assert 'HyprlandState {' in facade
+    assert 'readonly property bool supportsScreenshotBridge:' in facade
     assert 'function cycleWorkspace(delta, output)' in facade
     assert 'function closeWindow(id)' in facade
 
@@ -670,7 +655,7 @@ def test_v480_full_output_stage_and_compositor_facade_contract():
     assert '"context_kind": "cluster"' in helper
 
 
-def test_v480_halley_does_not_fake_niri_workspace_actions():
+def test_v480_halley_preserves_native_field_cluster_semantics():
     workspaces = read("modules/Workspaces.qml")
     window_panel = read("panels/WindowPanel.qml")
     home = read("components/stage/StageHome.qml")
@@ -678,10 +663,10 @@ def test_v480_halley_does_not_fake_niri_workspace_actions():
 
     assert 'root.compositor.focusWorkspace' in workspaces
     assert 'root.compositor.cycleWorkspace' in workspaces
-    assert 'Quickshell.execDetached(["niri"' not in workspaces
+    assert "hyprctl" not in workspaces and "halleyctl" not in workspaces
     assert 'supportsToggleWindowState' in window_panel
     assert 'supportsMoveWindowToWorkspace' in window_panel
-    assert 'Quickshell.execDetached(["niri"' not in window_panel
+    assert "hyprctl" not in window_panel and "halleyctl" not in window_panel
     assert 'root.halleyMode ? "Field Diorama" : "Workspace Diorama"' in home
     assert 'root.compositor.supportsMoveWindowToWorkspace' in home
     assert 'No Halley contexts are available on this output.' in diorama
@@ -1080,7 +1065,8 @@ def test_v4141_cross_compositor_stage_screenshot_bridge_preserves_modal_focus():
     assert 'sequence: "Print"' in stage
     assert 'context: Qt.ApplicationShortcut' in stage
     assert 'stageScreenshotSupported' in stage
-    assert '["Halley", "Hyprland", "Niri", "Scroll", "Triad"]' in stage
+    assert 'root.compositor.supportsScreenshotBridge === true' in stage
+    assert 'SUPPORTED = {"halley", "hyprland"}' in helper
     assert 'Quickshell.shellDir + "/scripts/stage-screenshot.py"' in stage
     assert 'def normalize_backend(' in helper
     assert 'def capture_halley(' in helper

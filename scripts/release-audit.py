@@ -55,8 +55,11 @@ required = [
     "services/SceneController.qml",
     "services/CompositorState.qml",
     "services/HalleyState.qml",
-    "services/NiriState.qml",
-    "scripts/launch-candidate.fish",
+    "services/HyprlandState.qml",
+    "services/SnapshotCompositorState.qml",
+    "scripts/compositor-state-bridge.py",
+    "scripts/stage-screenshot.py",
+    "scripts/launch-candidate.sh",
 ]
 for rel in required:
     if not (ROOT / rel).is_file():
@@ -2066,34 +2069,45 @@ for fragment in [
 if 'repeat: true' in snapshot_backend:
     raise SystemExit("v4.9 snapshot backend introduced idle polling")
 
-for rel, name in [
-    ("services/ScrollState.qml", "Scroll"),
-    ("services/HyprlandState.qml", "Hyprland"),
-    ("services/TriadState.qml", "Triad"),
+hyprland_backend = (ROOT / "services/HyprlandState.qml").read_text()
+for fragment in [
+    'compositorName: "Hyprland"', 'supportsScreenshotBridge: true',
+    'supportsCloseWindow: true', 'supportsToggleFullscreen: true',
+    'supportsToggleFloating: true', 'supportsMoveWindowToWorkspace: true',
 ]:
-    source = (ROOT / rel).read_text()
-    for fragment in [
-        f'compositorName: "{name}"',
-        'supportsCloseWindow: true',
-        'supportsToggleFullscreen: true',
-        'supportsToggleFloating: true',
-        'supportsMoveWindowToWorkspace: true',
-    ]:
-        if fragment not in source:
-            raise SystemExit(f"v4.9 {name} backend guard missing: {fragment}")
+    if fragment not in hyprland_backend:
+        raise SystemExit(f"v4.9 Hyprland backend guard missing: {fragment}")
+
+halley_backend = (ROOT / "services/HalleyState.qml").read_text()
+for fragment in [
+    'compositorName: "Halley"', 'supportsScreenshotBridge: true',
+    'supportsCloseWindow: true', 'supportsToggleWindowState: true',
+    'supportsToggleFullscreen: false', 'supportsToggleFloating: false',
+    'supportsMoveWindowToWorkspace: false',
+]:
+    if fragment not in halley_backend:
+        raise SystemExit(f"v4.9 Halley backend guard missing: {fragment}")
+
+for fragment in [
+    'readonly property bool isHalley:', 'readonly property bool isHyprland:',
+    'HalleyState {', 'HyprlandState {', 'readonly property bool supportsScreenshotBridge:',
+]:
+    if fragment not in compositor:
+        raise SystemExit(f"v4.9 compositor facade guard missing: {fragment}")
+for retired in ['NiriState {', 'ScrollState {', 'TriadState {', 'TRIAD_SESSION_ID']:
+    if retired in compositor:
+        raise SystemExit(f"v4.9 retired backend remains in facade: {retired}")
 
 bridge = (ROOT / "scripts/compositor-state-bridge.py").read_text()
 for fragment in [
-    'class ScrollBackend',
-    'class HyprlandBackend',
-    'class TriadBackend',
-    '["workspace","window","output"]',
-    '".socket2.sock"',
-    '["triad", "msg", "event-stream"]',
-    'assign_grid_positions',
+    'class HyprlandBackend', 'HYPRLAND_INSTANCE_SIGNATURE',
+    '".socket2.sock"', 'EVENT_DEBOUNCE_SECONDS', 'assign_grid_positions',
 ]:
     if fragment not in bridge:
-        raise SystemExit(f"v4.9 bridge guard missing: {fragment}")
+        raise SystemExit(f"v4.9 Hyprland bridge guard missing: {fragment}")
+for retired in ['ScrollBackend', 'TriadBackend', 'scrollmsg', 'river-triad']:
+    if retired in bridge:
+        raise SystemExit(f"v4.9 retired bridge backend remains: {retired}")
 
 for rel in [
     "components/stage/WindowTile.qml",
@@ -2533,12 +2547,13 @@ if manifest_v4141.get("version") in {"4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.
     helper_v4141 = (ROOT / "scripts/stage-screenshot.py").read_text()
     for fragment in [
         'import Quickshell.Io', 'id: stageScreenshotShortcut', 'sequence: "Print"',
-        'stageScreenshotSupported', '["Halley", "Hyprland", "Niri", "Scroll", "Triad"]',
+        'stageScreenshotSupported', 'root.compositor.supportsScreenshotBridge === true',
         'Quickshell.shellDir + "/scripts/stage-screenshot.py"',
     ]:
         if fragment not in stage_v4141:
             raise SystemExit(f"v4.14.1 Stage screenshot bridge marker missing: {fragment}")
     for fragment in [
+        'SUPPORTED = {"halley", "hyprland"}',
         'def normalize_backend(', 'def capture_halley(', 'def capture_region(',
         '"halley-native-menu"', '"grim-slurp-region"',
     ]:

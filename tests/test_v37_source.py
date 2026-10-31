@@ -37,7 +37,7 @@ def test_window_drawer_is_event_backed_and_has_bounded_actions():
     assert 'supportsCloseWindow' in panel
     assert 'root.compositor.closeWindow(root.windowId)' in panel
     assert 'root.compositor.toggleWindowState(root.windowId)' in panel
-    assert 'Quickshell.execDetached(["niri"' not in panel
+    assert "hyprctl" not in panel and "halleyctl" not in panel
     assert 'Timer {' not in panel
     assert 'Array.isArray(root.compositor.windows)' in panel
 
@@ -142,14 +142,14 @@ def test_living_frame_v3718_removes_rejected_top_occluder():
 
 
 
-def test_shell_surface_current_concentric_niri_border_geometry():
+def test_shell_surface_current_concentric_reference_geometry():
     surface = read("components/ShellSurface.qml")
-    assert "readonly property real niriWindowInnerRadius: 10" in surface
-    assert "readonly property real niriBorderWidth: 2" in surface
-    assert "root.niriWindowInnerRadius + root.niriBorderWidth" in surface
-    assert "readonly property real visualNiriOffset: 2" in surface
-    assert "readonly property real visualNiriCornerOffset: 1" in surface
-    assert "root.niriBorderOuterRadius + root.visualNiriCornerOffset" in surface
+    assert "readonly property real referenceWindowInnerRadius: 10" in surface
+    assert "readonly property real referenceBorderWidth: 2" in surface
+    assert "root.referenceWindowInnerRadius + root.referenceBorderWidth" in surface
+    assert "readonly property real visualEdgeInset: 2" in surface
+    assert "readonly property real visualCornerOffset: 1" in surface
+    assert "root.referenceBorderOuterRadius + root.visualCornerOffset" in surface
     assert "root.visualInnerRadius - root.outlineWidth" in surface
     assert "id: outlineEnvelope" in surface and "radius: root.outlineInnerRadius" in surface
     assert "id: desktopEnvelope" in surface and "radius: root.visualInnerRadius" in surface
@@ -192,11 +192,11 @@ def test_v3812_media_record_and_hub_active_cleanup():
     assert "function romanNumeral(value)" in workspaces
 
 
-def test_corner_hub_v3812_keeps_frame_model_unchanged():
+def test_corner_hub_v3812_keeps_neutral_frame_model_unchanged():
     surface = read("components/ShellSurface.qml")
-    assert "readonly property real niriWindowInnerRadius: 10" in surface
-    assert "readonly property real niriBorderWidth: 2" in surface
-    assert "readonly property real visualNiriOffset: 2" in surface
+    assert "readonly property real referenceWindowInnerRadius: 10" in surface
+    assert "readonly property real referenceBorderWidth: 2" in surface
+    assert "readonly property real visualEdgeInset: 2" in surface
     assert "radius: root.outlineInnerRadius" in surface
 
 
