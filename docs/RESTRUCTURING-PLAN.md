@@ -178,7 +178,7 @@ Every affected change should declare which checks it needs.
 - **Release:** `python scripts/release-audit.py` and `python scripts/stage-release-audit.py` run from the isolated candidate.
 - **QML/native:** `qmllint` where supported, Quickshell cold start with plugin imports, controlled shutdown, relevant Qt/native module compatibility.
 - **Runtime:** idle at least 30 seconds; open and close every panel; rapidly switch drawers; exercise Search and keyboard focus; open/close Stage; media playback and track change; wallpaper change; settings reload/save; monitor hotplug or dual-output run.
-- **Compositor:** capability tests and runtime smoke checks on Halley and Hyprland; test other adapters before any decision to retire them.
+- **Compositor:** capability tests and runtime smoke checks on Halley and Hyprland; any future adapter must pass the same contract suite and live validation before it is considered supported.
 - **Performance:** repeat measurements under the same display/session/workload; report RSS, per-process CPU, helper count/duration, state-update latency, first-open latency, and frame/render impact where available.
 
 ## Change/approval record
