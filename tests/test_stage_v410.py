@@ -640,7 +640,6 @@ def test_v480_full_output_stage_and_compositor_facade_contract():
     assert 'readonly property bool isHalley' in facade
     assert 'HyprlandState {' in facade
     assert 'HalleyState {' in facade
-    assert 'HyprlandState {' in facade
     assert 'readonly property bool supportsScreenshotBridge:' in facade
     assert 'function cycleWorkspace(delta, output)' in facade
     assert 'function closeWindow(id)' in facade
