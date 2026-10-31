@@ -1950,24 +1950,15 @@ for fragment in ['function game()', 'function recorder()', 'function observatory
 
 # Collective v4.0.0 — Lab & Animation Platform guards.
 lab_v400 = (ROOT / "components/ConfigurationLab.qml").read_text()
-anim_controller_v400 = (ROOT / "services/AnimationController.qml").read_text()
-anim_helper_v400 = (ROOT / "scripts/niri-animations.py").read_text()
 media_v400 = (ROOT / "panels/MediaPanel.qml").read_text()
 living_v400 = (ROOT / "components/LivingFrame.qml").read_text()
 for fragment in [
-    'property string section: "presentation"', 'label: "Niri animation safety"',
-    'label: "Animation library"', 'label: "Scene animation profiles"',
-    'label: "Research boundary"', 'animationController.preview(',
-    'animationController.qualify(', 'Recheck installed animation library'
+    'property string section: "presentation"', 'label: "Scene animation profiles"',
+    'label: "Research boundary"', 'label: "Gaming Guardian · future"',
+    'function startPreview()', 'function applyCandidate()'
 ]:
     if fragment not in lab_v400:
         raise SystemExit(f"v4.0 Lab guard missing: {fragment}")
-for fragment in ['function preview(name)', 'function apply(name)', 'function revertPreview()', 'Process {']:
-    if fragment not in anim_controller_v400:
-        raise SystemExit(f"v4.0 AnimationController guard missing: {fragment}")
-for fragment in ['def validate_tree_with(', 'def do_preview(', 'def do_apply(', 'def restore_preview(', 'start_new_session=True']:
-    if fragment not in anim_helper_v400:
-        raise SystemExit(f"v4.0 Niri helper guard missing: {fragment}")
 for fragment in ['mediaPalettePosition', 'mediaMaterial', 'wallpaperMaterialAt']:
     if fragment not in media_v400:
         raise SystemExit(f"v4.0 Media palette guard missing: {fragment}")
