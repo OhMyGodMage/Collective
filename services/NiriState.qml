@@ -17,6 +17,7 @@ Scope {
     readonly property bool supportsToggleFloating: true
     readonly property bool supportsMoveWindowToWorkspace: true
     readonly property bool supportsToggleWindowState: false
+    readonly property bool supportsScreenshotBridge: true
 
     // Lightweight event taps for Collective Timeline. These mirror events we
     // already receive from Niri; they do not add polling or a second stream.
