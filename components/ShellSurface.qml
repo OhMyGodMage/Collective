@@ -37,8 +37,8 @@ PanelWindow {
     // while any module menu or Search is open on every supported compositor.
     readonly property string shellCompositorName: root.compositor
         ? String(root.compositor.compositorName || "") : ""
-    readonly property bool shellScreenshotSupported:
-        ["Halley", "Hyprland", "Niri", "Scroll", "Triad"].indexOf(root.shellCompositorName) >= 0
+    readonly property bool shellScreenshotSupported: !!root.compositor
+        && root.compositor.supportsScreenshotBridge === true
     readonly property bool modalShellOwnsKeyboard:
         (topDrawer.windowVisible || searchDrawer.open) && !root.stageOwnsInput
     property bool screenshotBridgeActive: false
