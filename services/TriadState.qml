@@ -11,6 +11,7 @@ SnapshotCompositorState {
     supportsToggleFloating: true
     supportsMoveWindowToWorkspace: true
     supportsToggleWindowState: false
+    supportsScreenshotBridge: true
     bridgeCommand: [Quickshell.shellDir + "/scripts/compositor-state-bridge.py", "triad"]
 
     function focusWorkspace(output, idx) {
