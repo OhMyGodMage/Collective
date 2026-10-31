@@ -131,7 +131,7 @@ def assign_grid_positions(windows: list[dict[str, Any]]) -> None:
             members.sort(key=lambda w: (as_float(w.get("y")), as_int(w.get("id"), 0)))
             for row_idx, win in enumerate(members, start=1):
                 win["layout"] = {
-                    "pos_in_scrolling_layout": [col_idx, row_idx],
+                    "grid_position": [col_idx, row_idx],
                     "tile_size": [max(1.0, as_float(win.get("width"), 1.0)), max(1.0, as_float(win.get("height"), 1.0))],
                     "window_size": [max(1, round(as_float(win.get("width"), 1.0))), max(1, round(as_float(win.get("height"), 1.0)))],
                     "tile_pos_in_workspace_view": [as_float(win.get("x")), as_float(win.get("y"))],

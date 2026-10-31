@@ -5,8 +5,8 @@ import "../components"
 DrawerPage {
     id: root
 
-    // `theme.compositor` is a shared compositor facade; since v4.8 it points at the
-    // compositor facade and may represent Niri, Halley, or a future backend.
+    // `theme.compositor` is the shared facade for the currently supported
+    // Hyprland and Halley adapters.
     readonly property var compositor: theme ? theme.compositor : null
     readonly property string compositorName: root.compositor ? String(root.compositor.compositorName || "Compositor") : "Compositor"
     readonly property bool halley: root.compositorName === "Halley"
@@ -22,14 +22,10 @@ DrawerPage {
         ? Number(focusedWindow.workspace_id) : -1
     readonly property var workspaces: root.compositor && Array.isArray(root.compositor.workspaces) ? root.compositor.workspaces : []
 
-    // Backward-compatible capability lookup. Older/test compositor objects do
-    // not expose capability flags; preserve the historical Niri action set in
-    // that case. Explicit false from a backend (notably Halley) stays false.
-    function capability(name, fallbackValue) {
-        if (!root.compositor)
-            return !!fallbackValue
-        const value = root.compositor[name]
-        return value === undefined || value === null ? !!fallbackValue : value === true
+    // Unsupported or undeclared actions stay hidden. Each supported backend
+    // explicitly declares its operation capabilities in the shared facade.
+    function capability(name) {
+        return !!root.compositor && root.compositor[name] === true
     }
     readonly property var currentWorkspace: workspaces.find(ws => ws && Number(ws.id) === workspaceId) || null
 
@@ -143,7 +139,7 @@ DrawerPage {
             spacing: root.theme.drawer.smallGap
 
             ActionTile {
-                visible: !!root.compositor && root.capability("supportsToggleFullscreen", true)
+                visible: !!root.compositor && root.capability("supportsToggleFullscreen")
                 width: visible ? (parent.width - root.theme.drawer.smallGap) / 2 : 0
                 theme: root.theme
                 horizontal: true
@@ -154,7 +150,7 @@ DrawerPage {
                 onClicked: if (root.compositor) root.compositor.toggleFullscreen(root.windowId)
             }
             ActionTile {
-                visible: !!root.compositor && root.capability("supportsToggleFloating", true)
+                visible: !!root.compositor && root.capability("supportsToggleFloating")
                 width: visible ? (parent.width - root.theme.drawer.smallGap) / 2 : 0
                 theme: root.theme
                 horizontal: true
@@ -165,7 +161,7 @@ DrawerPage {
                 onClicked: if (root.compositor) root.compositor.toggleFloating(root.windowId)
             }
             ActionTile {
-                visible: !!root.compositor && root.capability("supportsToggleWindowState", false)
+                visible: !!root.compositor && root.capability("supportsToggleWindowState")
                 width: visible ? (parent.width - root.theme.drawer.smallGap) / 2 : 0
                 theme: root.theme
                 horizontal: true
@@ -181,7 +177,7 @@ DrawerPage {
         ActionTile {
             width: parent.width
             height: 38
-            visible: !root.compositor || root.capability("supportsCloseWindow", true)
+            visible: root.capability("supportsCloseWindow")
             theme: root.theme
             horizontal: true
             destructive: true
@@ -199,7 +195,7 @@ DrawerPage {
         theme: root.theme
         sceneProgress: root.sceneProgress
         depthIndex: 2
-        visible: !!focusedWindow && !!root.compositor && root.capability("supportsMoveWindowToWorkspace", true)
+        visible: !!focusedWindow && !!root.compositor && root.capability("supportsMoveWindowToWorkspace")
             && root.workspaces.length > 1
         label: "Move to workspace"
         summary: "Keep focus here"

@@ -44,8 +44,8 @@ Rectangle {
     clip: true
 
     function windowSort(a, b) {
-        const ap = a && a.layout ? a.layout.pos_in_scrolling_layout : null
-        const bp = b && b.layout ? b.layout.pos_in_scrolling_layout : null
+        const ap = a && a.layout ? a.layout.grid_position : null
+        const bp = b && b.layout ? b.layout.grid_position : null
         if (ap && bp) {
             if (Number(ap[0]) !== Number(bp[0])) return Number(ap[0]) - Number(bp[0])
             return Number(ap[1]) - Number(bp[1])
@@ -64,12 +64,12 @@ Rectangle {
     }
 
     function columnKey(win, fallbackIndex) {
-        const pos = win && win.layout ? win.layout.pos_in_scrolling_layout : null
+        const pos = win && win.layout ? win.layout.grid_position : null
         return pos && pos.length > 0 ? Number(pos[0]) : fallbackIndex + 1
     }
 
     function rowKey(win, fallbackIndex) {
-        const pos = win && win.layout ? win.layout.pos_in_scrolling_layout : null
+        const pos = win && win.layout ? win.layout.grid_position : null
         return pos && pos.length > 1 ? Number(pos[1]) : fallbackIndex + 1
     }
 
@@ -242,9 +242,9 @@ Rectangle {
             windowData: modelData
             compact: root.compact
             interactive: root.interactive
-            allowFullscreen: !root.compositor || root.compositor.supportsToggleFullscreen !== false
-            allowFloating: !root.compositor || root.compositor.supportsToggleFloating !== false
-            allowClose: !root.compositor || root.compositor.supportsCloseWindow !== false
+            allowFullscreen: !!root.compositor && root.compositor.supportsToggleFullscreen === true
+            allowFloating: !!root.compositor && root.compositor.supportsToggleFloating === true
+            allowClose: !!root.compositor && root.compositor.supportsCloseWindow === true
             palettePosition: root.palettePosition
             selected: Number(modelData.id) === Number(root.selectedWindowId)
             onSelectedRequested: id => root.selectedWindowChangedByUser(id)

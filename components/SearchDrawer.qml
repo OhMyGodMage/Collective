@@ -120,7 +120,7 @@ Item {
             {id: "open-audio", text: "Open Audio", subtext: "Collective · application streams and microphone use", icon: "audio-volume-high", keys: "audio volume mixer applications sound"},
             {id: "open-connectivity", text: "Open Connectivity", subtext: "Collective · network and Bluetooth", icon: "network-wireless", keys: "connectivity network wifi bluetooth"},
             {id: "open-media", text: "Open Media", subtext: "Collective · player controls", icon: "multimedia-player", keys: "media music player playback"},
-            {id: "open-window", text: "Open Window Controls", subtext: "Collective · focused compositor window", icon: "preferences-system-windows", keys: "window fullscreen floating workspace compositor niri halley"},
+            {id: "open-window", text: "Open Window Controls", subtext: "Collective · focused compositor window", icon: "preferences-system-windows", keys: "window fullscreen floating workspace compositor hyprland halley"},
             {id: "open-lab", text: "Open Collective Lab", subtext: "Collective · presentation policy", icon: "preferences-system", keys: "lab settings policy attention presentation"},
             {id: "open-notifications", text: "Open Notifications", subtext: "SwayNC · notification center", icon: "preferences-desktop-notification", keys: "notifications notification center alerts attention swaync"},
             {id: "toggle-dnd", text: "Toggle Do Not Disturb", subtext: "SwayNC · notification attention", icon: "notifications-disabled", keys: "notifications dnd do not disturb quiet attention swaync"},
