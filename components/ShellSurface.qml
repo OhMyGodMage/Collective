@@ -35,8 +35,6 @@ PanelWindow {
     // modal, which suppresses compositor-global Print bindings. Mirror Stage's
     // screenshot bridge at the ordinary shell surface so Print is still usable
     // while any module menu or Search is open on every supported compositor.
-    readonly property string shellCompositorName: root.compositor
-        ? String(root.compositor.compositorName || "") : ""
     readonly property bool shellScreenshotSupported: !!root.compositor
         && root.compositor.supportsScreenshotBridge === true
     readonly property bool modalShellOwnsKeyboard:
@@ -85,29 +83,20 @@ PanelWindow {
     readonly property int frameThickness: settings && settings.frameEnabled
         ? settings.frameThickness : 0
     readonly property int innerRadius: settings ? settings.frameInnerRadius : 18
-    // v3.8.0: derive the visible enclosure from Niri's actual border geometry
-    // instead of empirical radius compensation.
-    //
-    // Niri: geometry-corner-radius 10 is the border INNER radius; border width
-    // is 2, so the border OUTER radius is 12. With 4px gaps and 5px side/bottom
-    // struts, that border sits 9px from the screen edge. Collective's straight
-    // material edge remains at 8px, leaving the accepted 1px breathing room.
-    // The top uses a 30px reservation with top strut -5.
-    //
-    // Straight-edge inset and curve separation are intentionally decoupled now:
-    //   edge trim remains 2px (10px frame -> 8px material edge)
-    //   corner offset is 1px (12px Niri radius -> 13px shell inner radius)
-    // The subtraction on the inverted outline is important: its hole moves 1px
-    // inward, so its radius must shrink 1px to remain concentric.
-    readonly property real niriWindowInnerRadius: 10
-    readonly property real niriBorderWidth: 2
-    readonly property real niriBorderOuterRadius: root.niriWindowInnerRadius + root.niriBorderWidth
-    readonly property real visualNiriOffset: 2
-    readonly property real visualNiriCornerOffset: 1
-    readonly property real visualSideThickness: Math.max(0, root.frameThickness - root.visualNiriOffset)
-    readonly property real visualBottomThickness: Math.max(0, root.frameThickness - root.visualNiriOffset)
-    readonly property real visualBarHeight: Math.max(0, root.barHeight - root.visualNiriOffset)
-    readonly property real visualInnerRadius: root.niriBorderOuterRadius + root.visualNiriCornerOffset
+    // The enclosure uses stable reference dimensions independent of the active
+    // compositor. The 10px inner radius plus a 2px border yields a 12px outer
+    // radius. Straight-edge inset and corner separation remain independent:
+    // the edge inset is 2px and the corner offset is 1px. The inverted outline
+    // shrinks by its width so the inner and outer curves remain concentric.
+    readonly property real referenceWindowInnerRadius: 10
+    readonly property real referenceBorderWidth: 2
+    readonly property real referenceBorderOuterRadius: root.referenceWindowInnerRadius + root.referenceBorderWidth
+    readonly property real visualEdgeInset: 2
+    readonly property real visualCornerOffset: 1
+    readonly property real visualSideThickness: Math.max(0, root.frameThickness - root.visualEdgeInset)
+    readonly property real visualBottomThickness: Math.max(0, root.frameThickness - root.visualEdgeInset)
+    readonly property real visualBarHeight: Math.max(0, root.barHeight - root.visualEdgeInset)
+    readonly property real visualInnerRadius: root.referenceBorderOuterRadius + root.visualCornerOffset
     readonly property real outlineInnerRadius: Math.max(0, root.visualInnerRadius - root.outlineWidth)
     readonly property color shellColor: settings ? settings.materialColor : "#130714"
     readonly property color outlineColor: settings ? settings.borderColor : "#ffffff"

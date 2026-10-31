@@ -16,23 +16,15 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-SUPPORTED = {"halley", "hyprland", "niri", "scroll", "triad"}
+SUPPORTED = {"halley", "hyprland"}
 
 
 def normalize_backend(value: str | None) -> str:
     text = (value or "").strip().lower()
     if "halley" in text:
         return "halley"
-    if "triad" in text:
-        return "triad"
     if "hypr" in text:
         return "hyprland"
-    if "niri" in text:
-        return "niri"
-    if "scroll" in text:
-        return "scroll"
-    if "river" in text and os.environ.get("TRIAD_SESSION_ID"):
-        return "triad"
     return text or "unknown"
 
 
@@ -50,13 +42,7 @@ def plan_for(backend: str) -> dict[str, object]:
             "engine": "halley-native-menu",
             "command": ["halleyctl", "capture", "menu"],
         }
-    if backend == "niri":
-        return {
-            "backend": backend,
-            "engine": "niri-native-ui",
-            "command": ["niri", "msg", "action", "screenshot"],
-        }
-    if backend in {"hyprland", "scroll", "triad"}:
+    if backend == "hyprland":
         return {
             "backend": backend,
             "engine": "grim-slurp-region",
@@ -86,11 +72,6 @@ def screenshot_path() -> Path:
 def capture_halley() -> int:
     halleyctl = require("halleyctl")
     return subprocess.run([halleyctl, "capture", "menu"], check=False).returncode
-
-
-def capture_niri() -> int:
-    niri = require("niri")
-    return subprocess.run([niri, "msg", "action", "screenshot"], check=False).returncode
 
 
 def capture_region() -> int:
@@ -130,9 +111,7 @@ def main() -> int:
 
     if backend == "halley":
         return capture_halley()
-    if backend == "niri":
-        return capture_niri()
-    if backend in {"hyprland", "scroll", "triad"}:
+    if backend == "hyprland":
         return capture_region()
     raise RuntimeError(f"unsupported Collective screenshot compositor: {backend}")
 

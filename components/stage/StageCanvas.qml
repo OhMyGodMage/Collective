@@ -24,8 +24,8 @@ FocusScope {
         : root.experience === "recorder" ? "Shell Flight Recorder"
         : root.experience === "observatory" ? "Rule Observatory" : "Home"
     readonly property bool quietMotion: !!(root.theme && root.theme.quietMotion)
-    readonly property string stageCompositorName: root.compositor ? String(root.compositor.compositorName || "") : ""
-    readonly property bool stageScreenshotSupported: ["Halley", "Hyprland", "Niri", "Scroll", "Triad"].indexOf(root.stageCompositorName) >= 0
+    readonly property bool stageScreenshotSupported: !!root.compositor
+        && root.compositor.supportsScreenshotBridge === true
     readonly property var experienceOrder: ["home", "diorama", "game", "music", "timeline", "recorder", "observatory"]
     readonly property bool musicTextEntryActive: root.experience === "music"
         && musicLoader.item && musicLoader.item.textEntryActive === true
@@ -459,9 +459,7 @@ FocusScope {
                                 id: stageStatusSubtitle
                                 width: parent.width
                                 text: root.screenName + " · " + root.theme.sceneLabel(root.theme.sceneMode)
-                                    + " scene · " + (root.compositor && root.compositor.compositorName === "Niri"
-                                        ? "native Niri Overview remains separate"
-                                        : (root.compositor ? root.compositor.compositorName + " session" : "Wayland session"))
+                                    + " scene · " + (root.compositor ? root.compositor.compositorName + " session" : "Wayland session")
                                 color: root.theme.drawer.muted
                                 font.family: root.theme.drawer.labelFont
                                 font.pixelSize: 8

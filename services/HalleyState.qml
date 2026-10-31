@@ -4,10 +4,10 @@ import Quickshell.Io
 
 // Halley compatibility backend for Collective.
 //
-// The shell consumes the same compact window/context contract as Niri while the
-// backend preserves Halley's own concepts: ordinary windows are Nodes and the
-// context rail is the Field plus real numbered Cluster slots. The Python helper
-// is deliberately bounded compatibility glue around halleyctl; it can later be
+// The shell consumes a shared compact window/context contract while this backend
+// preserves Halley's native concepts: ordinary windows are Nodes and the context
+// rail is the Field plus real numbered Cluster slots. The Python helper is
+// deliberately bounded compatibility glue around halleyctl; it can later be
 // replaced by a native persistent halley-api subscriber without changing QML UI.
 Scope {
     id: root

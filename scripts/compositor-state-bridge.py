@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Event-driven state bridge for Collective compositor backends.
 
-This helper normalizes Scroll, Hyprland, and Triad into the compact state shape
-consumed by Collective's QML compositor facade. It does not poll while idle:
-initial state comes from each compositor's query IPC and subsequent snapshots are
-refreshed only after native compositor events.
+This helper normalizes Hyprland into the compact state shape consumed by
+Collective's QML compositor facade. It does not poll while idle: initial state
+comes from query IPC and subsequent snapshots are refreshed only after native
+compositor events.
 
 Standard-library only by design so the shell does not grow a Python package
 runtime dependency.
@@ -26,28 +26,13 @@ from typing import Any, Callable, Iterable
 COMMAND_TIMEOUT = 2.5
 RECONNECT_SECONDS = 1.0
 EVENT_DEBOUNCE_SECONDS = 0.045
-ACTIVE_CHILD: subprocess.Popen[str] | None = None
 ACTIVE_SOCKET: socket.socket | None = None
 
 
-def stop_active_child() -> None:
-    global ACTIVE_CHILD
-    child = ACTIVE_CHILD
-    ACTIVE_CHILD = None
-    if child is None or child.poll() is not None:
-        return
-    child.terminate()
-    try:
-        child.wait(timeout=0.35)
-    except subprocess.TimeoutExpired:
-        child.kill()
-
-
 def stop_active_stream() -> None:
-    """Interrupt whichever native event source is currently being consumed."""
+    """Interrupt the active Hyprland event socket."""
     global ACTIVE_SOCKET
 
-    stop_active_child()
     active_socket = ACTIVE_SOCKET
     ACTIVE_SOCKET = None
     if active_socket is None:
@@ -112,31 +97,13 @@ def as_float(value: Any, default: float = 0.0) -> float:
         return default
 
 
-def boolish(value: Any) -> bool:
-    if isinstance(value, str):
-        return value.lower() in {"1", "true", "yes", "on", "user_on", "auto_on"}
-    return bool(value)
-
-
 def state_label(*parts: str) -> str:
     return " · ".join(part for part in parts if part)
 
 
-def rect_tuple(rect: Any) -> tuple[float, float, float, float]:
-    if not isinstance(rect, dict):
-        return (0.0, 0.0, 1.0, 1.0)
-    return (
-        as_float(rect.get("x")),
-        as_float(rect.get("y")),
-        max(1.0, as_float(rect.get("width"), 1.0)),
-        max(1.0, as_float(rect.get("height"), 1.0)),
-    )
-
-
 def assign_grid_positions(windows: list[dict[str, Any]]) -> None:
-    """Add Niri-compatible layout hints from actual compositor geometry.
+    """Add neutral column/row layout hints from actual compositor geometry.
 
-    WorkspaceWell already knows how to draw Niri's scrolling-layout hints.
     Mapping real x/y rectangles to stable column/row ordinals keeps the Stage
     diorama useful without teaching the visual layer a compositor-specific
     geometry vocabulary.
@@ -154,7 +121,7 @@ def assign_grid_positions(windows: list[dict[str, Any]]) -> None:
         xs = sorted({round(as_float(win.get("x")), 3) for win in group})
         # Nearby x positions are one visual column. This is intentionally based
         # on actual layout rather than container-tree depth so it also works for
-        # Hyprland plugins and Scroll's PaperWM-like geometry.
+        # Hyprland plugins and columnar layouts.
         columns: list[float] = []
         for x in xs:
             if not columns or abs(x - columns[-1]) > 8.0:
@@ -209,141 +176,6 @@ class Backend:
 
     def events(self) -> Iterable[str]:
         raise NotImplementedError
-
-
-class ScrollBackend(Backend):
-    def __init__(self) -> None:
-        super().__init__("Scroll")
-
-    @staticmethod
-    def app_id(node: dict[str, Any]) -> str:
-        app = str(node.get("app_id") or "")
-        if app:
-            return app
-        props = node.get("window_properties")
-        if isinstance(props, dict):
-            return str(props.get("class") or props.get("instance") or "")
-        return ""
-
-    def snapshot(self) -> dict[str, Any]:
-        raw_workspaces = run_json(["scrollmsg", "-t", "get_workspaces"])
-        tree = run_json(["scrollmsg", "-t", "get_tree"])
-
-        workspaces: list[dict[str, Any]] = []
-        if isinstance(raw_workspaces, list):
-            for ordinal, ws in enumerate(raw_workspaces, start=1):
-                if not isinstance(ws, dict):
-                    continue
-                num = as_int(ws.get("num"), -1)
-                name = str(ws.get("name") or "")
-                idx = num if num > 0 else as_int(name, ordinal)
-                wsid = as_int(ws.get("id"), idx)
-                workspaces.append({
-                    "id": wsid,
-                    "idx": idx,
-                    "index": idx,
-                    "name": name or str(idx),
-                    "output": str(ws.get("output") or ""),
-                    "is_active": bool(ws.get("visible")),
-                    "is_focused": bool(ws.get("focused")),
-                    "is_urgent": bool(ws.get("urgent")),
-                    "active_window_id": None,
-                    "context_kind": "workspace",
-                    "layout": str(ws.get("layout") or ""),
-                    "window_count": 0,
-                })
-
-        workspace_by_id = {as_int(ws.get("id"), -1): ws for ws in workspaces}
-        windows: list[dict[str, Any]] = []
-
-        def visit(node: Any, output: str = "", workspace: dict[str, Any] | None = None, floating_tree: bool = False) -> None:
-            if not isinstance(node, dict):
-                return
-            node_type = str(node.get("type") or "")
-            next_output = output
-            next_workspace = workspace
-            if node_type == "output" and str(node.get("name") or "") != "__i3":
-                next_output = str(node.get("name") or "")
-            if node_type == "workspace" and str(node.get("name") or "") != "__i3_scratch":
-                wsid = as_int(node.get("id"), -1)
-                next_workspace = workspace_by_id.get(wsid)
-                if next_workspace is None:
-                    num = as_int(node.get("num"), -1)
-                    name = str(node.get("name") or "")
-                    idx = num if num > 0 else as_int(name, len(workspaces) + 1)
-                    next_workspace = {
-                        "id": wsid if wsid >= 0 else idx,
-                        "idx": idx,
-                        "index": idx,
-                        "name": name or str(idx),
-                        "output": next_output,
-                        "is_active": bool(node.get("visible")),
-                        "is_focused": bool(node.get("focused")),
-                        "is_urgent": bool(node.get("urgent")),
-                        "active_window_id": None,
-                        "context_kind": "workspace",
-                        "layout": str(node.get("layout") or ""),
-                        "window_count": 0,
-                    }
-                    workspaces.append(next_workspace)
-                    workspace_by_id[as_int(next_workspace["id"])] = next_workspace
-
-            app = self.app_id(node)
-            is_window = bool(app) or node.get("pid") is not None or node.get("window") is not None
-            if is_window and next_workspace is not None:
-                x, y, width, height = rect_tuple(node.get("rect"))
-                floating_value = str(node.get("floating") or "")
-                floating = floating_tree or floating_value in {"user_on", "auto_on"}
-                fullscreen = as_int(node.get("fullscreen_mode"), 0) > 0
-                win = {
-                    "id": as_int(node.get("id")),
-                    "title": str(node.get("name") or app or "Window"),
-                    "app_id": app,
-                    "workspace_id": as_int(next_workspace.get("id"), 0),
-                    "output": next_output or str(next_workspace.get("output") or ""),
-                    "is_focused": bool(node.get("focused")),
-                    "is_floating": floating,
-                    "is_fullscreen": fullscreen,
-                    "is_urgent": bool(node.get("urgent")),
-                    "visible": bool(node.get("visible", True)),
-                    "x": x,
-                    "y": y,
-                    "width": width,
-                    "height": height,
-                    "state_label": state_label("Floating" if floating else "Tiled", "Fullscreen" if fullscreen else ""),
-                }
-                windows.append(win)
-                if win["is_focused"]:
-                    next_workspace["active_window_id"] = win["id"]
-
-            for child in node.get("nodes") or []:
-                visit(child, next_output, next_workspace, floating_tree)
-            for child in node.get("floating_nodes") or []:
-                visit(child, next_output, next_workspace, True)
-
-        visit(tree)
-        assign_grid_positions(windows)
-        return finish_snapshot(self.name, workspaces, windows)
-
-    def events(self) -> Iterable[str]:
-        command = ["scrollmsg", "-m", "-t", "subscribe", '["workspace","window","output"]']
-        global ACTIVE_CHILD
-        proc = subprocess.Popen(command, text=True, stdout=subprocess.PIPE, stderr=None, bufsize=1)
-        ACTIVE_CHILD = proc
-        assert proc.stdout is not None
-        try:
-            for line in proc.stdout:
-                if line.strip():
-                    yield line
-        finally:
-            if ACTIVE_CHILD is proc:
-                ACTIVE_CHILD = None
-            if proc.poll() is None:
-                proc.terminate()
-            try:
-                proc.wait(timeout=0.4)
-            except subprocess.TimeoutExpired:
-                proc.kill()
 
 
 class HyprlandBackend(Backend):
@@ -481,167 +313,10 @@ class HyprlandBackend(Backend):
             sock.close()
 
 
-class TriadBackend(Backend):
-    def __init__(self) -> None:
-        super().__init__("Triad")
-
-    @staticmethod
-    def payload(raw: Any, key: str) -> Any:
-        if not isinstance(raw, dict) or not raw.get("ok"):
-            return []
-        triad = raw.get("triad")
-        if not isinstance(triad, dict):
-            return []
-        return triad.get(key, [])
-
-    def snapshot(self) -> dict[str, Any]:
-        # Triad exposes one authoritative state snapshot containing workspaces,
-        # windows, outputs, and active-workspace identity. Using it avoids two
-        # separate round trips after every native event and keeps one coherent
-        # generation of compositor state.
-        raw = run_json(["triad", "msg", "state"])
-        triad = raw.get("triad") if isinstance(raw, dict) and raw.get("ok") else None
-        state = triad.get("state") if isinstance(triad, dict) else None
-        if not isinstance(state, dict):
-            raise RuntimeError("Triad state response did not contain triad.state")
-        layout_state = state.get("layout") if isinstance(state.get("layout"), dict) else {}
-        raw_workspaces = layout_state.get("workspaces") or []
-        raw_windows = state.get("windows") or []
-
-        focused_window = next((w for w in raw_windows if isinstance(w, dict) and w.get("is_focused")), None) if isinstance(raw_windows, list) else None
-        focused_workspace_idx = as_int(focused_window.get("workspace_idx"), -1) if isinstance(focused_window, dict) else as_int(layout_state.get("active_workspace_idx"), -1)
-        focused_output = str(focused_window.get("output") or "") if isinstance(focused_window, dict) else ""
-
-        workspaces: list[dict[str, Any]] = []
-        columns_by_workspace: dict[int, dict[int, tuple[int, int]]] = {}
-        if isinstance(raw_workspaces, list):
-            for ws in raw_workspaces:
-                if not isinstance(ws, dict):
-                    continue
-                idx = as_int(ws.get("workspace_idx"), as_int(ws.get("tag_id"), 0))
-                if idx <= 0:
-                    continue
-                name = str(ws.get("name") or idx)
-                output = str(ws.get("output") or "")
-                active = bool(ws.get("is_active") or ws.get("is_output_visible"))
-                workspaces.append({
-                    "id": idx,
-                    "idx": idx,
-                    "index": idx,
-                    "name": name,
-                    "output": output,
-                    "is_active": active,
-                    "is_focused": idx == focused_workspace_idx and (not focused_output or output == focused_output),
-                    "is_urgent": bool(ws.get("is_urgent")),
-                    "active_window_id": ws.get("focused_window_id"),
-                    "context_kind": "workspace",
-                    "layout": str(ws.get("layout") or ""),
-                    "layout_kind": str(ws.get("layout_kind") or ""),
-                    "window_count": 0,
-                })
-                colmap: dict[int, tuple[int, int]] = {}
-                for col in ws.get("columns") or []:
-                    if not isinstance(col, dict):
-                        continue
-                    col_idx = as_int(col.get("idx"), 1)
-                    for row_idx, window_id in enumerate(col.get("windows") or [], start=1):
-                        colmap[as_int(window_id)] = (col_idx, row_idx)
-                columns_by_workspace[idx] = colmap
-
-        windows: list[dict[str, Any]] = []
-        if isinstance(raw_windows, list):
-            for win in raw_windows:
-                if not isinstance(win, dict):
-                    continue
-                wid = as_int(win.get("id"))
-                wsid = as_int(win.get("workspace_idx"), as_int(win.get("tag_id"), 0))
-                if wid < 0 or wsid <= 0:
-                    continue
-                floating = bool(win.get("is_floating"))
-                fullscreen = bool(win.get("is_fullscreen"))
-                size = win.get("actual_size") if isinstance(win.get("actual_size"), dict) else {}
-                fg = win.get("floating_geometry") if isinstance(win.get("floating_geometry"), dict) else {}
-                width = max(1.0, as_float(size.get("width"), as_float(fg.get("width"), 1.0)))
-                height = max(1.0, as_float(size.get("height"), as_float(fg.get("height"), 1.0)))
-                x = as_float(fg.get("x"), 0.0) if floating else 0.0
-                y = as_float(fg.get("y"), 0.0) if floating else 0.0
-                normalized = {
-                    "id": wid,
-                    "title": str(win.get("title") or ""),
-                    "app_id": str(win.get("app_id") or ""),
-                    "workspace_id": wsid,
-                    "output": str(win.get("output") or ""),
-                    "is_focused": bool(win.get("is_focused")),
-                    "is_floating": floating,
-                    "is_fullscreen": fullscreen,
-                    "is_urgent": bool(win.get("is_urgent", False)),
-                    "visible": not bool(win.get("is_minimized")),
-                    "x": x,
-                    "y": y,
-                    "width": width,
-                    "height": height,
-                    "state_label": state_label("Floating" if floating else "Tiled", "Fullscreen" if fullscreen else ""),
-                }
-                position = columns_by_workspace.get(wsid, {}).get(wid)
-                if position:
-                    normalized["layout"] = {
-                        "pos_in_scrolling_layout": [position[0], position[1]],
-                        "tile_size": [width, height],
-                        "window_size": [round(width), round(height)],
-                        "tile_pos_in_workspace_view": [float(position[0]), float(position[1])],
-                        "window_offset_in_tile": [0.0, 0.0],
-                    }
-                elif floating:
-                    normalized["layout"] = {
-                        "pos_in_scrolling_layout": [1, 1],
-                        "tile_size": [width, height],
-                        "window_size": [round(width), round(height)],
-                        "tile_pos_in_workspace_view": [x, y],
-                        "window_offset_in_tile": [0.0, 0.0],
-                    }
-                windows.append(normalized)
-
-        # Non-scroller layouts can omit columns. Give any remaining tiled
-        # windows deterministic Stage positions without modifying Triad state.
-        missing = [w for w in windows if "layout" not in w]
-        if missing:
-            assign_grid_positions(missing)
-        return finish_snapshot(self.name, workspaces, windows)
-
-    def events(self) -> Iterable[str]:
-        global ACTIVE_CHILD
-        proc = subprocess.Popen(
-            ["triad", "msg", "event-stream"],
-            text=True,
-            stdout=subprocess.PIPE,
-            stderr=None,
-            bufsize=1,
-        )
-        ACTIVE_CHILD = proc
-        assert proc.stdout is not None
-        try:
-            for line in proc.stdout:
-                if line.strip():
-                    yield line
-        finally:
-            if ACTIVE_CHILD is proc:
-                ACTIVE_CHILD = None
-            if proc.poll() is None:
-                proc.terminate()
-            try:
-                proc.wait(timeout=0.4)
-            except subprocess.TimeoutExpired:
-                proc.kill()
-
-
 def backend_for(name: str) -> Backend:
     key = name.strip().lower()
-    if key == "scroll":
-        return ScrollBackend()
-    if key in {"hyprland", "hypr"}:
+    if key == "hyprland":
         return HyprlandBackend()
-    if key in {"triad", "river-triad"}:
-        return TriadBackend()
     raise ValueError(f"unsupported backend: {name}")
 
 
@@ -803,7 +478,7 @@ def stream(backend: Backend) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("backend", choices=["scroll", "hyprland", "hypr", "triad", "river-triad"])
+    parser.add_argument("backend", choices=["hyprland"])
     parser.add_argument("--once", action="store_true", help="emit one normalized snapshot and exit")
     args = parser.parse_args()
     backend = backend_for(args.backend)

@@ -3,29 +3,20 @@ import Quickshell
 
 // Stable shell-facing compositor contract.
 //
-// The visual shell still accepts the historical `niri` property name in a
-// number of components, but the object passed through that property is this
-// facade. Compositor-native command/state vocabulary stays behind backend
-// objects so Stage, drawers, and modules remain compositor-agnostic.
+// Shared shell-facing compositor contract. Native command and state vocabulary
+// stays behind the selected backend so Stage, drawers, and modules remain
+// independent of compositor-specific protocols.
 Scope {
     id: root
 
     readonly property string currentDesktop: String(Quickshell.env("XDG_CURRENT_DESKTOP") || "")
     readonly property string sessionDesktop: String(Quickshell.env("XDG_SESSION_DESKTOP") || "")
     readonly property string desktopKey: (root.currentDesktop + ";" + root.sessionDesktop).toLowerCase()
-    readonly property bool triadEnvironment: root.desktopKey.indexOf("triad") >= 0
-        || (root.desktopKey.indexOf("river") >= 0 && String(Quickshell.env("TRIAD_SESSION_ID") || "").length > 0)
-    readonly property bool isTriad: root.triadEnvironment
-    readonly property bool isHalley: !root.isTriad && root.desktopKey.indexOf("halley") >= 0
-    readonly property bool isScroll: !root.isTriad && root.desktopKey.indexOf("scroll") >= 0
-    readonly property bool isHyprland: !root.isTriad && root.desktopKey.indexOf("hypr") >= 0
-    readonly property bool isNiri: !root.isTriad && root.desktopKey.indexOf("niri") >= 0
+    readonly property bool isHalley: root.desktopKey.indexOf("halley") >= 0
+    readonly property bool isHyprland: root.desktopKey.indexOf("hypr") >= 0
 
-    readonly property var backend: root.isTriad ? triadState
-        : root.isHalley ? halleyState
-        : root.isScroll ? scrollState
+    readonly property var backend: root.isHalley ? halleyState
         : root.isHyprland ? hyprlandState
-        : root.isNiri ? niriState
         : null
 
     readonly property bool supported: root.backend !== null
@@ -51,29 +42,14 @@ Scope {
     signal windowClosedEvent(var id, string appId, string title)
     signal windowFocusEvent(var id, string appId, string title)
 
-    NiriState {
-        id: niriState
-        active: root.isNiri
-    }
-
     HalleyState {
         id: halleyState
         active: root.isHalley
     }
 
-    ScrollState {
-        id: scrollState
-        active: root.isScroll
-    }
-
     HyprlandState {
         id: hyprlandState
         active: root.isHyprland
-    }
-
-    TriadState {
-        id: triadState
-        active: root.isTriad
     }
 
     function forwardWorkspace(id, output, index, focused) {
