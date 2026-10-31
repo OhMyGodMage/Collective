@@ -9,7 +9,7 @@
 
 Improve Collective's overall performance, code clarity, internal consistency, testability, and architectural flexibility without regressing existing features. Compositor integration must be modular: the current set of adapters is not a permanent list, and trying or retiring a compositor should require localized work rather than cleanup across shared UI code.
 
-This now includes deliberate backend retirement. Hyprland and Halley are the only supported compositors and the only preservation/validation targets. Niri, Scroll, and Triad/River-specific code can be removed after tracing every dependency and updating tests, audits, and documentation. A feature is not removed merely because it is compositor-specific; it must be exclusive to a retired backend.
+This now includes deliberate backend retirement. Hyprland and Halley are the only supported compositors and the only preservation/validation targets. Niri, Scroll, and Triad/River-specific runtime code has been retired from the active source after dependency tracing; historical release-specific checks remain only to preserve provenance. Future retirements must trace dependencies and update tests, audits, and documentation. A feature is not removed merely because it is compositor-specific; it must be exclusive to a retired backend.
 
 ## Hard constraints
 

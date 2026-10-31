@@ -48,7 +48,6 @@ The reservation window is separate from the full-screen shell surface: it owns t
 | `services/HalleyState.qml` + `scripts/halley-state.py` | Halley state/action adapter; helper polls and emits snapshots only when state changes | Measure each `halleyctl` command and snapshot latency; investigate subscription capability before changing cadence. |
 | `services/HyprlandState.qml` + `services/SnapshotCompositorState.qml` | Hyprland normalized snapshot/action adapter | Preserve large window IDs, output filtering, event-driven refresh, and reconnect lifecycle. |
 | `scripts/compositor-state-bridge.py` | Hyprland event-driven snapshot bridge | Coalesce event bursts without idle polling or dropping the latest state. |
-| `services/HalleyState.qml` + `scripts/halley-state.py` | Halley state/action adapter | Preserve Field/Cluster contexts and Node semantics. |
 
 ## 3. Current compositor facade
 
