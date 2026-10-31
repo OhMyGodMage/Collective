@@ -15,6 +15,7 @@ Scope {
     property bool supportsToggleFloating: false
     property bool supportsMoveWindowToWorkspace: false
     property bool supportsToggleWindowState: false
+    property bool supportsScreenshotBridge: false
     property var bridgeCommand: []
 
     property var workspaces: []
