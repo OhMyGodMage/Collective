@@ -91,44 +91,25 @@ Scope {
         root.windowFocusEvent(id, appId, title)
     }
 
+    // Only the selected backend is active, so forward events through one
+    // connection instead of maintaining an identical Connections block for
+    // every registered backend. Adding or retiring an adapter then requires no
+    // event-forwarding edits in this facade.
     Connections {
-        target: niriState
-        function onWorkspaceActivatedEvent(id, output, index, focused) { root.forwardWorkspace(id, output, index, focused) }
-        function onWindowOpenedEvent(id, appId, title) { root.forwardOpened(id, appId, title) }
-        function onWindowClosedEvent(id, appId, title) { root.forwardClosed(id, appId, title) }
-        function onWindowFocusEvent(id, appId, title) { root.forwardFocus(id, appId, title) }
-    }
+        target: root.backend
 
-    Connections {
-        target: halleyState
-        function onWorkspaceActivatedEvent(id, output, index, focused) { root.forwardWorkspace(id, output, index, focused) }
-        function onWindowOpenedEvent(id, appId, title) { root.forwardOpened(id, appId, title) }
-        function onWindowClosedEvent(id, appId, title) { root.forwardClosed(id, appId, title) }
-        function onWindowFocusEvent(id, appId, title) { root.forwardFocus(id, appId, title) }
-    }
-
-    Connections {
-        target: scrollState
-        function onWorkspaceActivatedEvent(id, output, index, focused) { root.forwardWorkspace(id, output, index, focused) }
-        function onWindowOpenedEvent(id, appId, title) { root.forwardOpened(id, appId, title) }
-        function onWindowClosedEvent(id, appId, title) { root.forwardClosed(id, appId, title) }
-        function onWindowFocusEvent(id, appId, title) { root.forwardFocus(id, appId, title) }
-    }
-
-    Connections {
-        target: hyprlandState
-        function onWorkspaceActivatedEvent(id, output, index, focused) { root.forwardWorkspace(id, output, index, focused) }
-        function onWindowOpenedEvent(id, appId, title) { root.forwardOpened(id, appId, title) }
-        function onWindowClosedEvent(id, appId, title) { root.forwardClosed(id, appId, title) }
-        function onWindowFocusEvent(id, appId, title) { root.forwardFocus(id, appId, title) }
-    }
-
-    Connections {
-        target: triadState
-        function onWorkspaceActivatedEvent(id, output, index, focused) { root.forwardWorkspace(id, output, index, focused) }
-        function onWindowOpenedEvent(id, appId, title) { root.forwardOpened(id, appId, title) }
-        function onWindowClosedEvent(id, appId, title) { root.forwardClosed(id, appId, title) }
-        function onWindowFocusEvent(id, appId, title) { root.forwardFocus(id, appId, title) }
+        function onWorkspaceActivatedEvent(id, output, index, focused) {
+            root.forwardWorkspace(id, output, index, focused)
+        }
+        function onWindowOpenedEvent(id, appId, title) {
+            root.forwardOpened(id, appId, title)
+        }
+        function onWindowClosedEvent(id, appId, title) {
+            root.forwardClosed(id, appId, title)
+        }
+        function onWindowFocusEvent(id, appId, title) {
+            root.forwardFocus(id, appId, title)
+        }
     }
 
     function workspaceIndex(workspace) {
