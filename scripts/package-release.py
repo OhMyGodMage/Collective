@@ -1,51 +1,71 @@
 #!/usr/bin/env python3
-"""Build a deterministic release archive from a clean, validated Git commit."""
+"""Build a release archive from a clean, validated Git commit and fresh native modules."""
 from __future__ import annotations
 
 import gzip
 import hashlib
 import json
+import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+NATIVE_PATHS = (
+    Path("Collective/Media/libcollective_mediaplugin.so"),
+    Path("Collective/Media/qmldir"),
+    Path("Collective/Media/collective_media.qmltypes"),
+    Path("Collective/lib/libcollective_media.so"),
+    Path("Caelestia/Blobs/libcollective_blobsplugin.so"),
+    Path("Caelestia/Blobs/qmldir"),
+    Path("Caelestia/Blobs/collective_blobs.qmltypes"),
+    Path("Caelestia/lib/libcollective_blobs.so"),
+)
 
 
 def git(*args: str) -> str:
     result = subprocess.run(
-        ["git", *args],
-        cwd=ROOT,
-        check=True,
-        capture_output=True,
-        text=True,
+        ["git", *args], cwd=ROOT, check=True, capture_output=True, text=True,
     )
     return result.stdout.strip()
 
 
-def run_check(args: list[str]) -> None:
+def run_check(args: list[str], *, cwd: Path = ROOT, env: dict[str, str] | None = None) -> None:
     print("+", " ".join(args), flush=True)
-    subprocess.run(args, cwd=ROOT, check=True)
+    subprocess.run(args, cwd=cwd, env=env, check=True)
+
+
+def require_tools() -> None:
+    for tool in ("cmake", "ninja", "c++", "readelf"):
+        if shutil.which(tool) is None:
+            raise SystemExit(f"required native release tool is missing: {tool}")
+
+
+def overlay_native_artifacts(install_root: Path, release_tree: Path) -> None:
+    for relative in NATIVE_PATHS:
+        installed = install_root / "usr" / relative
+        target = release_tree / "qml" / relative
+        if not installed.is_file():
+            raise SystemExit(f"native build did not produce required artifact: {installed}")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(installed, target)
 
 
 def main() -> int:
     if len(sys.argv) > 2:
         raise SystemExit("usage: python scripts/package-release.py [OUTPUT.tar.gz]")
-
     try:
         repo_root = Path(git("rev-parse", "--show-toplevel")).resolve()
     except (subprocess.CalledProcessError, FileNotFoundError) as error:
         raise SystemExit(f"cannot identify a Git checkout: {error}") from error
     if repo_root != ROOT:
         raise SystemExit(f"run packaging from the repository checkout: {ROOT}")
-
     dirty = git("status", "--porcelain", "--untracked-files=normal")
     if dirty:
-        raise SystemExit(
-            "refusing to package a dirty working tree. Commit intended changes first; "
-            "the archive is built from HEAD, not uncommitted files."
-        )
+        raise SystemExit("refusing to package a dirty working tree. Commit intended changes first.")
 
     try:
         manifest = json.loads((ROOT / "collective-release.json").read_text(encoding="utf-8"))
@@ -66,23 +86,101 @@ def main() -> int:
     if out.is_relative_to(ROOT):
         raise SystemExit("archive output must be outside the Git working tree")
 
-    # Validate the exact clean checkout before taking the reproducible Git archive.
     run_check([sys.executable, "-m", "pytest", "-q"])
     run_check([sys.executable, str(ROOT / "scripts/release-audit.py"), str(ROOT)])
     run_check([sys.executable, str(ROOT / "scripts/stage-release-audit.py")])
 
-    tar_result = subprocess.run(
-        ["git", "archive", "--format=tar", f"--prefix={archive_root}/", commit],
-        cwd=ROOT,
-        check=True,
-        stdout=subprocess.PIPE,
-    )
-    out.parent.mkdir(parents=True, exist_ok=True)
-    temporary = out.with_suffix(out.suffix + ".tmp")
-    with temporary.open("wb") as raw:
-        with gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as compressed:
-            compressed.write(tar_result.stdout)
-    temporary.replace(out)
+    require_tools()
+
+    with tempfile.TemporaryDirectory(prefix="collective-release-") as temporary:
+        temp = Path(temporary)
+        source_tree = temp / "source"
+        source_tree.mkdir()
+        tar_result = subprocess.run(
+            ["git", "archive", "--format=tar", f"--prefix={archive_root}/", commit],
+            cwd=ROOT, check=True, stdout=subprocess.PIPE,
+        )
+        import tarfile
+        import io
+        with tarfile.open(fileobj=io.BytesIO(tar_result.stdout), mode="r:") as archive:
+            archive.extractall(source_tree, filter="data")
+        release_tree = source_tree / archive_root
+
+        build = temp / "build"
+        install_root = temp / "install"
+        run_check([
+            "cmake", "-S", str(ROOT / "plugin"), "-B", str(build), "-G", "Ninja",
+            "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_INSTALL_PREFIX=/usr",
+        ])
+        run_check(["cmake", "--build", str(build), "--parallel"])
+        run_check([
+            "cmake", "--install", str(build), "--prefix", "/usr",
+        ], env={**os.environ, "DESTDIR": str(install_root)})
+
+        overlay_native_artifacts(install_root, release_tree)
+
+        audit_root = release_tree / "qml"
+        audit_report_path = temp / "native-module-audit.json"
+        run_check([
+            sys.executable, str(ROOT / "scripts/native-module-audit.py"),
+            str(audit_root), "--machine", "x86_64", "--json", str(audit_report_path),
+        ])
+        audit_report = json.loads(audit_report_path.read_text(encoding="utf-8"))
+        cmake_version = subprocess.run(
+            ["cmake", "--version"], check=True, capture_output=True, text=True,
+        ).stdout.splitlines()[0]
+        compiler_version = subprocess.run(
+            ["c++", "--version"], check=True, capture_output=True, text=True,
+        ).stdout.splitlines()[0]
+
+        metadata = {
+            "schema": 1,
+            "sourceCommit": commit,
+            "releaseVersion": version,
+            "architecture": "x86_64",
+            "buildType": "Release",
+            "buildSystem": "CMake + Ninja",
+            "cmakeVersion": cmake_version,
+            "compilerVersion": compiler_version,
+            "nativeModules": manifest.get("nativeModules", {}),
+            "elfDependencies": {
+                module: {
+                    artifact: {
+                        "soname": info["soname"],
+                        "needed": info["needed"],
+                        "rpath": info["rpath"],
+                        "runpath": info["runpath"],
+                    }
+                    for artifact, info in details.items()
+                }
+                for module, details in audit_report["modules"].items()
+            },
+            "artifacts": {
+                str(relative): hashlib.sha256((release_tree / "qml" / relative).read_bytes()).hexdigest()
+                for relative in NATIVE_PATHS
+            },
+        }
+        (release_tree / "native-build-manifest.json").write_text(
+            json.dumps(metadata, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        )
+
+        # Re-audit after writing the release tree so packaging validates the exact files archived.
+        run_check([
+            sys.executable, str(ROOT / "scripts/native-module-audit.py"),
+            str(release_tree / "qml"), "--machine", "x86_64",
+        ])
+
+        tar_output = subprocess.run(
+            ["tar", "--sort=name", "--owner=0", "--group=0", "--numeric-owner",
+             "--mtime=@0", "-cf", "-", archive_root],
+            cwd=source_tree, check=True, stdout=subprocess.PIPE,
+        ).stdout
+        out.parent.mkdir(parents=True, exist_ok=True)
+        temporary_output = out.with_suffix(out.suffix + ".tmp")
+        with temporary_output.open("wb") as raw:
+            with gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as compressed:
+                compressed.write(tar_output)
+        temporary_output.replace(out)
 
     digest = hashlib.sha256(out.read_bytes()).hexdigest()
     print(f"source commit: {commit}")

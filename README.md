@@ -104,7 +104,15 @@ To package a validated source revision, run this from a clean Git checkout:
 python scripts/package-release.py
 ```
 
-The packager refuses a dirty working tree, runs the full Python suite and both release audits, then creates a deterministic archive from `HEAD` and prints the exact commit and SHA-256 digest. The archive is written outside the checkout by default. This builds an artifact; it does **not** install it.
+The packager refuses a dirty working tree, runs the full Python suite and both source audits, builds both native QML modules from the checkout with CMake/Ninja, overlays those fresh outputs into a temporary archive tree, and audits the resulting ELF dependency closure before creating the release archive. It writes `native-build-manifest.json` with the source commit and hashes of the native artifacts. The archive is written outside the checkout by default. This builds an artifact; it does **not** install it. Native release packaging requires the declared Qt/MpvQt development dependencies, a C++ toolchain, CMake, Ninja, and `readelf`.
+
+Before promotion, extract the archive to a temporary directory and run the bundled read-only native compatibility preflight against its `qml/` directory:
+
+```sh
+python scripts/native-module-audit.py /path/to/extracted-release/qml --machine x86_64
+```
+
+The same audit can be run against the installed configuration's `qml/` directory after a deployment to detect missing modules or unresolved ELF dependencies. The static resolver distinguishes inherited `DT_RPATH` from direct-dependency-only `DT_RUNPATH`, accounts for `LD_LIBRARY_PATH`, the `ld.so` cache, and standard library directories, and checks the architecture of the resolved dependency closure. It uses `readelf` rather than executing candidate binaries with `ldd`. It does not modify files, install libraries, rebuild modules, or replace runtime smoke testing; unusual loader configurations, glibc-hwcaps selection, secure-execution rules, and non-glibc loaders still require validation on the target system. The repository currently has no maintained deployment transaction script; preserve the established backup, explicit promotion allowlist, deployed-file verification, and rollback procedure when promoting a release.
 
 **Deployment status (2026-10-24):** Commit `fe3e74ad32272a4d3285384abfa5f7f961f2a1d0` was promoted to `~/.config/quickshell/collective`. The deployed runtime files were compared against the release archive with no differences. Quickshell started successfully, and interactive checks of the bar, Stage, Music, wallpaper picker, and workspace/window information found no regressions in the tested session. This confirms a manual deployment and smoke test on this machine; it does not establish compatibility across every supported compositor or validate automated rollback. Automated rollback and the full compositor regression matrix remain pending validation.
 
