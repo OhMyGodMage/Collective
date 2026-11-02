@@ -74,8 +74,14 @@ def test_payload_contains_only_allowlisted_runtime_files(tmp_path: Path) -> None
     names = {entry["path"] for entry in entries}
     assert names == {
         "shell.qml",
+        "qml/Collective/Media/libcollective_mediaplugin.so",
         "qml/Collective/Media/qmldir",
-        "qml/Collective/Media/libcollective_media.so",
+        "qml/Collective/Media/collective_media.qmltypes",
+        "qml/Collective/lib/libcollective_media.so",
+        "qml/Caelestia/Blobs/libcollective_blobsplugin.so",
+        "qml/Caelestia/Blobs/qmldir",
+        "qml/Caelestia/Blobs/collective_blobs.qmltypes",
+        "qml/Caelestia/lib/libcollective_blobs.so",
         "collective-release.json",
         "native-build-manifest.json",
         "scripts/runtime.py",
