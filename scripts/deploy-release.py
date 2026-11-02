@@ -1,0 +1,389 @@
+#!/usr/bin/env python3
+"""Preflight, promote, and roll back a Collective runtime payload."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path, PurePosixPath
+import shutil
+import stat
+import sys
+import tarfile
+import tempfile
+
+
+def fail(message: str) -> None:
+    raise SystemExit(message)
+
+
+def digest(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def safe_relative(value: str) -> PurePosixPath:
+    path = PurePosixPath(value)
+    if path.is_absolute() or not path.parts or any(part in {"", ".", ".."} for part in path.parts):
+        fail(f"unsafe payload path: {value!r}")
+    return path
+
+
+def reject_symlink_components(path: Path) -> None:
+    absolute = Path(os.path.abspath(path))
+    current = Path(absolute.anchor)
+    for part in absolute.parts[1:]:
+        current = current / part
+        try:
+            info = current.lstat()
+        except FileNotFoundError:
+            continue
+        if stat.S_ISLNK(info.st_mode):
+            fail(f"refusing symlink path component: {current}")
+
+
+def load_payload(path: Path) -> tuple[dict, dict[str, bytes]]:
+    try:
+        archive = tarfile.open(path, "r:gz")
+    except (OSError, tarfile.TarError) as error:
+        fail(f"cannot open runtime payload: {error}")
+    with archive:
+        members = archive.getmembers()
+        by_name = {}
+        for member in members:
+            name = PurePosixPath(member.name)
+            if name.is_absolute() or not name.parts or any(part in {"", ".", ".."} for part in name.parts):
+                fail(f"unsafe path in runtime archive: {member.name!r}")
+            if member.name in by_name:
+                fail(f"duplicate runtime archive entry: {member.name}")
+            if not (member.isdir() or member.isfile()):
+                fail(f"unsupported runtime archive entry type: {member.name}")
+            by_name[member.name] = member
+
+        manifest_member = by_name.get("deployment-manifest.json")
+        if manifest_member is None or not manifest_member.isfile():
+            fail("runtime archive is missing deployment-manifest.json")
+        manifest_stream = archive.extractfile(manifest_member)
+        if manifest_stream is None:
+            fail("cannot read deployment-manifest.json")
+        try:
+            manifest = json.load(manifest_stream)
+        except (OSError, json.JSONDecodeError) as error:
+            fail(f"deployment manifest is invalid: {error}")
+        if manifest.get("schema") != 1 or not isinstance(manifest.get("files"), list):
+            fail("unsupported or malformed deployment manifest")
+
+        expected: dict[str, dict] = {}
+        for entry in manifest["files"]:
+            relative = safe_relative(entry.get("path", "")).as_posix()
+            if relative in expected:
+                fail(f"duplicate path in deployment manifest: {relative}")
+            if not isinstance(entry.get("mode"), int) or entry["mode"] & ~0o777:
+                fail(f"invalid file mode in deployment manifest: {relative}")
+            if not isinstance(entry.get("size"), int) or entry["size"] < 0:
+                fail(f"invalid file size in deployment manifest: {relative}")
+            if not isinstance(entry.get("sha256"), str) or len(entry["sha256"]) != 64:
+                fail(f"invalid file hash in deployment manifest: {relative}")
+            expected[relative] = entry
+
+        actual_names = {
+            name.removeprefix("payload/")
+            for name, member in by_name.items()
+            if name.startswith("payload/") and member.isfile()
+        }
+        if actual_names != set(expected):
+            missing = sorted(set(expected) - actual_names)
+            extra = sorted(actual_names - set(expected))
+            fail(f"payload file list differs from manifest (missing={missing}, extra={extra})")
+
+        files: dict[str, bytes] = {}
+        for relative, entry in expected.items():
+            member = by_name[f"payload/{relative}"]
+            if not member.isfile() or member.mode != entry["mode"] or member.size != entry["size"]:
+                fail(f"payload metadata mismatch: {relative}")
+            stream = archive.extractfile(member)
+            if stream is None:
+                fail(f"cannot read payload file: {relative}")
+            data = stream.read()
+            if len(data) != entry["size"] or digest(data) != entry["sha256"]:
+                fail(f"payload hash or size mismatch: {relative}")
+            files[relative] = data
+
+        release_version = str(manifest.get("releaseVersion", ""))
+        source_commit = str(manifest.get("sourceCommit", ""))
+        expected_id = f"collective-{release_version}-{source_commit[:12]}"
+        if (not release_version or len(source_commit) != 40
+                or manifest.get("releaseId") != expected_id
+                or manifest.get("fileCount") != len(expected)):
+            fail("runtime release identity is invalid")
+        return manifest, files
+
+
+def target_preflight(target: Path, files: dict[str, bytes]) -> tuple[list[str], dict[str, dict]]:
+    if not target.exists() or not target.is_dir():
+        fail(f"target must be an existing directory: {target}")
+    if target.is_symlink():
+        fail(f"target directory must not be a symlink: {target}")
+    reject_symlink_components(target)
+    created_dirs: set[str] = set()
+    current_state: dict[str, dict] = {}
+
+    for relative in sorted(files):
+        parts = safe_relative(relative).parts
+        parent = target
+        for part in parts[:-1]:
+            parent = parent / part
+            if parent.exists():
+                if parent.is_symlink() or not parent.is_dir():
+                    fail(f"target path component is not a real directory: {parent}")
+            else:
+                created_dirs.add(parent.relative_to(target).as_posix())
+        destination = target.joinpath(*parts)
+        if destination.is_symlink():
+            fail(f"refusing to replace symlink: {destination}")
+        if destination.exists():
+            info = destination.lstat()
+            if not stat.S_ISREG(info.st_mode):
+                fail(f"target entry is not a regular file: {destination}")
+            data = destination.read_bytes()
+            current_state[relative] = {
+                "exists": True,
+                "mode": stat.S_IMODE(info.st_mode),
+                "sha256": digest(data),
+            }
+        else:
+            current_state[relative] = {"exists": False}
+    return sorted(created_dirs, key=lambda value: (value.count("/"), value)), current_state
+
+
+def predecessor_identity(target: Path, state: dict[str, dict]) -> str:
+    installed_manifest = target / "native-build-manifest.json"
+    if installed_manifest.is_file() and not installed_manifest.is_symlink():
+        try:
+            native = json.loads(installed_manifest.read_text(encoding="utf-8"))
+            version = str(native.get("releaseVersion", ""))
+            commit = str(native.get("sourceCommit", ""))
+            if version and len(commit) == 40:
+                return f"collective-{version}-{commit[:12]}"
+        except (OSError, json.JSONDecodeError):
+            pass
+    canonical = json.dumps(state, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return f"unmanaged-{digest(canonical)[:16]}"
+
+
+def atomic_json(path: Path, value: dict) -> None:
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    os.replace(temporary, path)
+
+
+def check(payload: Path, target: Path, transaction_root: Path) -> tuple[dict, dict[str, bytes], list[str], dict[str, dict], str]:
+    manifest, files = load_payload(payload)
+    target = Path(os.path.abspath(target))
+    reject_symlink_components(target)
+    created_dirs, state = target_preflight(target, files)
+    transaction_root = Path(os.path.abspath(transaction_root))
+    reject_symlink_components(transaction_root)
+    transaction_dir = transaction_root / manifest["releaseId"]
+    if transaction_dir.exists():
+        fail(f"transaction already exists for this release: {transaction_dir}")
+    predecessor = predecessor_identity(target, state)
+    print(f"preflight: PASS ({len(files)} files)")
+    print(f"release: {manifest['releaseId']}")
+    print(f"predecessor: {predecessor}")
+    print(f"new directories: {len(created_dirs)}")
+    print("mode policy: preserve existing file modes; use payload modes for new files")
+    print("service policy: no service or Quickshell stop/restart")
+    return manifest, files, created_dirs, state, predecessor
+
+
+def install(payload: Path, target: Path, transaction_root: Path) -> Path:
+    manifest, files, created_dirs, state, predecessor = check(payload, target, transaction_root)
+    target = Path(os.path.abspath(target))
+    transaction_root = Path(os.path.abspath(transaction_root))
+    transaction_dir = transaction_root / manifest["releaseId"]
+    backup_root = transaction_dir / "backup"
+    backup_root.mkdir(parents=True, mode=0o700)
+    backups = {}
+
+    try:
+        for relative, previous in state.items():
+            if not previous["exists"]:
+                backups[relative] = {"exists": False}
+                continue
+            source = target / relative
+            backup = backup_root.joinpath(*safe_relative(relative).parts)
+            backup.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, backup)
+            os.chmod(backup, previous["mode"])
+            backup_info = backup.lstat()
+            if (not stat.S_ISREG(backup_info.st_mode)
+                    or stat.S_IMODE(backup_info.st_mode) != previous["mode"]
+                    or digest(backup.read_bytes()) != previous["sha256"]):
+                fail(f"backup verification failed: {relative}")
+            backups[relative] = {
+                "exists": True,
+                "mode": previous["mode"],
+                "sha256": previous["sha256"],
+            }
+
+        transaction = {
+            "schema": 1,
+            "releaseId": manifest["releaseId"],
+            "sourceCommit": manifest["sourceCommit"],
+            "releaseVersion": manifest["releaseVersion"],
+            "payloadSha256": digest(payload.read_bytes()),
+            "predecessorId": predecessor,
+            "target": str(target),
+            "state": "prepared",
+            "createdDirectories": created_dirs,
+            "files": {
+                relative: {
+                    "installedSha256": digest(data),
+                    "installedMode": state[relative].get("mode", next(
+                        entry["mode"] for entry in manifest["files"] if entry["path"] == relative
+                    )),
+                    "backup": backups[relative],
+                }
+                for relative, data in files.items()
+            },
+        }
+        atomic_json(transaction_dir / "transaction.json", transaction)
+
+        for relative, data in files.items():
+            destination = target / relative
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            mode = state[relative].get("mode")
+            if mode is None:
+                mode = next(entry["mode"] for entry in manifest["files"] if entry["path"] == relative)
+            fd, temporary_name = tempfile.mkstemp(prefix=f".{destination.name}.collective-", dir=destination.parent)
+            try:
+                with os.fdopen(fd, "wb") as stream:
+                    stream.write(data)
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                os.chmod(temporary_name, mode)
+                os.replace(temporary_name, destination)
+            except BaseException:
+                try:
+                    os.unlink(temporary_name)
+                except FileNotFoundError:
+                    pass
+                raise
+
+        transaction["state"] = "installed"
+        atomic_json(transaction_dir / "transaction.json", transaction)
+    except BaseException:
+        if (transaction_dir / "transaction.json").is_file():
+            try:
+                rollback(transaction_dir, target)
+            except BaseException as rollback_error:
+                fail(f"installation failed and automatic recovery also failed; transaction retained at {transaction_dir}: {rollback_error}")
+        raise
+
+    print(f"install: PASS ({len(files)} files)")
+    print(f"transaction: {transaction_dir}")
+    print("Quickshell was not restarted.")
+    return transaction_dir
+
+
+def rollback(transaction_dir: Path, target: Path) -> None:
+    transaction_dir = Path(os.path.abspath(transaction_dir))
+    target = Path(os.path.abspath(target))
+    reject_symlink_components(transaction_dir)
+    reject_symlink_components(target)
+    record_path = transaction_dir / "transaction.json"
+    if not record_path.is_file() or record_path.is_symlink():
+        fail(f"transaction record is missing or unsafe: {record_path}")
+    try:
+        transaction = json.loads(record_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        fail(f"transaction record is invalid: {error}")
+    if transaction.get("schema") != 1 or transaction.get("target") != str(target):
+        fail("transaction identity or target does not match")
+    if transaction.get("state") not in {"prepared", "installed"}:
+        fail(f"transaction cannot be rolled back from state {transaction.get('state')!r}")
+
+    # Validate every destination and backup before changing any file.
+    for relative, item in transaction["files"].items():
+        destination = target / safe_relative(relative)
+        if destination.is_symlink():
+            fail(f"refusing rollback through symlink: {destination}")
+        if destination.exists():
+            info = destination.lstat()
+            if not stat.S_ISREG(info.st_mode):
+                fail(f"rollback destination is not a regular file: {destination}")
+            if digest(destination.read_bytes()) != item["installedSha256"]:
+                fail(f"rollback refused because deployed file changed after installation: {relative}")
+        backup_info = item["backup"]
+        if backup_info["exists"]:
+            backup = transaction_dir / "backup" / Path(*safe_relative(relative).parts)
+            if backup.is_symlink() or not backup.is_file():
+                fail(f"rollback backup is missing or unsafe: {relative}")
+            if (stat.S_IMODE(backup.stat().st_mode) != backup_info["mode"]
+                    or digest(backup.read_bytes()) != backup_info["sha256"]):
+                fail(f"rollback backup verification failed: {relative}")
+
+    for relative, item in transaction["files"].items():
+        destination = target / relative
+        backup_info = item["backup"]
+        if backup_info["exists"]:
+            backup = transaction_dir / "backup" / Path(*safe_relative(relative).parts)
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            fd, temporary_name = tempfile.mkstemp(prefix=f".{destination.name}.rollback-", dir=destination.parent)
+            try:
+                with os.fdopen(fd, "wb") as stream:
+                    stream.write(backup.read_bytes())
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                os.chmod(temporary_name, backup_info["mode"])
+                os.replace(temporary_name, destination)
+            except BaseException:
+                try:
+                    os.unlink(temporary_name)
+                except FileNotFoundError:
+                    pass
+                raise
+        elif destination.exists():
+            destination.unlink()
+
+    for relative in sorted(transaction["createdDirectories"], key=lambda value: value.count("/"), reverse=True):
+        directory = target / safe_relative(relative)
+        try:
+            directory.rmdir()
+        except OSError:
+            pass
+
+    transaction["state"] = "rolled_back"
+    atomic_json(record_path, transaction)
+    print(f"rollback: PASS ({len(transaction['files'])} files)")
+    print(f"transaction: {transaction_dir}")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    subparsers = parser.add_subparsers(dest="operation", required=True)
+    for operation in ("check", "install"):
+        command = subparsers.add_parser(operation)
+        command.add_argument("--payload", type=Path, required=True)
+        command.add_argument("--target", type=Path, required=True)
+        command.add_argument("--transaction-root", type=Path, required=True)
+    rollback_parser = subparsers.add_parser("rollback")
+    rollback_parser.add_argument("--transaction", type=Path, required=True)
+    rollback_parser.add_argument("--target", type=Path, required=True)
+    args = parser.parse_args()
+
+    if args.operation == "rollback":
+        rollback(args.transaction, args.target)
+        return 0
+    if not args.payload.is_file():
+        fail(f"payload archive does not exist: {args.payload}")
+    if args.operation == "check":
+        check(args.payload, args.target, args.transaction_root)
+    else:
+        install(args.payload, args.target, args.transaction_root)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
