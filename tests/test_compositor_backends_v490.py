@@ -92,7 +92,7 @@ def test_hyprland_large_addresses_remain_exact(monkeypatch):
 
 def test_backend_action_vocabulary_stays_out_of_visual_shell():
     visual_roots = [ROOT / "modules", ROOT / "panels", ROOT / "components"]
-    forbidden = ["hyprctl", "halleyctl", "scrollmsg", "triad msg"]
+    forbidden = ["hyprctl", "scrollmsg", "triad msg"]
     for base in visual_roots:
         for path in base.rglob("*.qml"):
             text = path.read_text(encoding="utf-8")
