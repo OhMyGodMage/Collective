@@ -65,7 +65,7 @@ def test_generated_artifact_check_fails_closed(tmp_path: Path) -> None:
     (cache / "module.pyc").write_bytes(b"bytecode")
 
     with pytest.raises(SystemExit, match="generated cache artifacts remain"):
-        packager.clean_generated_artifacts(tmp_path)
+        packager.assert_no_generated_artifacts(tmp_path)
 
 
 def test_missing_build_dependency_fails_closed(monkeypatch: pytest.MonkeyPatch) -> None:
