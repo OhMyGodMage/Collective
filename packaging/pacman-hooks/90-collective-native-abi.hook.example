@@ -1,0 +1,13 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Package
+Target = *
+
+[Action]
+Description = Checking Collective native QML module compatibility...
+Depends = python
+Depends = binutils
+When = PostTransaction
+Exec = /usr/bin/python /usr/local/lib/collective/check-installed-native-abi.py --root /home/REPLACE_WITH_USER/.config/quickshell/collective/qml
