@@ -58,6 +58,13 @@ def generated_artifacts(root: Path) -> list[Path]:
     return sorted(found)
 
 
+def assert_no_generated_artifacts(root: Path) -> None:
+    remaining = generated_artifacts(root)
+    if remaining:
+        details = ", ".join(path.as_posix() for path in remaining)
+        raise SystemExit(f"generated cache artifacts remain in release tree: {details}")
+
+
 def clean_generated_artifacts(root: Path) -> None:
     for relative in generated_artifacts(root):
         path = root / relative
@@ -65,10 +72,7 @@ def clean_generated_artifacts(root: Path) -> None:
             shutil.rmtree(path)
         else:
             path.unlink()
-    remaining = generated_artifacts(root)
-    if remaining:
-        details = ", ".join(path.as_posix() for path in remaining)
-        raise SystemExit(f"generated cache artifacts remain in release tree: {details}")
+    assert_no_generated_artifacts(root)
 
 
 def overlay_native_artifacts(install_root: Path, release_tree: Path) -> None:
