@@ -19,6 +19,14 @@ def test_missing_installed_root_is_operational_error(tmp_path, capsys):
     assert "does not exist" in captured.err
 
 
+def test_missing_readelf_is_operational_error(tmp_path, capsys):
+    with patch.object(checker.shutil, "which", return_value=None):
+        result = checker.main(["--root", str(tmp_path)])
+    captured = capsys.readouterr()
+    assert result == 2
+    assert "readelf is required" in captured.err
+
+
 def test_compatible_tree_is_silent(tmp_path, capsys):
     with patch.object(checker, "audit_installed_tree", return_value=([], {"modules": {}})):
         result = checker.main(["--root", str(tmp_path)])
@@ -28,12 +36,13 @@ def test_compatible_tree_is_silent(tmp_path, capsys):
     assert captured.err == ""
 
 
-def test_missing_soname_is_reported_and_returns_failure(tmp_path, capsys):
+def test_missing_soname_names_module_and_dependency(tmp_path, capsys):
     errors = ["Collective/lib/libcollective_media.so: dependency libMpvQt.so.3 cannot be resolved"]
     with patch.object(checker, "audit_installed_tree", return_value=(errors, {"modules": {}})):
         result = checker.main(["--root", str(tmp_path)])
     captured = capsys.readouterr()
     assert result == 1
+    assert "[Collective.Media]" in captured.err
     assert "libMpvQt.so.3" in captured.err
     assert "No files were changed" in captured.err
 
