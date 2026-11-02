@@ -1952,7 +1952,7 @@ lab_v400 = (ROOT / "components/ConfigurationLab.qml").read_text()
 media_v400 = (ROOT / "panels/MediaPanel.qml").read_text()
 living_v400 = (ROOT / "components/LivingFrame.qml").read_text()
 for fragment in [
-    'property string section: "presentation"', 'label: "Presentation policy"',
+    'property string section: "presentation"', 'label: "Presentation policies"',
     'label: "Scene animation profiles"', 'label: "Research boundary"',
     'Policy.defaults()', 'function applyCandidate()',
 ]:
