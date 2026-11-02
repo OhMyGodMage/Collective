@@ -16,7 +16,6 @@ import tarfile
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-ALLOWLIST = ROOT / "collective-deploy.json"
 NATIVE_MANIFEST = "native-build-manifest.json"
 
 
@@ -226,7 +225,7 @@ def main() -> int:
 
     with tempfile.TemporaryDirectory(prefix="collective-deploy-package-") as temporary:
         source_root = extract_source_archive(source_archive, Path(temporary))
-        entries, metadata = collect_payload(source_root, ALLOWLIST, source_archive)
+        entries, metadata = collect_payload(source_root, source_root / "collective-deploy.json", source_archive)
         digest = write_payload(source_root, entries, metadata, output)
 
     print(f"release: {metadata['releaseId']}")
