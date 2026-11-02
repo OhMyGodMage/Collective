@@ -286,6 +286,8 @@ def install(payload: Path, target: Path, transaction_root: Path) -> Path:
                 rollback(transaction_dir, target)
             except BaseException as rollback_error:
                 fail(f"installation failed and automatic recovery also failed; transaction retained at {transaction_dir}: {rollback_error}")
+        else:
+            shutil.rmtree(transaction_dir, ignore_errors=True)
         raise
 
     print(f"install: PASS ({len(files)} files)")
@@ -334,10 +336,16 @@ def rollback(transaction_dir: Path, target: Path) -> None:
                 fail(f"rollback backup verification failed: {relative}")
             if current_hash not in {item["installedSha256"], backup_info["sha256"]}:
                 fail(f"rollback refused because deployed file changed after installation: {relative}")
+            if current_hash == item["installedSha256"] and stat.S_IMODE(destination.stat().st_mode) != item["installedMode"]:
+                fail(f"rollback refused because deployed file mode changed after installation: {relative}")
+            if current_hash == backup_info["sha256"] and stat.S_IMODE(destination.stat().st_mode) != backup_info["mode"]:
+                fail(f"rollback refused because restored file mode changed: {relative}")
             if current_hash is None:
                 fail(f"rollback destination disappeared after installation: {relative}")
         elif current_hash not in {None, item["installedSha256"]}:
             fail(f"rollback refused because newly deployed file changed: {relative}")
+        elif current_hash == item["installedSha256"] and stat.S_IMODE(destination.stat().st_mode) != item["installedMode"]:
+            fail(f"rollback refused because newly deployed file mode changed: {relative}")
 
     for relative, item in transaction["files"].items():
         destination = target / relative
