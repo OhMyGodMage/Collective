@@ -24,6 +24,7 @@ Scope {
     readonly property bool supportsToggleFloating: false
     readonly property bool supportsMoveWindowToWorkspace: false
     readonly property bool supportsToggleWindowState: true
+    readonly property bool supportsScreenshotBridge: true
 
     signal workspaceActivatedEvent(var id, string output, int index, bool focused)
     signal windowOpenedEvent(var id, string appId, string title)

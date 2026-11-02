@@ -5,6 +5,12 @@
 **Branches:** `work/restructure-audit` (validated base) and `work/event-burst-coalescing` (event-coalescing candidate)
 **Live installation:** `~/.config/quickshell/collective` — do not edit as part of audit/candidate development
 
+## Decision update — 2026-11-02
+
+The supported compositor scope is now **Halley and Hyprland only**. Niri, Scroll, and Triad adapters and the Niri-specific animation Lab integration are being retired from the current source. Labwc is installed but remains deferred until the Halley/Hyprland architecture is stable. This supersedes earlier planning text below that described retaining Niri, Scroll, and Triad pending a later decision.
+
+The implementation is on `work/compositor-restructure-integration`. It is not merged or deployed, and automated validation of this branch is still pending. The live Quickshell installation remains untouched.
+
 ## Goals
 
 Improve Collective's overall performance, code clarity, internal consistency, testability, and architectural flexibility without regressing existing features. Compositor integration must be modular: the current set of adapters is not a permanent list, and trying or retiring a compositor should require localized work rather than cleanup across shared UI code.

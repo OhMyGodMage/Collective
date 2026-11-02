@@ -15,9 +15,8 @@ REQUIRED = {
     "components/ShellSurface.qml": ["stageOwnsInput", "enabled: !root.stageOwnsInput", "topDrawer.closeHost()"],
     "components/StageSurface.qml": ["StageCanvas {", "active: root.keepStageLoaded", "mediaOwnsOutput", "WlrLayershell.layer: WlrLayer.Overlay", "exclusionMode: ExclusionMode.Ignore"],
     "services/StageController.qml": ["function open(requestedOutput)", "function close()", "function back()", "property bool mediaSessionActive", "property string lastVisitedExperience", "property string lastNonMusicExperience", "property int explicitExperienceRevision", "property int mediaTakeoverStartRevision", "root.lastVisitedExperience = root.mediaTakeoverReturnExperience", "root.explicitExperienceRevision === root.mediaTakeoverStartRevision", "root.lastVisitedExperience = next", "function setMediaSessionActive(value, kind)", "function cycleExperience(step)", "function requestMediaToggle()", "signal mediaToggleRequested()"],
-    "services/CompositorState.qml": ["NiriState {", "HalleyState {", "function focusWindow(id)", "function cycleWorkspace(delta, output)"],
+    "services/CompositorState.qml": ["HalleyState {", "HyprlandState {", "function focusWindow(id)", "function cycleWorkspace(delta, output)"],
     "services/HalleyState.qml": ["halleyctl", "node", "cluster", "function workspacesForOutput(output)"],
-    "services/NiriState.qml": ["function workspacesForOutput(output)", "function moveWindowToWorkspace"],
     "components/stage/StageCanvas.qml": ["Visual Music Room", 'keyText === "d"', "wallpaperMaterialAt", "wallpaperFrameAt", "id: musicLoader", 'sequence: "Meta+Space"', 'sequence: "Tab"', 'sequence: "Shift+Tab"', 'sequence: "Space"'],
     "components/stage/StageHome.qml": ["WorkspaceWell {", "Field Diorama", "Workspace Diorama"],
     "components/stage/WorkspaceWell.qml": ["pos_in_scrolling_layout", "tile_pos_in_workspace_view", "wallpaperMaterialAt"],
@@ -546,7 +545,7 @@ def main(argv: list[str] | None = None) -> int:
         screenshot_helper = (root / "scripts/stage-screenshot.py").read_text(encoding="utf-8")
         for fragment in [
             'import Quickshell.Io', 'id: stageScreenshotShortcut', 'sequence: "Print"',
-            'stageScreenshotSupported', '["Halley", "Hyprland", "Niri", "Scroll", "Triad"]',
+            'stageScreenshotSupported', 'root.compositor.supportsScreenshotBridge === true',
             'Quickshell.shellDir + "/scripts/stage-screenshot.py"',
         ]:
             if fragment not in stage_canvas:
@@ -572,9 +571,11 @@ def main(argv: list[str] | None = None) -> int:
         ]:
             if fragment not in shell:
                 fail(f"Stage v4.16.34 modal screenshot bridge marker missing: {fragment}")
-        for fragment in ['"niri-native-ui"', 'def capture_niri()', '"niri", "msg", "action", "screenshot"']:
+        for fragment in ['SUPPORTED = {"halley", "hyprland"}', '"engine": "grim-slurp-region"']:
             if fragment not in helper:
-                fail(f"Stage v4.16.34 Niri screenshot marker missing: {fragment}")
+                fail(f"Stage supported screenshot marker missing: {fragment}")
+        if "capture_niri" in helper or "niri-native-ui" in helper:
+            fail("retired Niri screenshot route remains")
 
 
     if manifest.get("version") in {"4.16.35", "4.16.36", "4.17.3", "4.17.4"}:

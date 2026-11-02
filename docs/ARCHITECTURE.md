@@ -46,21 +46,16 @@ The reservation window is separate from the full-screen shell surface: it owns t
 | `services/WallpaperPalette.qml` | Event-driven wallpaper state/config watching, cached quantization, palette contract | Preserve cache reuse/passive mode; measure per-output duplication before changing ownership. |
 | `services/SnapshotCompositorState.qml` | Shared bridge process, snapshot application, event-driven lifecycle, delayed restart | Preserve normalized-state transitions and clean process reaping. |
 | `services/HalleyState.qml` + `scripts/halley-state.py` | Halley state/action adapter; helper polls and emits snapshots only when state changes | Measure each `halleyctl` command and snapshot latency; investigate subscription capability before changing cadence. |
-| `scripts/compositor-state-bridge.py` | Shared event-driven snapshot bridge for Scroll, Hyprland, and Triad | Coalesce event bursts without adding idle polling or dropping the latest state. |
-| `services/NiriState.qml` | Niri native event stream and actions | Keep separate from shared UI and optional Niri-only animation tooling. |
-| `services/AnimationController.qml` + `scripts/niri-animations.py` | Explicit Niri animation configuration/status/preview transactions | Optional feature; report unavailable on other compositors instead of assuming it is part of their adapter. |
+| `scripts/compositor-state-bridge.py` | Hyprland event-driven snapshot bridge | Coalesce event bursts without adding idle polling or dropping the latest state. |
 
 ## 3. Current compositor facade
 
-`services/CompositorState.qml` currently selects a backend using `XDG_CURRENT_DESKTOP`, `XDG_SESSION_DESKTOP`, and a Triad environment marker. The explicitly instantiated adapters are:
+`services/CompositorState.qml` selects only the supported Halley and Hyprland adapters using `XDG_CURRENT_DESKTOP` and `XDG_SESSION_DESKTOP`. The explicitly instantiated adapters are:
 
 | Adapter | State transport | Current source location |
 |---|---|---|
 | Halley | Python compatibility loop around `halleyctl`, 700 ms poll | `services/HalleyState.qml`, `scripts/halley-state.py` |
 | Hyprland | Native event socket plus normalized `hyprctl` snapshots | `services/HyprlandState.qml`, `services/SnapshotCompositorState.qml`, `scripts/compositor-state-bridge.py` |
-| Scroll | Sway-compatible event subscription plus normalized snapshots | `services/ScrollState.qml`, shared snapshot bridge |
-| Triad | Native event stream plus normalized snapshots | `services/TriadState.qml`, shared snapshot bridge |
-| Niri | Native QML process/event stream | `services/NiriState.qml` |
 
 The facade exposes normalized workspaces/contexts and windows, focus identity/title, workspace helpers, action methods, and capability booleans for selected window operations. Hyprland addresses and other large window IDs are carried as `var` where necessary to avoid a signed 32-bit QML `int` limit.
 
@@ -82,7 +77,7 @@ The target is a narrow shared contract, with compositor-specific implementations
 
 ### Backend-specific code belongs behind the adapter
 
-Examples include `halleyctl`, `hyprctl`, `scrollmsg`, `triad msg`, and `niri msg`; their arguments, event parsing, IDs, state fields, and protocol-specific error handling should not be scattered through visual components.
+Examples include `halleyctl` and `hyprctl`; their arguments, event parsing, IDs, state fields, and protocol-specific error handling should not be scattered through visual components.
 
 A backend may have richer native functionality. Keep it available via its adapter or a separately registered optional integration rather than forcing every backend to implement the same lowest-common-denominator feature set.
 
@@ -90,7 +85,7 @@ A backend may have richer native functionality. Keep it available via its adapte
 
 Adding one should require a new adapter, one minimal registration/manifest change (unless future discovery becomes practical), backend-specific tests, capability tests, and documentation. Shared UI should not require new backend-name branches for ordinary operations.
 
-Retiring one should remove only its registration, adapter/helper code, backend-specific tests, and optional dependencies once cross-reference and release tests prove no remaining path depends on it. Do not retire the current Niri/Scroll/Triad code as collateral cleanup; their final status is a separate explicit choice.
+Retiring one should remove only its registration, adapter/helper code, backend-specific tests, and optional dependencies once cross-reference and release tests prove no remaining path depends on it. The current supported set is deliberately limited to Halley and Hyprland. Labwc remains deferred until this architecture is stable.
 
 ## 5. Known coupling and restructuring targets
 

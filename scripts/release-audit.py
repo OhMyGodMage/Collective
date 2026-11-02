@@ -55,7 +55,6 @@ required = [
     "services/SceneController.qml",
     "services/CompositorState.qml",
     "services/HalleyState.qml",
-    "services/NiriState.qml",
     "scripts/launch-candidate.sh",
 ]
 for rel in required:
@@ -1948,26 +1947,21 @@ for fragment in ['function game()', 'function recorder()', 'function observatory
         raise SystemExit(f"v4.5 Stage IPC guard missing: {fragment}")
 
 
-# Collective v4.0.0 — Lab & Animation Platform guards.
+# Collective v4.0.0 — Lab presentation-policy guards.
 lab_v400 = (ROOT / "components/ConfigurationLab.qml").read_text()
-anim_controller_v400 = (ROOT / "services/AnimationController.qml").read_text()
-anim_helper_v400 = (ROOT / "scripts/niri-animations.py").read_text()
 media_v400 = (ROOT / "panels/MediaPanel.qml").read_text()
 living_v400 = (ROOT / "components/LivingFrame.qml").read_text()
 for fragment in [
-    'property string section: "presentation"', 'label: "Niri animation safety"',
-    'label: "Animation library"', 'label: "Scene animation profiles"',
-    'label: "Research boundary"', 'animationController.preview(',
-    'animationController.qualify(', 'Recheck installed animation library'
+    'property string section: "presentation"', 'label: "Presentation policies"',
+    'label: "Scene animation profiles"', 'label: "Research boundary"',
+    'Policy.defaults()', 'function applyCandidate()',
 ]:
     if fragment not in lab_v400:
         raise SystemExit(f"v4.0 Lab guard missing: {fragment}")
-for fragment in ['function preview(name)', 'function apply(name)', 'function revertPreview()', 'Process {']:
-    if fragment not in anim_controller_v400:
-        raise SystemExit(f"v4.0 AnimationController guard missing: {fragment}")
-for fragment in ['def validate_tree_with(', 'def do_preview(', 'def do_apply(', 'def restore_preview(', 'start_new_session=True']:
-    if fragment not in anim_helper_v400:
-        raise SystemExit(f"v4.0 Niri helper guard missing: {fragment}")
+if "AnimationController" in lab_v400 or "animationController" in lab_v400:
+    raise SystemExit("retired Niri animation controller remains in Configuration Lab")
+if (ROOT / "services/AnimationController.qml").exists() or (ROOT / "scripts/niri-animations.py").exists():
+    raise SystemExit("retired Niri animation tooling remains in the source tree")
 for fragment in ['mediaPalettePosition', 'mediaMaterial', 'wallpaperMaterialAt']:
     if fragment not in media_v400:
         raise SystemExit(f"v4.0 Media palette guard missing: {fragment}")
@@ -2045,22 +2039,23 @@ for fragment in [
 if "Timer {" in observatory_v470 or "Process {" in observatory_v470:
     raise SystemExit("v4.7 Observatory introduced polling/process helpers")
 
-# Collective v4.9.0 — native multi-compositor backend guards.
+# Current compositor contract: Halley and Hyprland only.
 compositor = (ROOT / "services/CompositorState.qml").read_text()
 for fragment in [
     'Quickshell.env("XDG_SESSION_DESKTOP")',
-    'Quickshell.env("TRIAD_SESSION_ID")',
-    'readonly property bool isScroll:',
+    'readonly property bool isHalley:',
     'readonly property bool isHyprland:',
-    'readonly property bool isTriad:',
-    'ScrollState {',
+    'HalleyState {',
     'HyprlandState {',
-    'TriadState {',
     'readonly property var backend:',
     'readonly property var focusedWindowId:',
 ]:
     if fragment not in compositor:
-        raise SystemExit(f"v4.9 compositor facade guard missing: {fragment}")
+        raise SystemExit(f"compositor facade guard missing: {fragment}")
+for retired in ['TRIAD_SESSION_ID', 'isScroll', 'isTriad', 'isNiri',
+                'ScrollState {', 'TriadState {', 'NiriState {']:
+    if retired in compositor:
+        raise SystemExit(f"retired compositor registration remains: {retired}")
 
 snapshot_backend = (ROOT / "services/SnapshotCompositorState.qml").read_text()
 for fragment in [
@@ -2071,38 +2066,25 @@ for fragment in [
     'root.initialized = true',
 ]:
     if fragment not in snapshot_backend:
-        raise SystemExit(f"v4.9 snapshot backend guard missing: {fragment}")
+        raise SystemExit(f"snapshot backend guard missing: {fragment}")
 if 'repeat: true' in snapshot_backend:
-    raise SystemExit("v4.9 snapshot backend introduced idle polling")
+    raise SystemExit("snapshot backend introduced idle polling")
 
 for rel, name in [
-    ("services/ScrollState.qml", "Scroll"),
     ("services/HyprlandState.qml", "Hyprland"),
-    ("services/TriadState.qml", "Triad"),
+    ("services/HalleyState.qml", "Halley"),
 ]:
     source = (ROOT / rel).read_text()
-    for fragment in [
-        f'compositorName: "{name}"',
-        'supportsCloseWindow: true',
-        'supportsToggleFullscreen: true',
-        'supportsToggleFloating: true',
-        'supportsMoveWindowToWorkspace: true',
-    ]:
-        if fragment not in source:
-            raise SystemExit(f"v4.9 {name} backend guard missing: {fragment}")
+    if f'compositorName: "{name}"' not in source:
+        raise SystemExit(f"{name} adapter identity missing")
 
 bridge = (ROOT / "scripts/compositor-state-bridge.py").read_text()
-for fragment in [
-    'class ScrollBackend',
-    'class HyprlandBackend',
-    'class TriadBackend',
-    '["workspace","window","output"]',
-    '".socket2.sock"',
-    '["triad", "msg", "event-stream"]',
-    'assign_grid_positions',
-]:
+for fragment in ['class HyprlandBackend', '".socket2.sock"', 'assign_grid_positions']:
     if fragment not in bridge:
-        raise SystemExit(f"v4.9 bridge guard missing: {fragment}")
+        raise SystemExit(f"Hyprland bridge guard missing: {fragment}")
+for retired in ['class ScrollBackend', 'class TriadBackend', 'scrollmsg', 'river-triad']:
+    if retired in bridge:
+        raise SystemExit(f"retired bridge backend remains: {retired}")
 
 for rel in [
     "components/stage/WindowTile.qml",
@@ -2542,7 +2524,7 @@ if manifest_v4141.get("version") in {"4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.
     helper_v4141 = (ROOT / "scripts/stage-screenshot.py").read_text()
     for fragment in [
         'import Quickshell.Io', 'id: stageScreenshotShortcut', 'sequence: "Print"',
-        'stageScreenshotSupported', '["Halley", "Hyprland", "Niri", "Scroll", "Triad"]',
+        'stageScreenshotSupported', 'root.compositor.supportsScreenshotBridge === true',
         'Quickshell.shellDir + "/scripts/stage-screenshot.py"',
     ]:
         if fragment not in stage_v4141:
@@ -2578,7 +2560,7 @@ if manifest_v41634.get("version") == "4.16.34":
         'Quickshell.shellDir + "/scripts/stage-screenshot.py"',
         '&& !root.screenshotBridgeActive', 'topDrawer.focusActivePanel()',
         'searchDrawer.restoreFocus()',
-        '["Halley", "Hyprland", "Niri", "Scroll", "Triad"]',
+        'root.compositor.supportsScreenshotBridge === true',
     ]:
         if fragment not in shell_v41634:
             raise SystemExit(f"v4.16.34 ShellSurface screenshot bridge marker missing: {fragment}")
@@ -2589,18 +2571,15 @@ if manifest_v41634.get("version") == "4.16.34":
             raise SystemExit(f"v4.16.34 Search focus restore marker missing: {fragment}")
 
     stage_v41634 = (ROOT / "components/stage/StageCanvas.qml").read_text()
-    if '["Halley", "Hyprland", "Niri", "Scroll", "Triad"]' not in stage_v41634:
-        raise SystemExit("v4.16.34 Stage screenshot backend set lost Niri")
+    if 'root.compositor.supportsScreenshotBridge === true' not in stage_v41634:
+        raise SystemExit("v4.16.34 Stage screenshot capability gate missing")
 
     helper_v41634 = (ROOT / "scripts/stage-screenshot.py").read_text()
-    for fragment in [
-        'SUPPORTED = {"halley", "hyprland", "niri", "scroll", "triad"}',
-        'if "niri" in text:', '"engine": "niri-native-ui"',
-        '["niri", "msg", "action", "screenshot"]', 'def capture_niri()',
-        'return capture_niri()',
-    ]:
+    for fragment in ['SUPPORTED = {"halley", "hyprland"}', '"engine": "grim-slurp-region"']:
         if fragment not in helper_v41634:
             raise SystemExit(f"v4.16.34 screenshot dispatcher marker missing: {fragment}")
+    if "capture_niri" in helper_v41634 or "niri-native-ui" in helper_v41634:
+        raise SystemExit("retired Niri screenshot route remains")
     if "shell=True" in helper_v41634 or "os.system" in helper_v41634:
         raise SystemExit("v4.16.34 screenshot dispatcher gained shell execution")
 

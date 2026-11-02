@@ -161,24 +161,22 @@ def test_stage_uses_shared_wallpaper_context_instead_of_fixed_plum_surfaces():
         assert 'theme.background' not in source
 
 
-def test_niri_stage_actions_are_bounded_and_event_backed():
-    source = read("services/NiriState.qml")
-    for action in [
-        'focus-window',
-        'close-window',
-        'fullscreen-window',
-        'toggle-window-floating',
-        'move-window-to-workspace',
-    ]:
-        assert action in source
-    assert 'function workspacesForOutput(output)' in source
-    assert 'function windowsForWorkspace(workspaceId)' in source
-    assert 'event-stream' in source
-    assert source.count('Process {') == 1
-    assert source.count('Timer {') == 1
+def test_supported_compositor_adapters_preserve_shared_stage_actions():
+    facade = read("services/CompositorState.qml")
+    halley = read("services/HalleyState.qml")
+    hyprland = read("services/HyprlandState.qml")
+    assert "HalleyState {" in facade
+    assert "HyprlandState {" in facade
+    assert "function workspacesForOutput(output)" in halley
+    shared = read("services/SnapshotCompositorState.qml")
+    assert "SnapshotCompositorState {" in hyprland
+    assert "function workspacesForOutput(output)" in shared
+    assert "root.workspacesForOutput(output)" in hyprland
+    for retired in ["NiriState {", "ScrollState {", "TriadState {", "isNiri", "isScroll", "isTriad"]:
+        assert retired not in facade
 
 
-def test_workspace_well_uses_real_niri_layout_metadata():
+def test_workspace_well_uses_optional_normalized_layout_metadata():
     source = read("components/stage/WorkspaceWell.qml")
     assert 'pos_in_scrolling_layout' in source
     assert 'tile_pos_in_workspace_view' in source
@@ -653,10 +651,10 @@ def test_v480_full_output_stage_and_compositor_facade_contract():
     assert 'width: root.stageOwnsInput ? root.width : 0' in stage
     assert 'height: root.stageOwnsInput ? root.height : 0' in stage
 
-    assert 'readonly property bool isNiri' in facade
     assert 'readonly property bool isHalley' in facade
-    assert 'NiriState {' in facade
+    assert 'readonly property bool isHyprland' in facade
     assert 'HalleyState {' in facade
+    assert 'HyprlandState {' in facade
     assert 'function cycleWorkspace(delta, output)' in facade
     assert 'function closeWindow(id)' in facade
 
@@ -1080,7 +1078,7 @@ def test_v4141_cross_compositor_stage_screenshot_bridge_preserves_modal_focus():
     assert 'sequence: "Print"' in stage
     assert 'context: Qt.ApplicationShortcut' in stage
     assert 'stageScreenshotSupported' in stage
-    assert '["Halley", "Hyprland", "Niri", "Scroll", "Triad"]' in stage
+    assert 'root.compositor.supportsScreenshotBridge === true' in stage
     assert 'Quickshell.shellDir + "/scripts/stage-screenshot.py"' in stage
     assert 'def normalize_backend(' in helper
     assert 'def capture_halley(' in helper
@@ -3090,7 +3088,7 @@ def test_v41634_modal_shell_screenshot_bridge_all_compositors():
         'root.screenshotBridgeActive = true', 'interval: 45',
         'id: modalScreenshotProcess', '&& !root.screenshotBridgeActive',
         'topDrawer.focusActivePanel()', 'searchDrawer.restoreFocus()',
-        '["Halley", "Hyprland", "Niri", "Scroll", "Triad"]',
+        'root.compositor.supportsScreenshotBridge === true',
     ]:
         assert fragment in shell
 
@@ -3099,15 +3097,13 @@ def test_v41634_modal_shell_screenshot_bridge_all_compositors():
     assert 'searchField.forceActiveFocus()' in search
 
     stage = read("components/stage/StageCanvas.qml")
-    assert '["Halley", "Hyprland", "Niri", "Scroll", "Triad"]' in stage
+    assert 'root.compositor.supportsScreenshotBridge === true' in stage
 
     helper = read("scripts/stage-screenshot.py")
-    for fragment in [
-        'SUPPORTED = {"halley", "hyprland", "niri", "scroll", "triad"}',
-        'if "niri" in text:', '"engine": "niri-native-ui"',
-        '["niri", "msg", "action", "screenshot"]', 'def capture_niri()',
-    ]:
-        assert fragment in helper
+    assert 'SUPPORTED = {"halley", "hyprland"}' in helper
+    assert '"engine": "grim-slurp-region"' in helper
+    assert "def capture_niri()" not in helper
+    assert "niri-native-ui" not in helper
     assert "shell=True" not in helper
     assert "os.system" not in helper
 
