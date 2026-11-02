@@ -40,6 +40,34 @@ def fake_info(*, needed=(), rpath=(), runpath=(), machine="Advanced Micro Device
     }
 
 
+def test_generated_cache_artifacts_are_removed_before_archive(tmp_path: Path) -> None:
+    pytest_cache = tmp_path / ".pytest_cache" / "v" / "cache"
+    python_cache = tmp_path / "scripts" / "__pycache__"
+    test_cache = tmp_path / "tests" / "__pycache__"
+    pytest_cache.mkdir(parents=True)
+    python_cache.mkdir(parents=True)
+    test_cache.mkdir(parents=True)
+    (pytest_cache / "nodeids").write_text("generated", encoding="utf-8")
+    (python_cache / "module.cpython-314.pyc").write_bytes(b"bytecode")
+    (test_cache / "test_example.cpython-314.pyc").write_bytes(b"bytecode")
+    (tmp_path / "scripts" / "ordinary.py").write_text("print('kept')\n", encoding="utf-8")
+
+    assert packager.generated_artifacts(tmp_path)
+    packager.clean_generated_artifacts(tmp_path)
+
+    assert packager.generated_artifacts(tmp_path) == []
+    assert (tmp_path / "scripts" / "ordinary.py").is_file()
+
+
+def test_generated_artifact_check_fails_closed(tmp_path: Path) -> None:
+    cache = tmp_path / "module" / "__pycache__"
+    cache.mkdir(parents=True)
+    (cache / "module.pyc").write_bytes(b"bytecode")
+
+    with pytest.raises(SystemExit, match="generated cache artifacts remain"):
+        packager.clean_generated_artifacts(tmp_path)
+
+
 def test_missing_build_dependency_fails_closed(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(packager.shutil, "which", lambda tool: None if tool == "ninja" else "/usr/bin/" + tool)
     with pytest.raises(SystemExit, match="ninja"):
