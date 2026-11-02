@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 from pathlib import Path, PurePosixPath
+import re
 import shutil
 import stat
 import sys
@@ -119,10 +120,12 @@ def load_payload(path: Path) -> tuple[dict, dict[str, bytes]]:
         release_version = str(manifest.get("releaseVersion", ""))
         source_commit = str(manifest.get("sourceCommit", ""))
         expected_id = f"collective-{release_version}-{source_commit[:12]}"
-        if (not release_version or len(source_commit) != 40
+        if (not re.fullmatch(r"[A-Za-z0-9.+-]+", release_version)
+                or not re.fullmatch(r"[0-9a-f]{40}", source_commit)
+                or manifest.get("architecture") != "x86_64"
                 or manifest.get("releaseId") != expected_id
                 or manifest.get("fileCount") != len(expected)):
-            fail("runtime release identity is invalid")
+            fail("runtime release identity or architecture is invalid")
         return manifest, files
 
 
@@ -191,6 +194,9 @@ def check(payload: Path, target: Path, transaction_root: Path) -> tuple[dict, di
     created_dirs, state = target_preflight(target, files)
     transaction_root = Path(os.path.abspath(transaction_root))
     reject_symlink_components(transaction_root)
+    if (transaction_root == target or transaction_root.is_relative_to(target)
+            or target.is_relative_to(transaction_root)):
+        fail("transaction root and deployment target must be separate directory trees")
     transaction_dir = transaction_root / manifest["releaseId"]
     if transaction_dir.exists():
         fail(f"transaction already exists for this release: {transaction_dir}")
@@ -308,8 +314,11 @@ def rollback(transaction_dir: Path, target: Path) -> None:
         transaction = json.loads(record_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as error:
         fail(f"transaction record is invalid: {error}")
-    if transaction.get("schema") != 1 or transaction.get("target") != str(target):
+    if (transaction.get("schema") != 1 or transaction.get("target") != str(target)
+            or transaction_dir.name != transaction.get("releaseId")):
         fail("transaction identity or target does not match")
+    if transaction_dir == target or transaction_dir.is_relative_to(target) or target.is_relative_to(transaction_dir):
+        fail("transaction directory and deployment target must be separate directory trees")
     if transaction.get("state") not in {"prepared", "installed"}:
         fail(f"transaction cannot be rolled back from state {transaction.get('state')!r}")
 
