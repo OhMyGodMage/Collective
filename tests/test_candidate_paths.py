@@ -63,7 +63,7 @@ def test_candidate_launcher_uses_local_modules_and_seeded_private_state(tmp_path
     home = tmp_path / "home"
     live_settings = home / ".config" / "collective"
     live_settings.mkdir(parents=True)
-    original_settings = '{"appearance":{"material":"#18212b"},"custom":{"preserve":true}}\\n'
+    original_settings = '{"appearance":{"material":"#18212b"},"custom":{"preserve":true}}\n'
     settings_file = live_settings / "bar.json"
     settings_file.write_text(original_settings, encoding="utf-8")
 
@@ -74,16 +74,16 @@ def test_candidate_launcher_uses_local_modules_and_seeded_private_state(tmp_path
     capture = tmp_path / "launch.json"
     mock_qs = bin_dir / "qs"
     mock_qs.write_text(
-        "#!/usr/bin/env python3\\n"
-        "import json, os, sys\\n"
-        "from pathlib import Path\\n"
-        "payload = {\\n"
-        "  'argv': sys.argv[1:],\\n"
-        "  'qml_import_path': os.environ.get('QML_IMPORT_PATH'),\\n"
-        "  'settings_dir': os.environ.get('COLLECTIVE_SETTINGS_DIR'),\\n"
-        "  'cache_dir': os.environ.get('COLLECTIVE_CACHE_DIR'),\\n"
-        "}\\n"
-        "Path(os.environ['COLLECTIVE_TEST_CAPTURE']).write_text(json.dumps(payload), encoding='utf-8')\\n",
+        "#!/usr/bin/env python3\n"
+        "import json, os, sys\n"
+        "from pathlib import Path\n"
+        "payload = {\n"
+        "  'argv': sys.argv[1:],\n"
+        "  'qml_import_path': os.environ.get('QML_IMPORT_PATH'),\n"
+        "  'settings_dir': os.environ.get('COLLECTIVE_SETTINGS_DIR'),\n"
+        "  'cache_dir': os.environ.get('COLLECTIVE_CACHE_DIR'),\n"
+        "}\n"
+        "Path(os.environ['COLLECTIVE_TEST_CAPTURE']).write_text(json.dumps(payload), encoding='utf-8')\n",
         encoding="utf-8",
     )
     mock_qs.chmod(0o755)
@@ -126,8 +126,8 @@ def test_candidate_launcher_uses_local_modules_and_seeded_private_state(tmp_path
 
     # A second launch must retain candidate edits rather than reseeding from live.
     candidate_settings = expected_settings / "bar.json"
-    candidate_settings.write_text('{"candidate":true}\\n', encoding="utf-8")
-    settings_file.write_text('{"live":"changed"}\\n', encoding="utf-8")
+    candidate_settings.write_text('{"candidate":true}\n', encoding="utf-8")
+    settings_file.write_text('{"live":"changed"}\n', encoding="utf-8")
     second = subprocess.run(
         [bash, str(launcher), "--second-launch"],
         env=env,
@@ -137,5 +137,5 @@ def test_candidate_launcher_uses_local_modules_and_seeded_private_state(tmp_path
         check=False,
     )
     assert second.returncode == 0, second.stdout + second.stderr
-    assert candidate_settings.read_text(encoding="utf-8") == '{"candidate":true}\\n'
-    assert settings_file.read_text(encoding="utf-8") == '{"live":"changed"}\\n'
+    assert candidate_settings.read_text(encoding="utf-8") == '{"candidate":true}\n'
+    assert settings_file.read_text(encoding="utf-8") == '{"live":"changed"}\n'
