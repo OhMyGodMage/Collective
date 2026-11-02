@@ -10,6 +10,7 @@ import argparse
 import importlib.util
 import json
 import platform
+import shutil
 import sys
 from pathlib import Path
 from typing import Any
@@ -28,6 +29,14 @@ def load_audit_module():
 
 def audit_installed_tree(root: Path, machine: str | None) -> tuple[list[str], dict[str, Any]]:
     return load_audit_module().audit(root, machine)
+
+
+def format_error(error: str) -> str:
+    if error.startswith("Collective/"):
+        return f"[Collective.Media] {error}"
+    if error.startswith("Caelestia/"):
+        return f"[Caelestia.Blobs] {error}"
+    return error
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -50,6 +59,9 @@ def main(argv: list[str] | None = None) -> int:
     if not root.is_dir():
         print(f"ERROR: installed QML root does not exist or is not a directory: {root}", file=sys.stderr)
         return 2
+    if shutil.which("readelf") is None:
+        print("ERROR: readelf is required (usually provided by binutils)", file=sys.stderr)
+        return 2
 
     try:
         errors, report = audit_installed_tree(root, args.machine)
@@ -57,9 +69,13 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERROR: ABI checker could not run: {error}", file=sys.stderr)
         return 2
 
+    operational_errors = [
+        error for error in errors
+        if "readelf failed:" in error or "cannot inspect dependency" in error
+    ]
     report["checkType"] = "installed-native-module-compatibility"
     report["expectedMachine"] = args.machine
-    report["status"] = "failed" if errors else "passed"
+    report["status"] = "error" if operational_errors else ("failed" if errors else "passed")
 
     if args.json_path:
         try:
@@ -71,10 +87,16 @@ def main(argv: list[str] | None = None) -> int:
             print(f"ERROR: could not write JSON report: {error}", file=sys.stderr)
             return 2
 
+    if operational_errors:
+        print("Collective native-module compatibility check: ERROR", file=sys.stderr)
+        for error in operational_errors:
+            print(f"  - {format_error(error)}", file=sys.stderr)
+        return 2
+
     if errors:
         print("Collective native-module compatibility check: FAILED", file=sys.stderr)
         for error in errors:
-            print(f"  - {error}", file=sys.stderr)
+            print(f"  - {format_error(error)}", file=sys.stderr)
         print(
             "The installed native modules may be incompatible with the current system libraries. "
             "No files were changed; use the normal candidate build and release workflow for any repair.",
