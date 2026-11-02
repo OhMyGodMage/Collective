@@ -86,10 +86,6 @@ def main() -> int:
     if out.is_relative_to(ROOT):
         raise SystemExit("archive output must be outside the Git working tree")
 
-    run_check([sys.executable, "-m", "pytest", "-q"])
-    run_check([sys.executable, str(ROOT / "scripts/release-audit.py"), str(ROOT)])
-    run_check([sys.executable, str(ROOT / "scripts/stage-release-audit.py")])
-
     require_tools()
 
     with tempfile.TemporaryDirectory(prefix="collective-release-") as temporary:
@@ -106,10 +102,19 @@ def main() -> int:
             archive.extractall(source_tree, filter="data")
         release_tree = source_tree / archive_root
 
+        # Validate and build only the exact tree exported from the pinned commit.
+        run_check([sys.executable, "-m", "pytest", "-q"], cwd=release_tree)
+        run_check([
+            sys.executable, str(release_tree / "scripts/release-audit.py"), str(release_tree),
+        ], cwd=release_tree)
+        run_check([
+            sys.executable, str(release_tree / "scripts/stage-release-audit.py"),
+        ], cwd=release_tree)
+
         build = temp / "build"
         install_root = temp / "install"
         run_check([
-            "cmake", "-S", str(ROOT / "plugin"), "-B", str(build), "-G", "Ninja",
+            "cmake", "-S", str(release_tree / "plugin"), "-B", str(build), "-G", "Ninja",
             "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_INSTALL_PREFIX=/usr",
         ])
         run_check(["cmake", "--build", str(build), "--parallel"])
@@ -122,7 +127,7 @@ def main() -> int:
         audit_root = release_tree / "qml"
         audit_report_path = temp / "native-module-audit.json"
         run_check([
-            sys.executable, str(ROOT / "scripts/native-module-audit.py"),
+            sys.executable, str(release_tree / "scripts/native-module-audit.py"),
             str(audit_root), "--machine", "x86_64", "--json", str(audit_report_path),
         ])
         audit_report = json.loads(audit_report_path.read_text(encoding="utf-8"))
@@ -166,7 +171,7 @@ def main() -> int:
 
         # Re-audit after writing the release tree so packaging validates the exact files archived.
         run_check([
-            sys.executable, str(ROOT / "scripts/native-module-audit.py"),
+            sys.executable, str(release_tree / "scripts/native-module-audit.py"),
             str(release_tree / "qml"), "--machine", "x86_64",
         ])
 
