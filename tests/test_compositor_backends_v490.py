@@ -179,3 +179,20 @@ def test_backend_action_vocabulary_stays_out_of_visual_shell():
             text = path.read_text(encoding="utf-8")
             for token in forbidden:
                 assert token not in text, (path.relative_to(ROOT), token)
+
+
+def test_screenshot_capability_is_exposed_by_supported_backends():
+    facade = read("services/CompositorState.qml")
+    snapshot = read("services/SnapshotCompositorState.qml")
+    hyprland = read("services/HyprlandState.qml")
+    halley = read("services/HalleyState.qml")
+    assert "readonly property bool supportsScreenshotBridge:" in facade
+    assert "property bool supportsScreenshotBridge: false" in snapshot
+    assert "supportsScreenshotBridge: true" in hyprland
+    assert "supportsScreenshotBridge: true" in halley
+
+
+def test_facade_forwards_events_only_from_selected_backend():
+    facade = read("services/CompositorState.qml")
+    assert facade.count("    Connections {") == 1
+    assert "target: root.backend" in facade
