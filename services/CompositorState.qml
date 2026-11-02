@@ -44,6 +44,7 @@ Scope {
     readonly property bool supportsToggleFloating: !!root.backend && root.backend.supportsToggleFloating === true
     readonly property bool supportsMoveWindowToWorkspace: !!root.backend && root.backend.supportsMoveWindowToWorkspace === true
     readonly property bool supportsToggleWindowState: !!root.backend && root.backend.supportsToggleWindowState === true
+    readonly property bool supportsScreenshotBridge: !!root.backend && root.backend.supportsScreenshotBridge === true
 
     signal workspaceActivatedEvent(var id, string output, int index, bool focused)
     signal windowOpenedEvent(var id, string appId, string title)
@@ -91,44 +92,23 @@ Scope {
         root.windowFocusEvent(id, appId, title)
     }
 
+    // Forward events only from the selected backend. This keeps event wiring
+    // independent of the number of registered compositor adapters.
     Connections {
-        target: niriState
-        function onWorkspaceActivatedEvent(id, output, index, focused) { root.forwardWorkspace(id, output, index, focused) }
-        function onWindowOpenedEvent(id, appId, title) { root.forwardOpened(id, appId, title) }
-        function onWindowClosedEvent(id, appId, title) { root.forwardClosed(id, appId, title) }
-        function onWindowFocusEvent(id, appId, title) { root.forwardFocus(id, appId, title) }
-    }
+        target: root.backend
 
-    Connections {
-        target: halleyState
-        function onWorkspaceActivatedEvent(id, output, index, focused) { root.forwardWorkspace(id, output, index, focused) }
-        function onWindowOpenedEvent(id, appId, title) { root.forwardOpened(id, appId, title) }
-        function onWindowClosedEvent(id, appId, title) { root.forwardClosed(id, appId, title) }
-        function onWindowFocusEvent(id, appId, title) { root.forwardFocus(id, appId, title) }
-    }
-
-    Connections {
-        target: scrollState
-        function onWorkspaceActivatedEvent(id, output, index, focused) { root.forwardWorkspace(id, output, index, focused) }
-        function onWindowOpenedEvent(id, appId, title) { root.forwardOpened(id, appId, title) }
-        function onWindowClosedEvent(id, appId, title) { root.forwardClosed(id, appId, title) }
-        function onWindowFocusEvent(id, appId, title) { root.forwardFocus(id, appId, title) }
-    }
-
-    Connections {
-        target: hyprlandState
-        function onWorkspaceActivatedEvent(id, output, index, focused) { root.forwardWorkspace(id, output, index, focused) }
-        function onWindowOpenedEvent(id, appId, title) { root.forwardOpened(id, appId, title) }
-        function onWindowClosedEvent(id, appId, title) { root.forwardClosed(id, appId, title) }
-        function onWindowFocusEvent(id, appId, title) { root.forwardFocus(id, appId, title) }
-    }
-
-    Connections {
-        target: triadState
-        function onWorkspaceActivatedEvent(id, output, index, focused) { root.forwardWorkspace(id, output, index, focused) }
-        function onWindowOpenedEvent(id, appId, title) { root.forwardOpened(id, appId, title) }
-        function onWindowClosedEvent(id, appId, title) { root.forwardClosed(id, appId, title) }
-        function onWindowFocusEvent(id, appId, title) { root.forwardFocus(id, appId, title) }
+        function onWorkspaceActivatedEvent(id, output, index, focused) {
+            root.forwardWorkspace(id, output, index, focused)
+        }
+        function onWindowOpenedEvent(id, appId, title) {
+            root.forwardOpened(id, appId, title)
+        }
+        function onWindowClosedEvent(id, appId, title) {
+            root.forwardClosed(id, appId, title)
+        }
+        function onWindowFocusEvent(id, appId, title) {
+            root.forwardFocus(id, appId, title)
+        }
     }
 
     function workspaceIndex(workspace) {
