@@ -70,7 +70,7 @@ This is not a backend-removal project by itself. Halley and Hyprland are immedia
 **Implemented on `work/restructure-audit` (validation pending):**
 - `shell.qml` now uses `DefaultEnv` for the import-path fallback, so an explicit candidate environment can override it without changing the normal installed invocation.
 - Repository-owned helper scripts in Quick Settings, system stats, Halley, Hyprland, Scroll, Triad, Niri Animation Lab, and Wallpaper Picker resolve from `Quickshell.shellDir`.
-- `scripts/launch-candidate.fish` launches the checked-out root with `qs -p`, selects only that checkout's `qml/` directory for QML imports, and initializes per-checkout settings and writable cache directories.
+- `scripts/launch-candidate.sh` launches the checked-out root with `qs -p`, selects only that checkout's `qml/` directory for QML imports, and initializes per-checkout settings and writable cache directories.
 - `Settings.qml` and wallpaper palette/poster caching honor the candidate-specific settings/cache environment variables.
 - `tests/test_candidate_paths.py` and `release-audit.py` now enforce these path contracts.
 - `scripts/package-release.py` now requires a clean Git tree, runs the Python suite and both release audits, packages the exact `HEAD` with `git archive`, and reports the commit plus SHA-256 digest.
