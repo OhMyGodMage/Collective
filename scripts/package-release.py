@@ -44,6 +44,33 @@ def require_tools() -> None:
             raise SystemExit(f"required native release tool is missing: {tool}")
 
 
+def generated_artifacts(root: Path) -> list[Path]:
+    found: list[Path] = []
+    for current, directories, files in os.walk(root, topdown=True, followlinks=False):
+        current_path = Path(current)
+        for name in tuple(directories):
+            if name in {".pytest_cache", "__pycache__"}:
+                found.append((current_path / name).relative_to(root))
+                directories.remove(name)
+        for name in files:
+            if Path(name).suffix in {".pyc", ".pyo"}:
+                found.append((current_path / name).relative_to(root))
+    return sorted(found)
+
+
+def clean_generated_artifacts(root: Path) -> None:
+    for relative in generated_artifacts(root):
+        path = root / relative
+        if path.is_dir() and not path.is_symlink():
+            shutil.rmtree(path)
+        else:
+            path.unlink()
+    remaining = generated_artifacts(root)
+    if remaining:
+        details = ", ".join(path.as_posix() for path in remaining)
+        raise SystemExit(f"generated cache artifacts remain in release tree: {details}")
+
+
 def overlay_native_artifacts(install_root: Path, release_tree: Path) -> None:
     for relative in NATIVE_PATHS:
         installed = install_root / "usr" / relative
@@ -174,6 +201,10 @@ def main() -> int:
             sys.executable, str(release_tree / "scripts/native-module-audit.py"),
             str(release_tree / "qml"), "--machine", "x86_64",
         ])
+
+        # Tests and audits run inside the exact source export; remove their generated
+        # caches before archiving and fail closed if any cache artifacts remain.
+        clean_generated_artifacts(release_tree)
 
         tar_output = subprocess.run(
             ["tar", "--sort=name", "--owner=0", "--group=0", "--numeric-owner",
