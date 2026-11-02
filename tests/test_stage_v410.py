@@ -168,7 +168,10 @@ def test_supported_compositor_adapters_preserve_shared_stage_actions():
     assert "HalleyState {" in facade
     assert "HyprlandState {" in facade
     assert "function workspacesForOutput(output)" in halley
-    assert "function workspacesForOutput(output)" in hyprland
+    shared = read("services/SnapshotCompositorState.qml")
+    assert "SnapshotCompositorState {" in hyprland
+    assert "function workspacesForOutput(output)" in shared
+    assert "root.workspacesForOutput(output)" in hyprland
     for retired in ["NiriState {", "ScrollState {", "TriadState {", "isNiri", "isScroll", "isTriad"]:
         assert retired not in facade
 
