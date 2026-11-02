@@ -47,7 +47,7 @@ def make_source(root: Path) -> tuple[Path, Path]:
 
 
 def test_payload_contains_only_allowlisted_runtime_files(tmp_path: Path) -> None:
-    source = tmp_path / "source"
+    source = tmp_path / "collective-v4.17.4-aaaaaaaaaa-patch"
     source.mkdir()
     source_archive, _ = make_source(source)
     allowlist = tmp_path / "collective-deploy.json"
@@ -68,7 +68,7 @@ def test_payload_contains_only_allowlisted_runtime_files(tmp_path: Path) -> None
 
 
 def test_payload_archive_contains_hash_manifest_and_preserves_modes(tmp_path: Path) -> None:
-    source = tmp_path / "source"
+    source = tmp_path / "collective-v4.17.4-aaaaaaaaaa-patch"
     source.mkdir()
     source_archive, _ = make_source(source)
     allowlist = tmp_path / "collective-deploy.json"
@@ -97,7 +97,7 @@ def test_allowlist_rejects_parent_traversal(tmp_path: Path) -> None:
 
 
 def test_payload_rejects_symlinked_runtime_entries(tmp_path: Path) -> None:
-    source = tmp_path / "source"
+    source = tmp_path / "collective-v4.17.4-aaaaaaaaaa-patch"
     source.mkdir()
     source_archive, _ = make_source(source)
     (source / "linked.qml").symlink_to(source / "shell.qml")
@@ -108,7 +108,7 @@ def test_payload_rejects_symlinked_runtime_entries(tmp_path: Path) -> None:
 
 
 def test_payload_rejects_native_hash_mismatch(tmp_path: Path) -> None:
-    source = tmp_path / "source"
+    source = tmp_path / "collective-v4.17.4-aaaaaaaaaa-patch"
     source.mkdir()
     source_archive, _ = make_source(source)
     manifest_path = source / "native-build-manifest.json"
