@@ -136,7 +136,7 @@ def test_payload_rejects_native_hash_mismatch(tmp_path: Path) -> None:
     source_archive, _ = make_source(source)
     manifest_path = source / "native-build-manifest.json"
     native = json.loads(manifest_path.read_text(encoding="utf-8"))
-    native["artifacts"]["Collective/Media/libcollective_media.so"] = "0" * 64
+    native["artifacts"]["Collective/lib/libcollective_media.so"] = "0" * 64
     manifest_path.write_text(json.dumps(native), encoding="utf-8")
     allowlist = tmp_path / "collective-deploy.json"
     write_allowlist(allowlist, paths=["shell.qml", "qml", "collective-release.json"])
