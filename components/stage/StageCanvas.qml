@@ -459,9 +459,7 @@ FocusScope {
                                 id: stageStatusSubtitle
                                 width: parent.width
                                 text: root.screenName + " · " + root.theme.sceneLabel(root.theme.sceneMode)
-                                    + " scene · " + (root.compositor && root.compositor.compositorName === "Niri"
-                                        ? "native Niri Overview remains separate"
-                                        : (root.compositor ? root.compositor.compositorName + " session" : "Wayland session"))
+                                    + " scene · " + (root.compositor ? root.compositor.compositorName + " session" : "Wayland session")
                                 color: root.theme.drawer.muted
                                 font.family: root.theme.drawer.labelFont
                                 font.pixelSize: 8
