@@ -94,7 +94,7 @@ def load_allowlist(path: Path) -> tuple[list[str], list[str], list[str]]:
     return paths, scripts, generated
 
 
-def collect_payload(source_root: Path, allowlist: Path) -> tuple[list[dict], dict]:
+def collect_payload(source_root: Path, allowlist: Path, source_archive: Path) -> tuple[list[dict], dict]:
     paths, scripts, generated = load_allowlist(allowlist)
     selected: set[str] = set()
     for entry in paths + scripts + generated:
@@ -159,7 +159,7 @@ def collect_payload(source_root: Path, allowlist: Path) -> tuple[list[dict], dic
         "releaseVersion": version,
         "sourceCommit": commit,
         "architecture": "x86_64",
-        "sourceArchiveSha256": sha256_file(archive_path_placeholder),
+        "sourceArchiveSha256": sha256_file(source_archive),
         "fileCount": len(entries),
         "files": entries,
     }
@@ -226,8 +226,7 @@ def main() -> int:
 
     with tempfile.TemporaryDirectory(prefix="collective-deploy-package-") as temporary:
         source_root = extract_source_archive(source_archive, Path(temporary))
-        entries, metadata = collect_payload(source_root, ALLOWLIST)
-        metadata["sourceArchiveSha256"] = sha256_file(source_archive)
+        entries, metadata = collect_payload(source_root, ALLOWLIST, source_archive)
         digest = write_payload(source_root, entries, metadata, output)
 
     print(f"release: {metadata['releaseId']}")
