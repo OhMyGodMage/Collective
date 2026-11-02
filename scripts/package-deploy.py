@@ -17,6 +17,16 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 NATIVE_MANIFEST = "native-build-manifest.json"
+REQUIRED_NATIVE_ARTIFACTS = {
+    "Collective/Media/libcollective_mediaplugin.so",
+    "Collective/Media/qmldir",
+    "Collective/Media/collective_media.qmltypes",
+    "Collective/lib/libcollective_media.so",
+    "Caelestia/Blobs/libcollective_blobsplugin.so",
+    "Caelestia/Blobs/qmldir",
+    "Caelestia/Blobs/collective_blobs.qmltypes",
+    "Caelestia/lib/libcollective_blobs.so",
+}
 
 
 def fail(message: str) -> None:
@@ -148,8 +158,8 @@ def collect_payload(source_root: Path, allowlist: Path, source_archive: Path) ->
 
     entry_map = {entry["path"]: entry for entry in entries}
     native_artifacts = native.get("artifacts")
-    if not isinstance(native_artifacts, dict) or not native_artifacts:
-        fail("native build manifest has no artifact hash map")
+    if not isinstance(native_artifacts, dict) or set(native_artifacts) != REQUIRED_NATIVE_ARTIFACTS:
+        fail("native build manifest does not describe the complete required native module set")
     for artifact, expected_hash in native_artifacts.items():
         relative = f"qml/{safe_relative(artifact).as_posix()}"
         actual = entry_map.get(relative)
@@ -163,6 +173,7 @@ def collect_payload(source_root: Path, allowlist: Path, source_archive: Path) ->
         "sourceCommit": commit,
         "architecture": "x86_64",
         "sourceArchiveSha256": sha256_file(source_archive),
+        "allowlistSha256": sha256_file(allowlist),
         "fileCount": len(entries),
         "files": entries,
     }
