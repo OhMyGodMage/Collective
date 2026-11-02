@@ -57,15 +57,15 @@ def test_candidate_settings_and_wallpaper_cache_support_overrides() -> None:
 
 
 def test_candidate_launcher_uses_local_modules_and_seeded_private_state(tmp_path: Path) -> None:
-    fish = shutil.which("fish")
-    if not fish:
-        pytest.skip("Fish is required to exercise the candidate launcher")
+    bash = shutil.which("bash")
+    assert bash is not None, "Bash is required to exercise the candidate launcher"
 
     home = tmp_path / "home"
     live_settings = home / ".config" / "collective"
     live_settings.mkdir(parents=True)
-    original_settings = '{"appearance":{"material":"#18212b"},"custom":{"preserve":true}}\n'
-    (live_settings / "bar.json").write_text(original_settings, encoding="utf-8")
+    original_settings = '{"appearance":{"material":"#18212b"},"custom":{"preserve":true}}\\n'
+    settings_file = live_settings / "bar.json"
+    settings_file.write_text(original_settings, encoding="utf-8")
 
     state_home = tmp_path / "state"
     cache_home = tmp_path / "cache"
@@ -74,16 +74,16 @@ def test_candidate_launcher_uses_local_modules_and_seeded_private_state(tmp_path
     capture = tmp_path / "launch.json"
     mock_qs = bin_dir / "qs"
     mock_qs.write_text(
-        "#!/usr/bin/env python3\n"
-        "import json, os, sys\n"
-        "from pathlib import Path\n"
-        "payload = {\n"
-        "  'argv': sys.argv[1:],\n"
-        "  'qml_import_path': os.environ.get('QML_IMPORT_PATH'),\n"
-        "  'settings_dir': os.environ.get('COLLECTIVE_SETTINGS_DIR'),\n"
-        "  'cache_dir': os.environ.get('COLLECTIVE_CACHE_DIR'),\n"
-        "}\n"
-        "Path(os.environ['COLLECTIVE_TEST_CAPTURE']).write_text(json.dumps(payload), encoding='utf-8')\n",
+        "#!/usr/bin/env python3\\n"
+        "import json, os, sys\\n"
+        "from pathlib import Path\\n"
+        "payload = {\\n"
+        "  'argv': sys.argv[1:],\\n"
+        "  'qml_import_path': os.environ.get('QML_IMPORT_PATH'),\\n"
+        "  'settings_dir': os.environ.get('COLLECTIVE_SETTINGS_DIR'),\\n"
+        "  'cache_dir': os.environ.get('COLLECTIVE_CACHE_DIR'),\\n"
+        "}\\n"
+        "Path(os.environ['COLLECTIVE_TEST_CAPTURE']).write_text(json.dumps(payload), encoding='utf-8')\\n",
         encoding="utf-8",
     )
     mock_qs.chmod(0o755)
@@ -96,13 +96,15 @@ def test_candidate_launcher_uses_local_modules_and_seeded_private_state(tmp_path
             "XDG_CACHE_HOME": str(cache_home),
             "COLLECTIVE_TEST_CAPTURE": str(capture),
             "PATH": str(bin_dir) + os.pathsep + env.get("PATH", ""),
+            "QML_IMPORT_PATH": "/live/qml/must/not/be/inherited",
+            "COLLECTIVE_SETTINGS_DIR": "/live/settings/must/not/be/inherited",
+            "COLLECTIVE_CACHE_DIR": "/live/cache/must/not/be/inherited",
         }
     )
-    for variable in ("QML_IMPORT_PATH", "COLLECTIVE_SETTINGS_DIR", "COLLECTIVE_CACHE_DIR"):
-        env.pop(variable, None)
 
+    launcher = ROOT / "scripts/launch-candidate.sh"
     result = subprocess.run(
-        [fish, str(ROOT / "scripts/launch-candidate.fish"), "--dry-run"],
+        [bash, str(launcher), "--dry-run"],
         env=env,
         capture_output=True,
         text=True,
@@ -119,5 +121,21 @@ def test_candidate_launcher_uses_local_modules_and_seeded_private_state(tmp_path
     assert payload["settings_dir"] == str(expected_settings)
     assert payload["cache_dir"] == str(expected_cache)
     assert (expected_settings / "bar.json").read_text(encoding="utf-8") == original_settings
-    assert (live_settings / "bar.json").read_text(encoding="utf-8") == original_settings
+    assert settings_file.read_text(encoding="utf-8") == original_settings
     assert expected_cache.is_dir()
+
+    # A second launch must retain candidate edits rather than reseeding from live.
+    candidate_settings = expected_settings / "bar.json"
+    candidate_settings.write_text('{"candidate":true}\\n', encoding="utf-8")
+    settings_file.write_text('{"live":"changed"}\\n', encoding="utf-8")
+    second = subprocess.run(
+        [bash, str(launcher), "--second-launch"],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=15,
+        check=False,
+    )
+    assert second.returncode == 0, second.stdout + second.stderr
+    assert candidate_settings.read_text(encoding="utf-8") == '{"candidate":true}\\n'
+    assert settings_file.read_text(encoding="utf-8") == '{"live":"changed"}\\n'
