@@ -60,6 +60,13 @@ def load_payload(path: Path) -> tuple[dict, dict[str, bytes]]:
                 fail(f"unsupported runtime archive entry type: {member.name}")
             by_name[member.name] = member
 
+        allowed_names = {"payload", "deployment-manifest.json"}
+        for name in by_name:
+            if name not in allowed_names and not name.startswith("payload/"):
+                fail(f"unexpected entry in runtime archive: {name}")
+        payload_root = by_name.get("payload")
+        if payload_root is None or not payload_root.isdir():
+            fail("runtime archive is missing its payload directory")
         manifest_member = by_name.get("deployment-manifest.json")
         if manifest_member is None or not manifest_member.isfile():
             fail("runtime archive is missing deployment-manifest.json")
@@ -309,25 +316,34 @@ def rollback(transaction_dir: Path, target: Path) -> None:
         destination = target / safe_relative(relative)
         if destination.is_symlink():
             fail(f"refusing rollback through symlink: {destination}")
+        reject_symlink_components(destination)
+        backup_info = item["backup"]
+        current_hash = None
         if destination.exists():
             info = destination.lstat()
             if not stat.S_ISREG(info.st_mode):
                 fail(f"rollback destination is not a regular file: {destination}")
-            if digest(destination.read_bytes()) != item["installedSha256"]:
-                fail(f"rollback refused because deployed file changed after installation: {relative}")
-        backup_info = item["backup"]
+            current_hash = digest(destination.read_bytes())
         if backup_info["exists"]:
             backup = transaction_dir / "backup" / Path(*safe_relative(relative).parts)
-            if backup.is_symlink() or not backup.is_file():
+            reject_symlink_components(backup)
+            if not backup.is_file():
                 fail(f"rollback backup is missing or unsafe: {relative}")
             if (stat.S_IMODE(backup.stat().st_mode) != backup_info["mode"]
                     or digest(backup.read_bytes()) != backup_info["sha256"]):
                 fail(f"rollback backup verification failed: {relative}")
+            if current_hash not in {item["installedSha256"], backup_info["sha256"]}:
+                fail(f"rollback refused because deployed file changed after installation: {relative}")
+            if current_hash is None:
+                fail(f"rollback destination disappeared after installation: {relative}")
+        elif current_hash not in {None, item["installedSha256"]}:
+            fail(f"rollback refused because newly deployed file changed: {relative}")
 
     for relative, item in transaction["files"].items():
         destination = target / relative
         backup_info = item["backup"]
-        if backup_info["exists"]:
+        current_hash = digest(destination.read_bytes()) if destination.is_file() and not destination.is_symlink() else None
+        if backup_info["exists"] and current_hash == item["installedSha256"]:
             backup = transaction_dir / "backup" / Path(*safe_relative(relative).parts)
             destination.parent.mkdir(parents=True, exist_ok=True)
             fd, temporary_name = tempfile.mkstemp(prefix=f".{destination.name}.rollback-", dir=destination.parent)
@@ -344,7 +360,7 @@ def rollback(transaction_dir: Path, target: Path) -> None:
                 except FileNotFoundError:
                     pass
                 raise
-        elif destination.exists():
+        elif not backup_info["exists"] and current_hash == item["installedSha256"]:
             destination.unlink()
 
     for relative in sorted(transaction["createdDirectories"], key=lambda value: value.count("/"), reverse=True):
