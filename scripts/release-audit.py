@@ -2572,7 +2572,7 @@ if manifest_v41634.get("version") == "4.16.34":
 
     stage_v41634 = (ROOT / "components/stage/StageCanvas.qml").read_text()
     if 'root.compositor.supportsScreenshotBridge === true' not in stage_v41634:
-        raise SystemExit("v4.16.34 Stage screenshot backend set lost Niri")
+        raise SystemExit("v4.16.34 Stage screenshot capability gate missing")
 
     helper_v41634 = (ROOT / "scripts/stage-screenshot.py").read_text()
     for fragment in ['SUPPORTED = {"halley", "hyprland"}', '"engine": "grim-slurp-region"']:
