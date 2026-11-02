@@ -56,7 +56,7 @@ required = [
     "services/CompositorState.qml",
     "services/HalleyState.qml",
     "services/NiriState.qml",
-    "scripts/launch-candidate.fish",
+    "scripts/launch-candidate.sh",
 ]
 for rel in required:
     if not (ROOT / rel).is_file():
@@ -80,13 +80,13 @@ for path in qml_files:
     if "/.config/quickshell/collective/scripts/" in text:
         raise SystemExit(f"live-install helper path in {path.relative_to(ROOT)}")
 
-candidate_launcher = ROOT / "scripts/launch-candidate.fish"
+candidate_launcher = ROOT / "scripts/launch-candidate.sh"
 candidate_text = candidate_launcher.read_text(encoding="utf-8")
 for marker in [
-    'set -lx QML_IMPORT_PATH "$root/qml"',
-    'set -lx COLLECTIVE_SETTINGS_DIR "$settings_dir"',
-    'set -lx COLLECTIVE_CACHE_DIR "$cache_dir"',
-    'exec qs -p "$root/shell.qml" $argv',
+    'export QML_IMPORT_PATH="$root/qml"',
+    'export COLLECTIVE_SETTINGS_DIR="$settings_dir"',
+    'export COLLECTIVE_CACHE_DIR="$cache_dir"',
+    'exec qs -p "$root/shell.qml" "$@"',
 ]:
     if marker not in candidate_text:
         raise SystemExit(f"candidate launcher isolation contract missing: {marker}")
