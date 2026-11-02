@@ -112,7 +112,37 @@ Before promotion, extract the archive to a temporary directory and run the bundl
 python scripts/native-module-audit.py /path/to/extracted-release/qml --machine x86_64
 ```
 
-The same audit can be run against the installed configuration's `qml/` directory after a deployment to detect missing modules or unresolved ELF dependencies. The static resolver distinguishes inherited `DT_RPATH` from direct-dependency-only `DT_RUNPATH`, accounts for `LD_LIBRARY_PATH`, the `ld.so` cache, and standard library directories, and checks the architecture of the resolved dependency closure. It uses `readelf` rather than executing candidate binaries with `ldd`. It does not modify files, install libraries, rebuild modules, or replace runtime smoke testing; unusual loader configurations, glibc-hwcaps selection, secure-execution rules, and non-glibc loaders still require validation on the target system. The repository currently has no maintained deployment transaction script; preserve the established backup, explicit promotion allowlist, deployed-file verification, and rollback procedure when promoting a release.
+The same audit can be run against an installed configuration's `qml/` directory after deployment to detect missing modules or unresolved ELF dependencies. The static resolver distinguishes inherited `DT_RPATH` from direct-dependency-only `DT_RUNPATH`, accounts for `LD_LIBRARY_PATH`, the `ld.so` cache, and standard library directories, and checks the architecture of the resolved dependency closure. It uses `readelf` rather than executing candidate binaries with `ldd`. It does not modify files, install libraries, rebuild modules, or replace runtime smoke testing; unusual loader configurations, glibc-hwcaps selection, secure-execution rules, and non-glibc loaders still require validation on the target system.
+
+### Runtime payload and deployment transactions
+
+The source archive is not the installation artifact. Build a separate runtime-only payload from the validated source archive:
+
+```bash
+python scripts/package-deploy.py /path/to/collective-source-release.tar.gz
+```
+
+The pinned `collective-deploy.json` allowlist includes the shell entry points, complete QML runtime directories, native QML modules, and required runtime helpers. It excludes development documentation, C++ build sources, tests, candidate-launch tooling, and release/audit utilities. The generated payload contains a `deployment-manifest.json` with the source commit, release identity, file hashes, sizes, and modes. Native artifact hashes are checked against `native-build-manifest.json` before the payload is written.
+
+Deployment commands require explicit target and transaction paths. Start with read-only preflight, then test promotion and rollback against a disposable fixture tree:
+
+```bash
+python scripts/deploy-release.py check \\
+  --payload /path/to/collective-runtime.tar.gz \\
+  --target /path/to/temporary-shell-tree \\
+  --transaction-root /path/to/temporary-transactions
+
+python scripts/deploy-release.py install \\
+  --payload /path/to/collective-runtime.tar.gz \\
+  --target /path/to/temporary-shell-tree \\
+  --transaction-root /path/to/temporary-transactions
+
+python scripts/deploy-release.py rollback \\
+  --transaction /path/to/temporary-transactions/<release-id> \\
+  --target /path/to/temporary-shell-tree
+```
+
+Preflight is read-only. Promotion backs up only files it will replace, verifies backup bytes and modes, preserves modes of existing files, and uses payload modes for new files. Each file is promoted through a same-directory temporary file and atomic replacement. Rollback verifies that deployed files have not changed since promotion before restoring the backup or removing newly added files. No command stops or restarts Quickshell or a service. Do not target the live installation until the fixture tests, full regression suite, and a separate deployment review have passed and live promotion is explicitly approved.
 
 **Deployment status (2026-10-24):** Commit `fe3e74ad32272a4d3285384abfa5f7f961f2a1d0` was promoted to `~/.config/quickshell/collective`. The deployed runtime files were compared against the release archive with no differences. Quickshell started successfully, and interactive checks of the bar, Stage, Music, wallpaper picker, and workspace/window information found no regressions in the tested session. This confirms a manual deployment and smoke test on this machine; it does not establish compatibility across every supported compositor or validate automated rollback. Automated rollback and the full compositor regression matrix remain pending validation.
 
