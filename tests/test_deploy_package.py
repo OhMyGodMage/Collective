@@ -30,20 +30,37 @@ def make_source(root: Path) -> tuple[Path, Path]:
     (root / "shell.qml").write_text("import QtQuick\n", encoding="utf-8")
     (root / "qml" / "Collective" / "Media" / "qmldir").write_text("module Collective.Media\n", encoding="utf-8")
     (root / "scripts" / "runtime.py").write_text("print('runtime')\n", encoding="utf-8")
-    native_file = root / "qml" / "Collective" / "Media" / "libcollective_media.so"
-    native_file.write_bytes(b"native-binary")
-    native_hash = hashlib.sha256(native_file.read_bytes()).hexdigest()
-    (root / "collective-release.json").write_text(json.dumps({"version": "4.17.4"}), encoding="utf-8")
+    native_paths = [
+        "Collective/Media/libcollective_mediaplugin.so",
+        "Collective/Media/qmldir",
+        "Collective/Media/collective_media.qmltypes",
+        "Collective/lib/libcollective_media.so",
+        "Caelestia/Blobs/libcollective_blobsplugin.so",
+        "Caelestia/Blobs/qmldir",
+        "Caelestia/Blobs/collective_blobs.qmltypes",
+        "Caelestia/lib/libcollective_blobs.so",
+    ]
+    artifacts = {}
+    for relative in native_paths:
+        native_file = root / "qml" / relative
+        native_file.parent.mkdir(parents=True, exist_ok=True)
+        native_file.write_bytes(("native:" + relative).encode())
+        artifacts[relative] = hashlib.sha256(native_file.read_bytes()).hexdigest()
+    (root / "collective-release.json").write_text(json.dumps({
+        "version": "4.17.4",
+        "nativeModules": {"blobs": "Caelestia.Blobs", "media": "Collective.Media"},
+    }), encoding="utf-8")
     (root / "native-build-manifest.json").write_text(json.dumps({
         "sourceCommit": "a" * 40,
         "releaseVersion": "4.17.4",
         "architecture": "x86_64",
-        "artifacts": {"Collective/Media/libcollective_media.so": native_hash},
+        "nativeModules": {"blobs": "Caelestia.Blobs", "media": "Collective.Media"},
+        "artifacts": artifacts,
     }), encoding="utf-8")
     source_archive = root.parent / "source.tar.gz"
     with tarfile.open(source_archive, "w:gz") as archive:
         archive.add(root, arcname="collective-v4.17.4-aaaaaaaaaa-patch")
-    return source_archive, native_file
+    return source_archive, root / "qml" / native_paths[0]
 
 
 def test_payload_contains_only_allowlisted_runtime_files(tmp_path: Path) -> None:
