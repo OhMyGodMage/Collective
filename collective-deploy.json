@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "description": "Runtime payload allowlist for Collective Quickshell. Directory entries include their tracked runtime contents recursively.",
+  "paths": [
+    "Bar.qml",
+    "shell.qml",
+    "collective-release.json",
+    "components",
+    "modules",
+    "panels",
+    "services",
+    "qml"
+  ],
+  "scripts": [
+    "scripts/compositor-state-bridge.py",
+    "scripts/halley-state.py",
+    "scripts/media-action.py",
+    "scripts/niri-animations.py",
+    "scripts/quick-settings.py",
+    "scripts/stage-screenshot.py",
+    "scripts/system-stats",
+    "scripts/wallpaper-index.py",
+    "scripts/youtube-context.py",
+    "scripts/youtube-search.py",
+    "scripts/youtube_ranker.py",
+    "scripts/ytdlp-resolver.py"
+  ],
+  "generated": [
+    "native-build-manifest.json"
+  ],
+  "excludedByDesign": [
+    "docs",
+    "plugin",
+    "tests",
+    "scripts/launch-candidate.sh",
+    "scripts/merge-settings.py",
+    "scripts/native-module-audit.py",
+    "scripts/package-release.py",
+    "scripts/release-audit.py",
+    "scripts/stage-release-audit.py",
+    "scripts/verify-backup.py"
+  ]
+}
