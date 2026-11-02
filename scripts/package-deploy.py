@@ -139,6 +139,10 @@ def collect_payload(source_root: Path, allowlist: Path, source_archive: Path) ->
         fail("release version or native build sourceCommit is invalid")
     if native.get("releaseVersion") != version:
         fail("native build manifest releaseVersion does not match collective-release.json")
+    if native.get("nativeModules") != release.get("nativeModules"):
+        fail("native build manifest module identities do not match collective-release.json")
+    if source_root.name != f"collective-v{version}-{commit[:10]}-patch":
+        fail("source archive directory identity does not match its release metadata")
     if native.get("architecture") != "x86_64":
         fail("runtime payload currently supports only the validated x86_64 native build")
 
