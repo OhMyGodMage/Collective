@@ -15,7 +15,6 @@
     "scripts/compositor-state-bridge.py",
     "scripts/halley-state.py",
     "scripts/media-action.py",
-    "scripts/niri-animations.py",
     "scripts/quick-settings.py",
     "scripts/stage-screenshot.py",
     "scripts/system-stats",
