@@ -25,10 +25,7 @@ def test_repo_owned_runtime_helpers_resolve_from_active_shell_root() -> None:
         "services/QuickSettingsState.qml": 'Quickshell.shellDir + "/scripts/quick-settings.py"',
         "services/SystemStats.qml": 'Quickshell.shellDir + "/scripts/system-stats"',
         "services/HalleyState.qml": 'Quickshell.shellDir + "/scripts/halley-state.py"',
-        "services/AnimationController.qml": 'Quickshell.shellDir + "/scripts/niri-animations.py"',
         "services/HyprlandState.qml": 'Quickshell.shellDir + "/scripts/compositor-state-bridge.py", "hyprland"',
-        "services/ScrollState.qml": 'Quickshell.shellDir + "/scripts/compositor-state-bridge.py", "scroll"',
-        "services/TriadState.qml": 'Quickshell.shellDir + "/scripts/compositor-state-bridge.py", "triad"',
         "components/WallpaperPickerOverlay.qml": 'Quickshell.shellDir + "/scripts/wallpaper-index.py"',
         "components/ShellSurface.qml": 'Quickshell.shellDir + "/scripts/stage-screenshot.py"',
     }
