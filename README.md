@@ -60,8 +60,8 @@ qs -c collective
 
 The candidate launcher now makes source paths checkout-aware:
 
-```fish
-fish scripts/launch-candidate.fish
+```bash
+bash scripts/launch-candidate.sh
 ```
 
 It starts the checked-out `shell.qml` with `qs -p`, sets `QML_IMPORT_PATH` to that checkout's `qml/` directory only, and resolves repository-owned helper scripts from `Quickshell.shellDir`. Missing candidate modules therefore fail visibly rather than silently falling back to the live installation.
@@ -100,11 +100,11 @@ cmake --build build
 
 To package a validated source revision, run this from a clean Git checkout:
 
-```fish
+```bash
 python scripts/package-release.py
 ```
 
-The packager refuses a dirty working tree, runs the full Python suite and both source audits, builds both native QML modules from the checkout with CMake/Ninja, overlays those fresh outputs into a temporary archive tree, and audits the resulting ELF dependency closure before creating the release archive. It writes `native-build-manifest.json` with the source commit and hashes of the native artifacts. The archive is written outside the checkout by default. This builds an artifact; it does **not** install it. Native release packaging requires the declared Qt/MpvQt development dependencies, a C++ toolchain, CMake, Ninja, and `readelf`.
+The packager refuses a dirty working tree, runs the full Python suite and both source audits, builds both native QML modules from the exact extracted commit tree with CMake/Ninja, overlays those fresh outputs into a temporary archive tree, and audits the resulting ELF dependency closure before creating the release archive. It writes `native-build-manifest.json` with the source commit and hashes of the native artifacts. The archive is written outside the checkout by default. This builds an artifact; it does **not** install it. Native release packaging requires the declared Qt/MpvQt development dependencies, a C++ toolchain, CMake, Ninja, and `readelf`.
 
 Before promotion, extract the archive to a temporary directory and run the bundled read-only native compatibility preflight against its `qml/` directory:
 
