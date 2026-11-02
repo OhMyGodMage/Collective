@@ -2542,7 +2542,7 @@ if manifest_v4141.get("version") in {"4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.
     helper_v4141 = (ROOT / "scripts/stage-screenshot.py").read_text()
     for fragment in [
         'import Quickshell.Io', 'id: stageScreenshotShortcut', 'sequence: "Print"',
-        'stageScreenshotSupported', '["Halley", "Hyprland", "Niri", "Scroll", "Triad"]',
+        'stageScreenshotSupported', 'root.compositor.supportsScreenshotBridge === true',
         'Quickshell.shellDir + "/scripts/stage-screenshot.py"',
     ]:
         if fragment not in stage_v4141:
@@ -2578,7 +2578,7 @@ if manifest_v41634.get("version") == "4.16.34":
         'Quickshell.shellDir + "/scripts/stage-screenshot.py"',
         '&& !root.screenshotBridgeActive', 'topDrawer.focusActivePanel()',
         'searchDrawer.restoreFocus()',
-        '["Halley", "Hyprland", "Niri", "Scroll", "Triad"]',
+        'root.compositor.supportsScreenshotBridge === true',
     ]:
         if fragment not in shell_v41634:
             raise SystemExit(f"v4.16.34 ShellSurface screenshot bridge marker missing: {fragment}")
@@ -2589,7 +2589,7 @@ if manifest_v41634.get("version") == "4.16.34":
             raise SystemExit(f"v4.16.34 Search focus restore marker missing: {fragment}")
 
     stage_v41634 = (ROOT / "components/stage/StageCanvas.qml").read_text()
-    if '["Halley", "Hyprland", "Niri", "Scroll", "Triad"]' not in stage_v41634:
+    if 'root.compositor.supportsScreenshotBridge === true' not in stage_v41634:
         raise SystemExit("v4.16.34 Stage screenshot backend set lost Niri")
 
     helper_v41634 = (ROOT / "scripts/stage-screenshot.py").read_text()
