@@ -47,8 +47,6 @@ The reservation window is separate from the full-screen shell surface: it owns t
 | `services/SnapshotCompositorState.qml` | Shared bridge process, snapshot application, event-driven lifecycle, delayed restart | Preserve normalized-state transitions and clean process reaping. |
 | `services/HalleyState.qml` + `scripts/halley-state.py` | Halley state/action adapter; helper polls and emits snapshots only when state changes | Measure each `halleyctl` command and snapshot latency; investigate subscription capability before changing cadence. |
 | `scripts/compositor-state-bridge.py` | Hyprland event-driven snapshot bridge | Coalesce event bursts without adding idle polling or dropping the latest state. |
-| `services/NiriState.qml` | Niri native event stream and actions | Keep separate from shared UI and optional Niri-only animation tooling. |
-| `services/AnimationController.qml` + `scripts/niri-animations.py` | Explicit Niri animation configuration/status/preview transactions | Optional feature; report unavailable on other compositors instead of assuming it is part of their adapter. |
 
 ## 3. Current compositor facade
 
@@ -58,9 +56,6 @@ The reservation window is separate from the full-screen shell surface: it owns t
 |---|---|---|
 | Halley | Python compatibility loop around `halleyctl`, 700 ms poll | `services/HalleyState.qml`, `scripts/halley-state.py` |
 | Hyprland | Native event socket plus normalized `hyprctl` snapshots | `services/HyprlandState.qml`, `services/SnapshotCompositorState.qml`, `scripts/compositor-state-bridge.py` |
-| Scroll | Sway-compatible event subscription plus normalized snapshots | `services/ScrollState.qml`, shared snapshot bridge |
-| Triad | Native event stream plus normalized snapshots | `services/TriadState.qml`, shared snapshot bridge |
-| Niri | Native QML process/event stream | `services/NiriState.qml` |
 
 The facade exposes normalized workspaces/contexts and windows, focus identity/title, workspace helpers, action methods, and capability booleans for selected window operations. Hyprland addresses and other large window IDs are carried as `var` where necessary to avoid a signed 32-bit QML `int` limit.
 
