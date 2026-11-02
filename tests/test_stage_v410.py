@@ -1080,7 +1080,7 @@ def test_v4141_cross_compositor_stage_screenshot_bridge_preserves_modal_focus():
     assert 'sequence: "Print"' in stage
     assert 'context: Qt.ApplicationShortcut' in stage
     assert 'stageScreenshotSupported' in stage
-    assert '["Halley", "Hyprland", "Niri", "Scroll", "Triad"]' in stage
+    assert 'root.compositor.supportsScreenshotBridge === true' in stage
     assert 'Quickshell.shellDir + "/scripts/stage-screenshot.py"' in stage
     assert 'def normalize_backend(' in helper
     assert 'def capture_halley(' in helper
@@ -3090,7 +3090,7 @@ def test_v41634_modal_shell_screenshot_bridge_all_compositors():
         'root.screenshotBridgeActive = true', 'interval: 45',
         'id: modalScreenshotProcess', '&& !root.screenshotBridgeActive',
         'topDrawer.focusActivePanel()', 'searchDrawer.restoreFocus()',
-        '["Halley", "Hyprland", "Niri", "Scroll", "Triad"]',
+        'root.compositor.supportsScreenshotBridge === true',
     ]:
         assert fragment in shell
 
@@ -3099,7 +3099,7 @@ def test_v41634_modal_shell_screenshot_bridge_all_compositors():
     assert 'searchField.forceActiveFocus()' in search
 
     stage = read("components/stage/StageCanvas.qml")
-    assert '["Halley", "Hyprland", "Niri", "Scroll", "Triad"]' in stage
+    assert 'root.compositor.supportsScreenshotBridge === true' in stage
 
     helper = read("scripts/stage-screenshot.py")
     for fragment in [
