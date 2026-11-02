@@ -246,6 +246,8 @@ def install(payload: Path, target: Path, transaction_root: Path) -> Path:
             "sourceCommit": manifest["sourceCommit"],
             "releaseVersion": manifest["releaseVersion"],
             "payloadSha256": digest(payload.read_bytes()),
+            "sourceArchiveSha256": manifest.get("sourceArchiveSha256"),
+            "allowlistSha256": manifest.get("allowlistSha256"),
             "predecessorId": predecessor,
             "target": str(target),
             "state": "prepared",
