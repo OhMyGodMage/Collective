@@ -64,7 +64,7 @@ class LivingFrameZoneTests(unittest.TestCase):
         self.assertEqual(outline_block.count("borderBottom: root.outlineWidth"), 3)
         self.assertEqual(outline_block.count("Behavior on height"), 3)
         self.assertIn("anchors.fill: parent\n            z: -1", shell_surface)
-        self.assertIn("group: root.outlineEnabled ? zoneOutlineBlobGroup : null", outline_block)
+        self.assertEqual(outline_block.count("group: root.outlineEnabled && height > 0 ? zoneOutlineBlobGroup : null"), 3)
 
     def test_frame_is_two_pixels_and_outline_stroke_remains_independent(self):
         shell_surface = (ROOT / "components/ShellSurface.qml").read_text()
