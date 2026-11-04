@@ -212,7 +212,7 @@ PanelWindow {
         opacity: root.shellMorphOpacity
 
         // Outline is an SDF silhouette, not a Rectangle border. Because this
-        // group contains the same enclosure/drawer/search topology as the
+        // group contains the same enclosure/zone/drawer/search topology as the
         // material group below, internal joins disappear automatically while a
         // one-pixel exterior outline remains visible.
         BlobGroup {
@@ -261,39 +261,6 @@ PanelWindow {
                 ? root.settings.searchDeformScale : 0
             stiffness: root.settings ? root.settings.blobStiffness : 200
             damping: root.settings ? root.settings.blobDamping : 16
-        }
-
-        // One shared material field: enclosure + drawers + Search. This is the
-        // Caelestia-style topology. Drawer attachment is achieved by burying the
-        // upper part of the actual panel inside the bar, not by drawing a second
-        // connector shape or masking a seam afterward.
-        BlobGroup {
-            id: blobGroup
-            color: root.shellColor
-            smoothing: root.settings ? root.settings.blobSmoothing : 20
-            cornerFill: true
-        
-            gradientMode: wallpaperPalette.gradientMode
-            gradientStart: wallpaperPalette.materialHubColor
-            gradientMid: wallpaperPalette.materialCenterColor
-            gradientEnd: wallpaperPalette.materialStatusColor
-            gradientStrength: wallpaperPalette.materialStrength
-            gradientOriginX: 0
-            gradientOriginY: root.barHeight * 0.5
-            gradientExtentX: Math.max(1, root.width)
-            gradientExtentY: Math.max(1, root.height)
-        }
-
-        BlobInvertedRect {
-            id: desktopEnvelope
-            anchors.fill: parent
-            anchors.margins: -64
-            group: blobGroup
-            radius: root.visualInnerRadius
-            borderLeft: root.visualFrameThickness - anchors.margins
-            borderRight: root.visualFrameThickness - anchors.margins
-            borderTop: root.visualFrameThickness - anchors.margins
-            borderBottom: root.visualFrameThickness - anchors.margins
         }
 
         // Living Frame zones are extensions of the enclosure itself. Their
@@ -347,6 +314,40 @@ PanelWindow {
             bottomLeftRadius: 14 + root.outlineWidth
             bottomRightRadius: 14 + root.outlineWidth
             deformScale: 0
+        }
+
+
+        // One shared material field: enclosure + Living Frame zones + drawers + Search.
+        // This is the Caelestia-style topology. Drawer attachment is achieved by burying the
+        // upper part of the actual panel inside the bar, not by drawing a second
+        // connector shape or masking a seam afterward.
+        BlobGroup {
+            id: blobGroup
+            color: root.shellColor
+            smoothing: root.settings ? root.settings.blobSmoothing : 20
+            cornerFill: true
+        
+            gradientMode: wallpaperPalette.gradientMode
+            gradientStart: wallpaperPalette.materialHubColor
+            gradientMid: wallpaperPalette.materialCenterColor
+            gradientEnd: wallpaperPalette.materialStatusColor
+            gradientStrength: wallpaperPalette.materialStrength
+            gradientOriginX: 0
+            gradientOriginY: root.barHeight * 0.5
+            gradientExtentX: Math.max(1, root.width)
+            gradientExtentY: Math.max(1, root.height)
+        }
+
+        BlobInvertedRect {
+            id: desktopEnvelope
+            anchors.fill: parent
+            anchors.margins: -64
+            group: blobGroup
+            radius: root.visualInnerRadius
+            borderLeft: root.visualFrameThickness - anchors.margins
+            borderRight: root.visualFrameThickness - anchors.margins
+            borderTop: root.visualFrameThickness - anchors.margins
+            borderBottom: root.visualFrameThickness - anchors.margins
         }
 
         // The shelf begins one pixel inside the enclosure rail. This deliberate
