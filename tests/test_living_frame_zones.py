@@ -26,7 +26,7 @@ class LivingFrameZoneTests(unittest.TestCase):
 
     def test_existing_drawer_categories_keep_their_origin_zone_visible(self):
         bar = (ROOT / "Bar.qml").read_text()
-        self.assertIn('["storage", "system", "connectivity", "profile"]', bar)
+        self.assertIn('["terminal", "storage", "system", "connectivity", "profile"]', bar)
         self.assertIn('["calendar", "window"]', bar)
         self.assertIn('["media", "audio"]', bar)
         self.assertIn("onActiveDrawerKindChanged:", bar)
