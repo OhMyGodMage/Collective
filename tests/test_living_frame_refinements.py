@@ -56,7 +56,7 @@ class LivingFrameRefinementTests(unittest.TestCase):
         self.assertIn("root.theme.motion.spatial * 0.64", host)
         self.assertEqual(host.count("PauseAnimation { duration: root.contentRevealDelayMs }"), 2)
         self.assertIn("y: padding + (1 - root.contentOpacity) * 8", host)
-        self.assertEqual(host.count("easing.type: Easing.OutCubic"), 2)
+        self.assertEqual(host.count("easing.type: Easing.OutCubic"), 3)
 
     def test_dock_is_smaller_shadowless_and_bottom_aligned(self):
         dock = self.read("components/Dock.qml")
