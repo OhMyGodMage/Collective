@@ -278,7 +278,8 @@ PanelWindow {
                 borderRight: root.outlineWidth
                 borderTop: root.outlineWidth
                 borderBottom: root.outlineWidth
-                deformScale: 0
+                // BlobInvertedRect is a static contour type; its separate SDF
+                // group provides isolation without per-shape deformation.
                 Behavior on height { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
                 Behavior on x { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
                 Behavior on width { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
@@ -294,7 +295,8 @@ PanelWindow {
                 borderRight: root.outlineWidth
                 borderTop: root.outlineWidth
                 borderBottom: root.outlineWidth
-                deformScale: 0
+                // BlobInvertedRect is a static contour type; its separate SDF
+                // group provides isolation without per-shape deformation.
                 Behavior on height { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
                 Behavior on x { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
                 Behavior on width { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
@@ -310,7 +312,8 @@ PanelWindow {
                 borderRight: root.outlineWidth
                 borderTop: root.outlineWidth
                 borderBottom: root.outlineWidth
-                deformScale: 0
+                // BlobInvertedRect is a static contour type; its separate SDF
+                // group provides isolation without per-shape deformation.
                 Behavior on height { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
                 Behavior on x { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
                 Behavior on width { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
