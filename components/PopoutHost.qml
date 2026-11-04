@@ -66,6 +66,10 @@ Item {
         ? theme.settings.drawerSideMargin : 18
     readonly property int contentDelayMs: theme && theme.settings
         ? theme.settings.drawerContentDelayMs : 95
+    readonly property int contentRevealDelayMs: root.theme && root.theme.motion
+        && root.theme.motion.enabled
+            ? Math.max(root.contentDelayMs, Math.round(root.theme.motion.spatial * 0.64))
+            : 0
     readonly property int desiredWidth: Math.max(1, Math.min(root.widthFor(activeKind),
         Math.max(1, root.width - root.sideMargin * 2)))
     readonly property int desiredHeight: Math.max(1, Math.min(root.heightFor(activeKind),
@@ -248,10 +252,10 @@ Item {
                 property: "morph"
                 to: 1
                 duration: root.theme && root.theme.motion ? root.theme.motion.spatial : 320
-                easing.type: root.theme && root.theme.motion ? root.theme.motion.easeSpatial : Easing.OutQuart
+                easing.type: Easing.OutCubic
             }
             SequentialAnimation {
-                PauseAnimation { duration: root.contentDelayMs }
+                PauseAnimation { duration: root.contentRevealDelayMs }
                 NumberAnimation {
                     target: root
                     property: "contentOpacity"
@@ -309,10 +313,10 @@ Item {
                 property: "morph"
                 to: 1
                 duration: root.theme && root.theme.motion ? root.theme.motion.spatial : 320
-                easing.type: root.theme && root.theme.motion ? root.theme.motion.easeSpatial : Easing.OutQuart
+                easing.type: Easing.OutCubic
             }
             SequentialAnimation {
-                PauseAnimation { duration: root.contentDelayMs }
+                PauseAnimation { duration: root.contentRevealDelayMs }
                 NumberAnimation {
                     target: root
                     property: "contentOpacity"
@@ -403,6 +407,14 @@ Item {
                 width: Math.max(0, root.desiredWidth - padding * 2)
                 height: Math.max(0, root.desiredHeight - padding * 2)
                 opacity: root.contentOpacity
+                y: padding + (1 - root.contentOpacity) * 8
+
+                Behavior on y {
+                    NumberAnimation {
+                        duration: root.theme && root.theme.motion ? root.theme.motion.standard : 180
+                        easing.type: Easing.OutCubic
+                    }
+                }
 
                 HubPanel {
                     anchors.fill: parent

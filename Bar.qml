@@ -417,7 +417,10 @@ Item {
         enabled: root.leftZoneRevealed || root.leftZonePinned
         anchors.left: parent.left
         anchors.leftMargin: root.sideMargin + root.cornerHubSlotWidth + root.cornerHubModuleGap
-        y: 0
+        y: (root.leftZoneRevealed || root.leftZonePinned) ? 0 : -4
+        Behavior on y {
+            NumberAnimation { duration: root.motion.standard; easing.type: Easing.OutCubic }
+        }
         spacing: root.moduleGap
         opacity: (root.leftZoneRevealed || root.leftZonePinned)
             ? (root.focusMode ? 0.54 : root.gamingMode ? 0.72 : root.mediaMode ? 0.62 : 1)
@@ -448,7 +451,10 @@ Item {
             NumberAnimation { duration: root.motion.effects; easing.type: Easing.OutCubic }
         }
         anchors.horizontalCenter: parent.horizontalCenter
-        y: 0
+        y: (root.centerZoneRevealed || root.centerZonePinned) ? 0 : -4
+        Behavior on y {
+            NumberAnimation { duration: root.motion.standard; easing.type: Easing.OutCubic }
+        }
         spacing: root.moduleGap
 
         Clock { id: centerClock; barTheme: root; popoutHost: root.popoutHost }
@@ -477,7 +483,10 @@ Item {
         }
         anchors.right: parent.right
         anchors.rightMargin: root.sideMargin
-        y: 0
+        y: (root.rightZoneRevealed || root.rightZonePinned) ? 0 : -4
+        Behavior on y {
+            NumberAnimation { duration: root.motion.standard; easing.type: Easing.OutCubic }
+        }
         spacing: root.moduleGap
 
         PrivacyIndicator { barTheme: root; popoutHost: root.popoutHost }

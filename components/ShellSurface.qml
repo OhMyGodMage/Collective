@@ -85,33 +85,22 @@ PanelWindow {
     // settings.frameOutlineWidth and is intentionally unchanged.
     readonly property int frameThickness: settings && settings.frameEnabled
         ? Math.max(0, settings.frameThickness - 6) : 0
-    readonly property int innerRadius: settings ? settings.frameInnerRadius : 18
-    // v3.8.0: derive the visible enclosure from Niri's actual border geometry
-    // instead of empirical radius compensation.
-    //
-    // Niri: geometry-corner-radius 10 is the border INNER radius; border width
-    // is 2, so the border OUTER radius is 12. With 4px gaps and 5px side/bottom
-    // struts, that border sits 9px from the screen edge. Collective's straight
-    // material edge remains at 8px, leaving the accepted 1px breathing room.
-    // The top uses a 30px reservation with top strut -5.
-    //
-    // Straight-edge geometry and curve separation remain independent:
-    //   the visible frame material is 2px on every edge
-    //   corner offset is 1px (12px Niri radius -> 13px shell inner radius)
-    // The outline stroke is separately configured and is not reduced with the
-    // frame material. The inverted outline hole remains concentric with the fill.
-    readonly property real niriWindowInnerRadius: 10
-    readonly property real niriBorderWidth: 2
-    readonly property real niriBorderOuterRadius: root.niriWindowInnerRadius + root.niriBorderWidth
+    // Living Frame corners intentionally meet the physical screen edges squarely.
+    // The visual SDFs and the input mask use this same zero-radius geometry.
+    readonly property int innerRadius: 0
+    // Straight-edge frame thickness remains independent of corner treatment.
+    // The outer enclosure is deliberately square; panel and drawer body radii
+    // remain controlled by their own geometry.
     readonly property real visualNiriOffset: 2
-    readonly property real visualNiriCornerOffset: 1
+    readonly property real visualInnerRadius: 0
+    readonly property real outlineInnerRadius: 0
     // All four enclosure edges use the requested 2px material thickness. The
     // outline stroke remains a separate unchanged width.
     readonly property real visualFrameThickness: root.frameThickness
     // Preserve the established enclosure/bar geometry contract. Shelves use
     // the tallest live module row plus 8px of lower clearance.
     readonly property real visualBarHeight: Math.max(0, root.barHeight - root.visualNiriOffset)
-    readonly property real visualZoneHeight: Math.max(0, bar ? bar.zoneModuleHeight + 8 : (settings ? settings.moduleHeight + 8 : 34))
+    readonly property real visualZoneHeight: Math.max(0, bar ? bar.zoneModuleHeight + 2 : (settings ? settings.moduleHeight + 2 : 28))
     // One-pixel overlap into the top rail gives each shelf a true frame attachment.
     readonly property real zoneAttachmentY: Math.max(0, root.visualFrameThickness - 1)
     readonly property real visualInnerRadius: root.niriBorderOuterRadius + root.visualNiriCornerOffset
@@ -133,11 +122,6 @@ PanelWindow {
         screenName: root.screenName
     }
 
-    // The bright top-drawer rim never participates in outlineBlobGroup while the
-    // material is moving. It appears only once the shared material morph settles.
-    readonly property bool topDrawerOutlineStable: topDrawer.windowVisible
-        && !topDrawer.busy && topDrawer.morph >= 0.995
-
     // Match the existing modal drawer policy: while Search is open, clicks outside
     // its visible shape are delivered to this shell surface rather than the client.
     readonly property bool shellOutsideClickModal: topDrawer.windowVisible || searchDrawer.windowVisible
@@ -156,7 +140,7 @@ PanelWindow {
         y: root.shellOutsideClickModal ? 0 : root.barHeight
         width: root.shellOutsideClickModal ? 0 : Math.max(0, root.width - root.frameThickness * 2)
         height: root.shellOutsideClickModal ? 0 : Math.max(0, root.height - root.barHeight - root.frameThickness)
-        radius: root.innerRadius
+        radius: root.visualInnerRadius
         intersection: Intersection.Xor
 
         // Only the drawer portion below the bar must be subtracted from the
@@ -245,8 +229,23 @@ PanelWindow {
             borderBottom: root.visualFrameThickness + root.outlineWidth - anchors.margins
         }
 
-        // Top-drawer outline is deliberately detached from outlineBlobGroup.
-
+        // The drawer outline follows the same geometry and SDF union as the
+        // enclosure for the entire opening/closing morph. Because it belongs to
+        // outlineBlobGroup, the shared field removes the internal attachment edge
+        // instead of leaving a transparent seam or drawing a second top border.
+        BlobRect {
+            id: outlineTopBlob
+            x: topDrawer.surfaceX - root.outlineWidth
+            y: topDrawer.surfaceY - root.outlineWidth
+            width: topDrawer.windowVisible
+                ? topDrawer.surfaceWidth + root.outlineWidth * 2 : 0
+            height: topDrawer.windowVisible
+                ? topDrawer.surfaceHeight + root.outlineWidth * 2 : 0
+            group: root.outlineEnabled && topDrawer.windowVisible
+                ? outlineBlobGroup : null
+            radius: topDrawer.bodyRadius + root.outlineWidth
+            deformScale: 0
+        }
 
         BlobRect {
             id: outlineSearchBlob
@@ -427,64 +426,6 @@ PanelWindow {
             stiffness: root.settings ? root.settings.blobStiffness : 200
             damping: root.settings ? root.settings.blobDamping : 16
         }
-
-        // Settled outline only: side walls and bottom arc. The attachment zone has
-        // no synthetic top edge, so it cannot double-line the bar or corner-fill
-        // against the enclosure. Canvas repaints only on discrete settled geometry
-        // or palette changes; it is hidden for the entire drawer morph.
-        // Settled side/bottom outline. Its clipping origin is the REAL visual
-        // top-frame edge, not barHeight, so both side walls physically meet the
-        // enclosure. There is still no synthetic top edge across the attachment.
-        // v3.9.0: settled drawer outline uses the exact native drawer boundary.
-        // The r2 rim expanded its stroke center by another half outline width, so
-        // detached QML outline and SDF material used different coordinates. This
-        // version centers the stroke on surfaceX/surfaceWidth and overlaps only at
-        // the frame join. No top stroke is drawn across the attachment.
-        // v3.9.1: the edge-attached Hub drawer is part of the enclosure's
-        // shared material field. Its left material edge is therefore NOT an exterior
-        // contour and must not get a second inset border. Continue the enclosure's
-        // real left rail instead, while right/bottom strokes sit just outside drawer
-        // material like the native outline field. Interior drawers retain a full rim.
-        // v3.9.2: settled top-drawer outline is native again, but isolated from
-        // outlineEnvelope so it cannot corner-fill into the enclosure and recreate
-        // the historical wedge. It renders behind the shared MATERIAL field; that
-        // material naturally masks every internal attachment edge. No hand-drawn
-        // Canvas join is required, so the visible contour and material share exactly
-        // the same SDF geometry.
-        BlobGroup {
-            id: settledTopDrawerOutlineGroup
-            color: Qt.rgba(root.outlineColor.r, root.outlineColor.g,
-                           root.outlineColor.b, root.outlineOpacity)
-            smoothing: root.settings ? root.settings.blobSmoothing : 20
-            cornerFill: false
-            gradientMode: wallpaperPalette.gradientMode
-            gradientStart: wallpaperPalette.hubColor
-            gradientMid: wallpaperPalette.centerColor
-            gradientEnd: wallpaperPalette.statusColor
-            gradientStrength: wallpaperPalette.frameStrength
-            gradientOriginX: 0
-            gradientOriginY: root.barHeight * 0.5
-            gradientExtentX: Math.max(1, root.width)
-            gradientExtentY: Math.max(1, root.height)
-        }
-
-        BlobRect {
-            id: settledTopDrawerOutline
-            z: -1
-            x: topDrawer.surfaceX - root.outlineWidth
-            y: topDrawer.surfaceY - root.outlineWidth
-            width: root.topDrawerOutlineStable
-                ? topDrawer.surfaceWidth + root.outlineWidth * 2 : 0
-            height: root.topDrawerOutlineStable
-                ? topDrawer.surfaceHeight + root.outlineWidth * 2 : 0
-            group: root.outlineEnabled && root.topDrawerOutlineStable
-                ? settledTopDrawerOutlineGroup : null
-            radius: topDrawer.bodyRadius + root.outlineWidth
-            deformScale: 0
-            stiffness: root.settings ? root.settings.blobStiffness : 200
-            damping: root.settings ? root.settings.blobDamping : 16
-        }
-
 
         BlobRect {
             id: searchBlob

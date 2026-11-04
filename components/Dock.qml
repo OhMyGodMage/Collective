@@ -23,19 +23,20 @@ PanelWindow {
     property bool dragging: false
     property int lastDragTarget: -1
     property real pointerX: -10000
-    property real baseIconSize: 46
-    readonly property real basePitch: Math.max(26, Math.min(58,
-        (root.width - 120) / Math.max(1, root.visibleApps.length) - 15))
-    property real dockHeight: 78
-    property real dockY: root.height - 24 - root.dockHeight
+    property real baseIconSize: 38
+    readonly property real basePitch: Math.max(24, Math.min(52,
+        (root.width - 120) / Math.max(1, root.visibleApps.length) - 13))
+    property real dockHeight: 64
+    // Align the dock's bottom edge with the former shadow's bottom edge.
+    property real dockY: root.height - 16 - root.dockHeight
     // Local pin state lets rapid drag-reorder updates coalesce into one atomic
     // settings write instead of racing the Settings service's single-write gate.
     property var pinnedIds: []
 
     readonly property bool autoHidden: hideTimerTriggered
     property bool hideTimerTriggered: false
-    readonly property real dockWidth: Math.max(116, Math.min(root.width - 32,
-        70 + root.visibleApps.length * (root.basePitch + (root.pointerInside ? 15 : 0))))
+    readonly property real dockWidth: Math.max(108, Math.min(root.width - 32,
+        64 + root.visibleApps.length * (root.basePitch + (root.pointerInside ? 12 : 0))))
     readonly property real dockX: (root.width - root.dockWidth) / 2
     readonly property real popoutWidth: Math.min(root.width - 32, Math.max(340, Math.min(620, root.catalogue.length * 52)))
     readonly property real popoutX: (root.width - root.popoutWidth) / 2
@@ -286,7 +287,7 @@ PanelWindow {
         id: dockContent
         anchors.fill: parent
         opacity: root.autoHidden ? 0 : 1
-        y: root.autoHidden ? 94 : 0
+        y: root.autoHidden ? 80 : 0
 
         Behavior on y {
             NumberAnimation { duration: root.motionSpatial; easing.type: Easing.OutCubic }
@@ -310,18 +311,8 @@ PanelWindow {
             }
         }
 
-        // Capture-free shadow and specular layers keep the dock stable while
-        // preserving the shell's wallpaper-derived material palette. Live
-        // backdrop refraction is intentionally deferred until capture behavior
-        // can be validated independently of Stage's screenshot bridge.
-        Rectangle {
-            x: root.dockX + 3
-            y: root.dockY + 8
-            width: Math.max(1, root.dockWidth - 6)
-            height: root.dockHeight
-            radius: 28
-            color: Qt.rgba(0, 0, 0, 0.34)
-        }
+        // Specular layers preserve the wallpaper-derived glass material without
+        // a detached shadow or a second silhouette beneath the dock.
 
         Rectangle {
             id: glass
@@ -329,7 +320,7 @@ PanelWindow {
             y: root.dockY
             width: root.dockWidth
             height: root.dockHeight
-            radius: 25
+            radius: 22
             Behavior on x { NumberAnimation { duration: root.motionSpatial; easing.type: Easing.OutCubic } }
             Behavior on width { NumberAnimation { duration: root.motionSpatial; easing.type: Easing.OutCubic } }
             color: Qt.rgba(root.glassTint.r, root.glassTint.g, root.glassTint.b, 0.76)
@@ -367,9 +358,9 @@ PanelWindow {
 
         Row {
             id: dockRow
-            x: root.dockX + 12
-            y: root.dockY + 5
-            height: root.dockHeight - 10
+            x: root.dockX + 10
+            y: root.dockY + 4
+            height: root.dockHeight - 8
             spacing: 0
             Behavior on x { NumberAnimation { duration: root.motionSpatial; easing.type: Easing.OutCubic } }
 
@@ -394,8 +385,8 @@ PanelWindow {
 
                     Item {
                         id: iconSlot
-                        width: 54
-                        height: 64
+                        width: 46
+                        height: 52
                         anchors.horizontalCenter: parent.horizontalCenter
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: 1
@@ -415,7 +406,7 @@ PanelWindow {
                         Rectangle {
                             anchors.horizontalCenter: parent.horizontalCenter
                             anchors.bottom: parent.bottom
-                            anchors.bottomMargin: -5
+                            anchors.bottomMargin: -4
                             width: 4
                             height: 4
                             radius: 2
@@ -436,7 +427,7 @@ PanelWindow {
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         anchors.bottom: parent.bottom
-                        anchors.bottomMargin: -12
+                        anchors.bottomMargin: -10
                         width: Math.max(58, appDelegate.width + 12)
                         text: modelData.name
                         color: root.foreground
@@ -491,7 +482,7 @@ PanelWindow {
             }
 
             Item {
-                width: 46
+                width: 40
                 height: dockRow.height
 
                 Rectangle {
@@ -507,7 +498,7 @@ PanelWindow {
                     anchors.centerIn: parent
                     text: "⌄"
                     color: root.foreground
-                    font.pixelSize: 20
+                    font.pixelSize: 18
                     opacity: 0.88
                 }
 
