@@ -95,11 +95,11 @@ PanelWindow {
     // material edge remains at 8px, leaving the accepted 1px breathing room.
     // The top uses a 30px reservation with top strut -5.
     //
-    // Straight-edge inset and curve separation are intentionally decoupled now:
-    //   edge trim remains 2px (10px frame -> 8px material edge)
+    // Straight-edge geometry and curve separation remain independent:
+    //   the visible frame is 4px on every edge
     //   corner offset is 1px (12px Niri radius -> 13px shell inner radius)
-    // The subtraction on the inverted outline is important: its hole moves 1px
-    // inward, so its radius must shrink 1px to remain concentric.
+    // The outline stroke is separately configured and is not reduced with the
+    // frame material. The inverted outline hole remains concentric with the fill.
     readonly property real niriWindowInnerRadius: 10
     readonly property real niriBorderWidth: 2
     readonly property real niriBorderOuterRadius: root.niriWindowInnerRadius + root.niriBorderWidth
