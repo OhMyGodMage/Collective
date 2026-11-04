@@ -35,6 +35,9 @@ class LivingFrameZoneTests(unittest.TestCase):
             self.assertIn(f"readonly property real {zone}ZoneX:", bar)
             self.assertIn(f"readonly property real {zone}ZoneWidth:", bar)
         self.assertNotIn("borderTop: root.visualBarHeight - anchors.margins", shell_surface)
+        self.assertIn("id: zoneMaterialBlobGroup", shell_surface)
+        self.assertIn("group: zoneMaterialBlobGroup", shell_surface)
+        self.assertIn("Local shelves live in their own SDF layer below the stable enclosure.", shell_surface)
 
     def test_expanded_zone_fill_matches_module_height_and_outline_is_stable(self):
         shell_surface = (ROOT / "components/ShellSurface.qml").read_text()
@@ -43,16 +46,26 @@ class LivingFrameZoneTests(unittest.TestCase):
             shell_surface,
         )
         self.assertIn(
-            "readonly property real visualZoneHeight: Math.max(0, settings ? settings.moduleHeight : 26)",
+            "readonly property real visualZoneHeight: Math.max(0, settings ? settings.moduleHeight + 4 : 30)",
             shell_surface,
         )
-        self.assertIn("settings.frameThickness - 2", shell_surface)
+        self.assertIn("settings.frameThickness - 4", shell_surface)
+        self.assertIn("readonly property real visualFrameThickness: root.frameThickness", shell_surface)
+        self.assertIn("readonly property real outlineWidth: settings ? settings.frameOutlineWidth : 1", shell_surface)
 
         outline_block = shell_surface.split(
-            "// Zone outlines share the enclosure SDF.", 1
+            "id: zoneOutlineBlobGroup", 1
         )[1].split("// Top-drawer outline is deliberately detached", 1)[0]
         self.assertEqual(outline_block.count("deformScale: 0"), 3)
         self.assertEqual(outline_block.count("Behavior on height"), 3)
+        self.assertIn("z: -1", outline_block)
+        self.assertIn("group: root.outlineEnabled ? zoneOutlineBlobGroup : null", outline_block)
+
+    def test_frame_is_four_pixels_and_outline_stroke_remains_independent(self):
+        shell_surface = (ROOT / "components/ShellSurface.qml").read_text()
+        self.assertIn("settings.frameThickness - 4", shell_surface)
+        self.assertIn("readonly property real visualFrameThickness: root.frameThickness", shell_surface)
+        self.assertIn("readonly property real outlineWidth: settings ? settings.frameOutlineWidth : 1", shell_surface)
 
     def test_enclosure_uses_one_uniform_visual_thickness_on_all_edges(self):
         shell_surface = (ROOT / "components/ShellSurface.qml").read_text()
