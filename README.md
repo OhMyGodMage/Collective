@@ -4,7 +4,7 @@ Collective is a Quickshell-based desktop shell and interaction environment. This
 
 The project is in an optimization and restructuring pass focused on performance, readable boundaries, reliable candidate testing, and making compositor experiments reversible without sacrificing the features of a retained backend.
 
-> **Development status:** Halley and Hyprland are the only supported compositor adapters. Niri, Scroll, and Triad have been retired from the current source. Labwc is installed but deferred until the Halley/Hyprland architecture is stable. Support is capability-based; adapter presence does not imply every feature has been runtime-tested.
+> **Development status:** Hyprland is the only supported compositor backend. Other compositor integrations have been retired or are unsupported. Support is capability-based; adapter presence does not imply every feature has been runtime-tested.
 
 ## Project goals
 
@@ -42,7 +42,7 @@ Feature availability depends on compositor capabilities and installed system uti
 | Tests and release checks | `tests/`, `scripts/release-audit.py`, `scripts/stage-release-audit.py` | Regression checks and source/release invariants |
 | Restructuring plan | `docs/RESTRUCTURING-PLAN.md` | Approved workstreams, risks, and validation gates |
 
-The intended direction is capability-oriented, not a permanent hard-coded compositor lineup. Generic UI should call the shared interface; it should not need to know which executable or IPC protocol implements an operation. The supported compositor set is deliberately limited to Halley and Hyprland; Labwc remains deferred.
+The intended direction is capability-oriented, not a permanent hard-coded compositor lineup. Generic UI should call the shared interface; it should not need to know which executable or IPC protocol implements an operation. The supported compositor set is Hyprland only; no other compositor backend is maintained.
 
 ## Current runtime and paths
 

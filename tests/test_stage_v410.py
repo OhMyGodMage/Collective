@@ -163,16 +163,14 @@ def test_stage_uses_shared_wallpaper_context_instead_of_fixed_plum_surfaces():
 
 def test_supported_compositor_adapters_preserve_shared_stage_actions():
     facade = read("services/CompositorState.qml")
-    halley = read("services/HalleyState.qml")
     hyprland = read("services/HyprlandState.qml")
-    assert "HalleyState {" in facade
     assert "HyprlandState {" in facade
-    assert "function workspacesForOutput(output)" in halley
+    assert "HalleyState {" not in facade
     shared = read("services/SnapshotCompositorState.qml")
     assert "SnapshotCompositorState {" in hyprland
     assert "function workspacesForOutput(output)" in shared
     assert "root.workspacesForOutput(output)" in hyprland
-    for retired in ["NiriState {", "ScrollState {", "TriadState {", "isNiri", "isScroll", "isTriad"]:
+    for retired in ["HalleyState {", "isHalley", "NiriState {", "ScrollState {", "TriadState {", "isNiri", "isScroll", "isTriad"]:
         assert retired not in facade
 
 
@@ -637,8 +635,6 @@ def test_v480_full_output_stage_and_compositor_facade_contract():
     surface = read("components/ShellSurface.qml")
     stage = read("components/StageSurface.qml")
     facade = read("services/CompositorState.qml")
-    halley = read("services/HalleyState.qml")
-    helper = read("scripts/halley-state.py")
 
     assert 'CompositorState { id: compositorState }' in shell
     assert 'StageSurface {' in shell
@@ -651,38 +647,30 @@ def test_v480_full_output_stage_and_compositor_facade_contract():
     assert 'width: root.stageOwnsInput ? root.width : 0' in stage
     assert 'height: root.stageOwnsInput ? root.height : 0' in stage
 
-    assert 'readonly property bool isHalley' in facade
     assert 'readonly property bool isHyprland' in facade
-    assert 'HalleyState {' in facade
     assert 'HyprlandState {' in facade
     assert 'function cycleWorkspace(delta, output)' in facade
     assert 'function closeWindow(id)' in facade
 
-    assert 'readonly property string compositorName: "Halley"' in halley
-    assert 'readonly property bool supportsMoveWindowToWorkspace: false' in halley
-    assert '["halleyctl", "node", "focus"' in halley
-    assert '["halleyctl", "node", "close"' in halley
-    assert '["halleyctl", "cluster", "slot"' in halley
-    assert 'POLL_SECONDS = 0.70' in helper
-    assert '"context_kind": "field"' in helper
-    assert '"context_kind": "cluster"' in helper
 
 
-def test_v480_halley_does_not_fake_niri_workspace_actions():
+def test_hyprland_only_workspace_presentation_and_actions():
+    facade = read("services/CompositorState.qml")
     workspaces = read("modules/Workspaces.qml")
     window_panel = read("panels/WindowPanel.qml")
     home = read("components/stage/StageHome.qml")
     diorama = read("components/stage/DioramaView.qml")
-
-    assert 'root.compositor.focusWorkspace' in workspaces
-    assert 'root.compositor.cycleWorkspace' in workspaces
-    assert 'Quickshell.execDetached(["niri"' not in workspaces
-    assert 'supportsToggleWindowState' in window_panel
-    assert 'supportsMoveWindowToWorkspace' in window_panel
-    assert 'Quickshell.execDetached(["niri"' not in window_panel
-    assert 'root.halleyMode ? "Field Diorama" : "Workspace Diorama"' in home
-    assert 'root.compositor.supportsMoveWindowToWorkspace' in home
-    assert 'No Halley contexts are available on this output.' in diorama
+    assert "HyprlandState {" in facade
+    assert "HalleyState {" not in facade
+    assert "root.compositor.focusWorkspace" in workspaces
+    assert "root.compositor.cycleWorkspace" in workspaces
+    assert "supportsToggleWindowState" in window_panel
+    assert "supportsMoveWindowToWorkspace" in window_panel
+    assert "Workspace Diorama" in home
+    assert "No workspaces are available on this output." in diorama
+    for source in [facade, workspaces, window_panel, home, diorama]:
+        assert "halleyctl" not in source.lower()
+        assert "Field Diorama" not in source
 
 
 def test_context_osd_preserves_reveal_during_stage_morph():
@@ -1069,7 +1057,7 @@ def test_v4141_cross_compositor_stage_screenshot_bridge_preserves_modal_focus():
     manifest = json.loads(read("collective-release.json"))
     if manifest["version"] not in {"4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.13", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}:
         return
-    assert manifest["features"]["stageCrossCompositorScreenshotBridge"] == 1
+    assert manifest["features"]["stageScreenshotBridge"] == 1
     stage = read("components/stage/StageCanvas.qml")
     helper = read("scripts/stage-screenshot.py")
     surface = read("components/StageSurface.qml")
@@ -1081,9 +1069,7 @@ def test_v4141_cross_compositor_stage_screenshot_bridge_preserves_modal_focus():
     assert 'root.compositor.supportsScreenshotBridge === true' in stage
     assert 'Quickshell.shellDir + "/scripts/stage-screenshot.py"' in stage
     assert 'def normalize_backend(' in helper
-    assert 'def capture_halley(' in helper
     assert 'def capture_region(' in helper
-    assert '"halley-native-menu"' in helper
     assert '"grim-slurp-region"' in helper
     assert 'shell=True' not in helper
     assert 'os.system' not in helper
@@ -2507,7 +2493,7 @@ def test_v41620_frame_wrapped_crown_uses_native_sdf_topology():
         "collectiveFrameWrappedCrown", "hubFrameSdfWrapEnvelope",
         "hubFrameOutlineMaterialTopology", "hubFrameInputEnvelope",
         "hubTopHighlightReadableInset", "collectiveCrownCornerOrigin",
-        "hubDrawerLeftRailAttached", "stageCrossCompositorScreenshotBridge",
+        "hubDrawerLeftRailAttached", "stageScreenshotBridge",
         "adaptiveArtwork", "musicDesktopTransparencyPreserved",
     ]:
         assert features[key] == 1
@@ -2554,7 +2540,7 @@ def test_v41621_exact_protrusion_frame_does_not_expand_shell_geometry():
         "collectiveExactProtrusionFrame", "hubFrameExactBackplateContour",
         "hubFrameNoDesktopOcclusion", "hubFrameSdfEnvelopeRetired",
         "hubTopHighlightReadableInset", "collectiveCrownCornerOrigin",
-        "hubDrawerLeftRailAttached", "stageCrossCompositorScreenshotBridge",
+        "hubDrawerLeftRailAttached", "stageScreenshotBridge",
         "adaptiveArtwork", "musicDesktopTransparencyPreserved",
     ]:
         assert features[key] == 1
@@ -2607,7 +2593,7 @@ def test_v41622_highlight_bounded_crown_trims_tail_and_matches_frame_palette():
         "hubFrameBottomHighlightContour", "hubFrameWallpaperMatched",
         "hubFrameNoDesktopOcclusion", "hubFrameSdfEnvelopeRetired",
         "hubTopHighlightReadableInset", "hubDrawerLeftRailAttached",
-        "stageCrossCompositorScreenshotBridge", "adaptiveArtwork",
+        "stageScreenshotBridge", "adaptiveArtwork",
         "musicDesktopTransparencyPreserved",
     ]:
         assert features[key] == 1
@@ -2655,7 +2641,7 @@ def test_v41623_shell_fitted_crown_retires_frame_continuation_and_adds_left_hook
         "hubBottomLeftReturnHook", "hubNativeFrameEnclosure",
         "hubFrameContinuationRetired", "hubHighlightWhiteLanguage",
         "hubCoreGoldAccent", "hubBodyHighlightBounded",
-        "hubDrawerLeftRailAttached", "stageCrossCompositorScreenshotBridge",
+        "hubDrawerLeftRailAttached", "stageScreenshotBridge",
         "adaptiveArtwork", "musicDesktopTransparencyPreserved",
     ]:
         assert features[key] == 1
@@ -3100,7 +3086,7 @@ def test_v41634_modal_shell_screenshot_bridge_all_compositors():
     assert 'root.compositor.supportsScreenshotBridge === true' in stage
 
     helper = read("scripts/stage-screenshot.py")
-    assert 'SUPPORTED = {"halley", "hyprland"}' in helper
+    assert 'SUPPORTED = {"hyprland"}' in helper
     assert '"engine": "grim-slurp-region"' in helper
     assert "def capture_niri()" not in helper
     assert "niri-native-ui" not in helper

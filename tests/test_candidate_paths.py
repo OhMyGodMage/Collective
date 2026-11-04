@@ -24,7 +24,6 @@ def test_repo_owned_runtime_helpers_resolve_from_active_shell_root() -> None:
     expected = {
         "services/QuickSettingsState.qml": 'Quickshell.shellDir + "/scripts/quick-settings.py"',
         "services/SystemStats.qml": 'Quickshell.shellDir + "/scripts/system-stats"',
-        "services/HalleyState.qml": 'Quickshell.shellDir + "/scripts/halley-state.py"',
         "services/HyprlandState.qml": 'Quickshell.shellDir + "/scripts/compositor-state-bridge.py", "hyprland"',
         "components/WallpaperPickerOverlay.qml": 'Quickshell.shellDir + "/scripts/wallpaper-index.py"',
         "components/ShellSurface.qml": 'Quickshell.shellDir + "/scripts/stage-screenshot.py"',

@@ -167,7 +167,7 @@ Item {
                         width: parent.width
                         spacing: 16
                         Text {
-                            text: (root.compositor && root.compositor.compositorName === "Halley" ? "Context  " : "Workspace  ")
+                            text: "Workspace  "
                                 + (root.workspace && root.compositor
                                 ? root.compositor.workspaceLabel(root.workspace, root.settings) : "—")
                             color: root.theme.drawer.text

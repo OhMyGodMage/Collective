@@ -188,7 +188,7 @@ DrawerPage {
         }
         Text {
             width: parent.width; wrapMode: Text.WordWrap
-            text: "Stage uses app identities and your real Niri layout. Window video previews are unavailable on this runtime. Native Overview remains on Mod+Tab."
+            text: "Stage uses app identities and your real Hyprland workspace layout. Window video previews are unavailable on this runtime. Native Overview remains on Mod+Tab."
             color: root.theme.drawer.muted; font.pixelSize: 12
         }
         Text {

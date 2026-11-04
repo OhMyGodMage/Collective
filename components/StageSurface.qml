@@ -6,7 +6,7 @@ import "stage"
 // Stage is a true output-sized modal shell surface.
 //
 // It deliberately does not share ShellSurface's frame/bar layer-shell window,
-// so compositor reservations, frame insets and Niri-specific enclosure geometry
+// so compositor reservations, frame insets and compositor-independent enclosure geometry
 // cannot reduce the Stage canvas. Internal Stage views may still choose their
 // own content margins, but the visual/input plane always spans the full output.
 PanelWindow {

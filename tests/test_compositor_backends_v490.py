@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -19,19 +20,17 @@ def load_bridge():
     return module
 
 
-def test_facade_registers_only_halley_and_hyprland():
+def test_facade_registers_only_hyprland():
     source = read("services/CompositorState.qml")
     for fragment in [
         'Quickshell.env("XDG_CURRENT_DESKTOP")',
         'Quickshell.env("XDG_SESSION_DESKTOP")',
-        "readonly property bool isHalley:",
         "readonly property bool isHyprland:",
-        "HalleyState {",
         "HyprlandState {",
         "readonly property var backend:",
     ]:
         assert fragment in source
-    for retired in ["TRIAD_SESSION_ID", "isTriad", "isScroll", "isNiri",
+    for retired in ["isHalley", "HalleyState {", "halleyctl", "TRIAD_SESSION_ID", "isTriad", "isScroll", "isNiri",
                     "ScrollState {", "TriadState {", "NiriState {"]:
         assert retired not in source
 
@@ -104,11 +103,13 @@ def test_screenshot_capability_is_exposed_by_supported_backends():
     facade = read("services/CompositorState.qml")
     snapshot = read("services/SnapshotCompositorState.qml")
     hyprland = read("services/HyprlandState.qml")
-    halley = read("services/HalleyState.qml")
     assert "readonly property bool supportsScreenshotBridge:" in facade
     assert "property bool supportsScreenshotBridge: false" in snapshot
     assert "supportsScreenshotBridge: true" in hyprland
-    assert "supportsScreenshotBridge: true" in halley
+    assert not (ROOT / "services/HalleyState.qml").exists()
+    assert not (ROOT / "scripts/halley-state.py").exists()
+    deploy = json.loads(read("collective-deploy.json"))
+    assert "scripts/halley-state.py" not in deploy["scripts"]
 
 
 def test_facade_forwards_events_only_from_selected_backend():

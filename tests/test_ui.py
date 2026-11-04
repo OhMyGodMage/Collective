@@ -198,13 +198,13 @@ Item {
         property string powerProfile: "balanced"
         function runProfileProbe() {}
     }
-    QtObject { id: niri; objectName: "niriState"; property int focusedWindowId: -1; property var windows: []; property var workspaces: []; property string focusedTitle: "Desktop" }
+    QtObject { id: compositor; objectName: "compositorState"; property int focusedWindowId: -1; property var windows: []; property var workspaces: []; property string focusedTitle: "Desktop" }
     QtObject { id: win; function itemPosition(item) {return {x: item ? item.mapToItem(null,0,0).x : 180, y: 4}} }
     Rectangle { width: parent.width; height: 30; color: bar.background }
     Collective.Bar {
         id: bar; objectName: "bar"
         width: parent.width; height: 30
-        settings: settings; stats: stats; compositor: niri; barWindow: win; popoutHost: drawer; screenName: "DP-1"
+        settings: settings; stats: stats; compositor: compositor; barWindow: win; popoutHost: drawer; screenName: "DP-1"
     }
     LivingFrame { theme: bar; popoutHost: drawer; anchors.fill: parent }
     ContextOsd { bar: bar; theme: bar; z: 3 }
@@ -321,7 +321,7 @@ class UI(unittest.TestCase):
         self.view.show()
         QTest.qWait(30)
         self.engine = self.view.engine()
-        for name in ['drawer', 'settings', 'bar', 'stats', 'profileSwitcher', 'audioPanel', 'audioOutput', 'audioInput', 'systemCpuCard', 'systemRamCard', 'systemGpuCard', 'systemVramCard', 'collectiveRuntime', 'niriState', 'windowContext', 'configurationLab', 'workspaceRail', 'workspaceEnhancer', 'globalSettingsFile']:
+        for name in ['drawer', 'settings', 'bar', 'stats', 'profileSwitcher', 'audioPanel', 'audioOutput', 'audioInput', 'systemCpuCard', 'systemRamCard', 'systemGpuCard', 'systemVramCard', 'collectiveRuntime', 'compositorState', 'windowContext', 'configurationLab', 'workspaceRail', 'workspaceEnhancer', 'globalSettingsFile']:
             obj = self.view.rootObject().findChild(QObject, name)
             self.assertIsNotNone(obj, name)
             self.engine.globalObject().setProperty(name, self.engine.newQObject(obj))
@@ -490,11 +490,11 @@ class UI(unittest.TestCase):
         self.assertEqual(errors, [])
 
     def test_context_tracks_actual_focus_id_and_has_one_surface(self):
-        self.js('niriState.windows=[{id:10,app_id:"org.mozilla.firefox",title:"Docs",is_focused:true},{id:20,app_id:"foot",title:"Terminal",is_focused:false}]; niriState.focusedWindowId=20')
+        self.js('compositorState.windows=[{id:10,app_id:"org.mozilla.firefox",title:"Docs",is_focused:true},{id:20,app_id:"foot",title:"Terminal",is_focused:false}]; compositorState.focusedWindowId=20')
         self.assertEqual(self.js('bar.contextTitle'),'Terminal')
         self.assertEqual(self.js('bar.contextApp'),'foot')
         self.assertEqual(self.js('windowContext.appLabel'),'foot')
-        self.js('niriState.focusedWindowId=10')
+        self.js('compositorState.focusedWindowId=10')
         self.assertEqual(self.js('bar.contextTitle'),'Docs')
         self.view.resize(1920,1080)
         QTest.qWait(50)
@@ -507,12 +507,12 @@ class UI(unittest.TestCase):
         self.js('settings.workspaceIcons={work:"X"}')
         self.assertEqual(self.js('workspaceRail.displayLabel({name:"work",idx:2})'),'X')
         self.assertEqual(self.js('workspaceRail.displayLabel({name:"personal",idx:4})'),'personal')
-        self.js('niriState.workspaces=[{id:1,idx:1,name:"main",is_focused:true},{id:2,idx:2,is_focused:false}]')
-        self.js('niriState.workspaces=[{id:1,idx:1,name:"main",is_focused:false},{id:2,idx:2,is_focused:true}]')
+        self.js('compositorState.workspaces=[{id:1,idx:1,name:"main",is_focused:true},{id:2,idx:2,is_focused:false}]')
+        self.js('compositorState.workspaces=[{id:1,idx:1,name:"main",is_focused:false},{id:2,idx:2,is_focused:true}]')
         self.assertEqual(self.js('workspaceEnhancer.direction'),1)
         QTest.qWait(580)
         self.assertEqual(self.js('workspaceEnhancer.trail'),0)
-        self.js('settings.sceneMode="gaming"; niriState.workspaces=[{id:1,idx:1,is_focused:true},{id:2,idx:2,is_focused:false}]')
+        self.js('settings.sceneMode="gaming"; compositorState.workspaces=[{id:1,idx:1,is_focused:true},{id:2,idx:2,is_focused:false}]')
         self.assertEqual(self.js('workspaceEnhancer.direction'),-1)
         self.assertEqual(self.js('workspaceEnhancer.trail'),0)
 

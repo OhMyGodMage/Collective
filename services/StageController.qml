@@ -6,7 +6,7 @@ import Quickshell.Services.Mpris
 //
 // Rich Stage UI remains lazy-loaded by the per-output StageSurface. Timeline is intentionally
 // a small, bounded session model fed only from signals already present in the
-// shell (Niri event stream, MPRIS, Stage and scene changes).
+// shell (compositor event stream, MPRIS, Stage and scene changes).
 QtObject {
     id: root
 

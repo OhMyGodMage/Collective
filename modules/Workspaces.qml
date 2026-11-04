@@ -4,7 +4,7 @@ import "../components"
 
 // Collective context rail. It represents compositor-native context identity and
 // focus state, not miniature window layouts. Every compositor backend normalizes
-// its native context identity here; Halley uniquely exposes Field + Cluster slots.
+// its native workspace identity here.
 Item {
     id: root
 
@@ -66,11 +66,6 @@ Item {
         const name = String(workspace && workspace.name || "")
         const key = name.toLowerCase()
         const index = workspaceIndex(workspace)
-        if (root.compositor && root.compositor.compositorName === "Halley") {
-            if (String(workspace && workspace.context_kind || "") === "field")
-                return "F"
-            return index > 0 ? root.romanNumeral(index) : "C"
-        }
         const settings = root.barTheme ? root.barTheme.settings : null
         const icons = settings && settings.workspaceIcons ? settings.workspaceIcons : {}
         const labels = settings && settings.workspaceLabels ? settings.workspaceLabels : {main: "1"}
@@ -96,10 +91,8 @@ Item {
         const name = String(workspace.name || "")
         const index = root.workspaceIndex(workspace)
         const count = root.windowCountForWorkspace(workspace)
-        const halley = root.compositor && root.compositor.compositorName === "Halley"
-        const kind = String(workspace.context_kind || "")
-        const identity = name.length > 0 ? name : (halley ? "Context " + index : "Workspace " + index)
-        const type = halley ? (kind === "field" ? "Field" : "Cluster " + index) + " · " : ""
+        const identity = name.length > 0 ? name : "Workspace " + index
+        const type = ""
         const status = workspace.is_urgent ? " · urgent" : workspace.is_focused ? " · current" : ""
         return type + identity + " · " + count + " window" + (count === 1 ? "" : "s") + status
     }

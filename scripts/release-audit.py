@@ -54,7 +54,6 @@ required = [
     "services/Settings.qml",
     "services/SceneController.qml",
     "services/CompositorState.qml",
-    "services/HalleyState.qml",
     "scripts/launch-candidate.sh",
 ]
 for rel in required:
@@ -2061,23 +2060,29 @@ for fragment in [
 if "Timer {" in observatory_v470 or "Process {" in observatory_v470:
     raise SystemExit("v4.7 Observatory introduced polling/process helpers")
 
-# Current compositor contract: Halley and Hyprland only.
+# Current compositor contract: Hyprland only.
 compositor = (ROOT / "services/CompositorState.qml").read_text()
 for fragment in [
     'Quickshell.env("XDG_SESSION_DESKTOP")',
-    'readonly property bool isHalley:',
     'readonly property bool isHyprland:',
-    'HalleyState {',
     'HyprlandState {',
     'readonly property var backend:',
     'readonly property var focusedWindowId:',
 ]:
     if fragment not in compositor:
         raise SystemExit(f"compositor facade guard missing: {fragment}")
-for retired in ['TRIAD_SESSION_ID', 'isScroll', 'isTriad', 'isNiri',
+for retired in ['isHalley', 'HalleyState {', 'halleyctl',
+                'TRIAD_SESSION_ID', 'isScroll', 'isTriad', 'isNiri',
                 'ScrollState {', 'TriadState {', 'NiriState {']:
     if retired in compositor:
         raise SystemExit(f"retired compositor registration remains: {retired}")
+
+for retired_path in ["services/HalleyState.qml", "scripts/halley-state.py"]:
+    if (ROOT / retired_path).exists():
+        raise SystemExit(f"retired Halley backend file remains: {retired_path}")
+deploy_manifest = json.loads((ROOT / "collective-deploy.json").read_text())
+if "scripts/halley-state.py" in deploy_manifest.get("scripts", []):
+    raise SystemExit("retired Halley helper remains in runtime packaging manifest")
 
 snapshot_backend = (ROOT / "services/SnapshotCompositorState.qml").read_text()
 for fragment in [
@@ -2094,7 +2099,6 @@ if 'repeat: true' in snapshot_backend:
 
 for rel, name in [
     ("services/HyprlandState.qml", "Hyprland"),
-    ("services/HalleyState.qml", "Halley"),
 ]:
     source = (ROOT / rel).read_text()
     if f'compositorName: "{name}"' not in source:
@@ -2540,7 +2544,7 @@ for fragment in [
 # Collective v4.14.1 — Stage-exclusive cross-compositor screenshot bridge.
 manifest_v4141 = json.loads((ROOT / "collective-release.json").read_text())
 if manifest_v4141.get("version") in {"4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}:
-    if manifest_v4141.get("features", {}).get("stageCrossCompositorScreenshotBridge") != 1:
+    if manifest_v4141.get("features", {}).get("stageScreenshotBridge") != 1:
         raise SystemExit("v4.14.1 cross-compositor screenshot bridge feature missing")
     stage_v4141 = (ROOT / "components/stage/StageCanvas.qml").read_text()
     helper_v4141 = (ROOT / "scripts/stage-screenshot.py").read_text()
@@ -2552,8 +2556,8 @@ if manifest_v4141.get("version") in {"4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.
         if fragment not in stage_v4141:
             raise SystemExit(f"v4.14.1 Stage screenshot bridge marker missing: {fragment}")
     for fragment in [
-        'def normalize_backend(', 'def capture_halley(', 'def capture_region(',
-        '"halley-native-menu"', '"grim-slurp-region"',
+        'SUPPORTED = {"hyprland"}', 'def normalize_backend(', 'def capture_region(',
+        '"grim-slurp-region"',
     ]:
         if fragment not in helper_v4141:
             raise SystemExit(f"v4.14.1 screenshot dispatcher marker missing: {fragment}")
@@ -2597,7 +2601,7 @@ if manifest_v41634.get("version") == "4.16.34":
         raise SystemExit("v4.16.34 Stage screenshot capability gate missing")
 
     helper_v41634 = (ROOT / "scripts/stage-screenshot.py").read_text()
-    for fragment in ['SUPPORTED = {"halley", "hyprland"}', '"engine": "grim-slurp-region"']:
+    for fragment in ['SUPPORTED = {"hyprland"}', '"engine": "grim-slurp-region"']:
         if fragment not in helper_v41634:
             raise SystemExit(f"v4.16.34 screenshot dispatcher marker missing: {fragment}")
     if "capture_niri" in helper_v41634 or "niri-native-ui" in helper_v41634:
@@ -2663,7 +2667,7 @@ if manifest_v41636.get("version") in {"4.16.36", "4.17.3", "4.17.4"}:
     shell_text = (ROOT / "shell.qml").read_text(encoding="utf-8")
     for marker in ['target: "wallpaper-picker"', "WallpaperPickerOverlay {",
                    '"$var.mod+m" "qs -c collective ipc call wallpaper-picker toggle"']:
-        # The Halley binding is validated by the versioned installer, not by this project-only audit.
+        # The wallpaper-picker keybinding is validated by the versioned installer, not by this project-only audit.
         if marker != '"$var.mod+m" "qs -c collective ipc call wallpaper-picker toggle"' and marker not in shell_text:
             raise SystemExit("v4.16.36 shell integration marker missing: " + marker)
     if "WallpaperPickerOverlay" in (ROOT / "components/PopoutHost.qml").read_text(encoding="utf-8"):

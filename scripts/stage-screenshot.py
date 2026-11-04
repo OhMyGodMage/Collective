@@ -16,13 +16,11 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-SUPPORTED = {"halley", "hyprland"}
+SUPPORTED = {"hyprland"}
 
 
 def normalize_backend(value: str | None) -> str:
     text = (value or "").strip().lower()
-    if "halley" in text:
-        return "halley"
     if "hypr" in text:
         return "hyprland"
     return text or "unknown"
@@ -36,12 +34,6 @@ def detect_backend() -> str:
 
 def plan_for(backend: str) -> dict[str, object]:
     backend = normalize_backend(backend)
-    if backend == "halley":
-        return {
-            "backend": backend,
-            "engine": "halley-native-menu",
-            "command": ["halleyctl", "capture", "menu"],
-        }
     if backend == "hyprland":
         return {
             "backend": backend,
@@ -67,11 +59,6 @@ def screenshot_path() -> Path:
     directory.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S-%f")[:-3]
     return directory / f"collective-stage-screenshot-{stamp}.png"
-
-
-def capture_halley() -> int:
-    halleyctl = require("halleyctl")
-    return subprocess.run([halleyctl, "capture", "menu"], check=False).returncode
 
 
 def capture_region() -> int:
@@ -109,8 +96,6 @@ def main() -> int:
         print(json.dumps(plan, sort_keys=True))
         return 0 if backend in SUPPORTED else 2
 
-    if backend == "halley":
-        return capture_halley()
     if backend == "hyprland":
         return capture_region()
     raise RuntimeError(f"unsupported Collective screenshot compositor: {backend}")
