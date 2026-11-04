@@ -27,14 +27,40 @@ class LivingFrameZoneTests(unittest.TestCase):
     def test_shared_material_uses_a_thin_rail_and_local_zone_surfaces(self):
         shell_surface = (ROOT / "components/ShellSurface.qml").read_text()
         bar = (ROOT / "Bar.qml").read_text()
-        self.assertIn("borderTop: root.visualSideThickness - anchors.margins", shell_surface)
-        self.assertIn("borderTop: root.visualSideThickness + root.outlineWidth - anchors.margins", shell_surface)
+        self.assertIn("borderTop: root.visualFrameThickness - anchors.margins", shell_surface)
+        self.assertIn("borderTop: root.visualFrameThickness + root.outlineWidth - anchors.margins", shell_surface)
         for zone in ("left", "center", "right"):
             self.assertIn(f"bar.{zone}ZoneActive ? root.visualBarHeight", shell_surface)
             self.assertIn(f"readonly property bool {zone}ZoneActive:", bar)
             self.assertIn(f"readonly property real {zone}ZoneX:", bar)
             self.assertIn(f"readonly property real {zone}ZoneWidth:", bar)
         self.assertNotIn("borderTop: root.visualBarHeight - anchors.margins", shell_surface)
+
+    def test_expanded_zone_fill_matches_module_height_and_outline_is_stable(self):
+        shell_surface = (ROOT / "components/ShellSurface.qml").read_text()
+        self.assertIn(
+            "readonly property real visualBarHeight: Math.max(0, settings ? settings.moduleHeight : 26)",
+            shell_surface,
+        )
+        self.assertIn("settings.frameThickness - 2", shell_surface)
+
+        outline_block = shell_surface.split(
+            "// Zone outlines share the enclosure SDF.", 1
+        )[1].split("// Top-drawer outline is deliberately detached", 1)[0]
+        self.assertEqual(outline_block.count("deformScale: 0"), 3)
+        self.assertEqual(outline_block.count("Behavior on height"), 3)
+
+    def test_enclosure_uses_one_uniform_visual_thickness_on_all_edges(self):
+        shell_surface = (ROOT / "components/ShellSurface.qml").read_text()
+        for edge in ("borderLeft", "borderRight", "borderTop", "borderBottom"):
+            self.assertIn(
+                f"{edge}: root.visualFrameThickness - anchors.margins",
+                shell_surface,
+            )
+            self.assertIn(
+                f"{edge}: root.visualFrameThickness + root.outlineWidth - anchors.margins",
+                shell_surface,
+            )
 
     def test_existing_drawer_categories_keep_their_origin_zone_visible(self):
         bar = (ROOT / "Bar.qml").read_text()
