@@ -65,9 +65,34 @@ Item {
 
     function updateZoneHover(x, y) {
         const inBar = y >= 0 && y <= root.barHeight
-        setZonePointer("left", inBar && x >= leftModules.x && x <= leftModules.x + leftModules.width)
-        setZonePointer("center", inBar && x >= centerModules.x && x <= centerModules.x + centerModules.width)
-        setZonePointer("right", inBar && x >= rightModules.x && x <= rightModules.x + rightModules.width)
+        const inLeft = inBar && x >= leftModules.x && x <= leftModules.x + leftModules.width
+        const inCenter = inBar && x >= centerModules.x && x <= centerModules.x + centerModules.width
+        const inRight = inBar && x >= rightModules.x && x <= rightModules.x + rightModules.width
+        let selected = ""
+        let nearestDistance = Number.POSITIVE_INFINITY
+
+        if (inLeft) {
+            selected = "left"
+            nearestDistance = Math.abs(x - (leftModules.x + leftModules.width / 2))
+        }
+        if (inCenter) {
+            const distance = Math.abs(x - (centerModules.x + centerModules.width / 2))
+            if (distance < nearestDistance) {
+                selected = "center"
+                nearestDistance = distance
+            }
+        }
+        if (inRight) {
+            const distance = Math.abs(x - (rightModules.x + rightModules.width / 2))
+            if (distance < nearestDistance)
+                selected = "right"
+        }
+
+        // Compact outputs can place zone bounds close together. Reveal only the
+        // nearest zone when bounds overlap, rather than exposing two clusters.
+        setZonePointer("left", selected === "left")
+        setZonePointer("center", selected === "center")
+        setZonePointer("right", selected === "right")
     }
 
     function setZonePointer(zone, inside) {
