@@ -24,25 +24,52 @@ class LivingFrameZoneTests(unittest.TestCase):
         self.assertIn("opacity: (root.centerZoneRevealed || root.centerZonePinned) ? 1 : 0", bar)
         self.assertIn("opacity: (root.rightZoneRevealed || root.rightZonePinned) ? 1 : 0", bar)
 
-    def test_shared_material_uses_a_thin_rail_and_local_zone_surfaces(self):
+    def test_zone_surfaces_join_the_enclosure_material_and_outline_fields(self):
         shell_surface = (ROOT / "components/ShellSurface.qml").read_text()
         bar = (ROOT / "Bar.qml").read_text()
-        self.assertIn("borderTop: root.visualFrameThickness - anchors.margins", shell_surface)
-        self.assertIn("borderTop: root.visualFrameThickness + root.outlineWidth - anchors.margins", shell_surface)
+
+        self.assertIn("id: outlineBlobGroup", shell_surface)
+        self.assertIn("id: blobGroup", shell_surface)
+        self.assertIn("readonly property real zoneAttachmentY: Math.max(0, root.visualFrameThickness - 1)", shell_surface)
+        self.assertNotIn("zoneMaterialBlobGroup", shell_surface)
+        self.assertNotIn("leftZoneOutlineGroup", shell_surface)
+        self.assertNotIn("centerZoneOutlineGroup", shell_surface)
+        self.assertNotIn("rightZoneOutlineGroup", shell_surface)
+
         for zone in ("left", "center", "right"):
+            self.assertIn(f"id: {zone}ZoneMaterial", shell_surface)
+            self.assertIn(f"id: {zone}ZoneOutline", shell_surface)
             self.assertIn(f"bar.{zone}ZoneActive ? root.visualZoneHeight", shell_surface)
             self.assertIn(f"readonly property bool {zone}ZoneActive:", bar)
             self.assertIn(f"readonly property real {zone}ZoneX:", bar)
             self.assertIn(f"readonly property real {zone}ZoneWidth:", bar)
-        self.assertNotIn("borderTop: root.visualBarHeight - anchors.margins", shell_surface)
-        self.assertIn("id: zoneMaterialBlobGroup", shell_surface)
-        self.assertIn("color: root.shellColor", shell_surface)
+            self.assertIn("group: height > 0 ? blobGroup : null", shell_surface)
+            self.assertIn(
+                f"? outlineBlobGroup : null",
+                shell_surface,
+            )
+        self.assertEqual(shell_surface.count("group: height > 0 ? blobGroup : null"), 3)
+        self.assertEqual(shell_surface.count("? outlineBlobGroup : null"), 3)
         self.assertIn("gradientStart: wallpaperPalette.materialHubColor", shell_surface)
-        self.assertEqual(shell_surface.count("group: height > 0 ? zoneMaterialBlobGroup : null"), 3)
-        self.assertIn("Local shelf material overlays the enclosure rail.", shell_surface)
         self.assertIn("readonly property real zoneModuleHeight: Math.max(", bar)
 
-    def test_expanded_zone_fill_matches_module_height_and_outline_is_stable(self):
+    def test_zone_outline_overlaps_frame_and_expands_material_by_stroke_width(self):
+        shell_surface = (ROOT / "components/ShellSurface.qml").read_text()
+        for zone in ("left", "center", "right"):
+            self.assertIn(f"x: {zone}ZoneMaterial.x - root.outlineWidth", shell_surface)
+            self.assertIn(f"y: {zone}ZoneMaterial.y - root.outlineWidth", shell_surface)
+            self.assertIn(
+                f"width: {zone}ZoneMaterial.width + root.outlineWidth * 2",
+                shell_surface,
+            )
+            self.assertIn(
+                f"{zone}ZoneMaterial.height + root.outlineWidth * 2 : 0",
+                shell_surface,
+            )
+            self.assertIn(f"topLeftRadius: 0", shell_surface)
+            self.assertIn(f"topRightRadius: 0", shell_surface)
+
+    def test_expanded_zone_fill_matches_module_height(self):
         shell_surface = (ROOT / "components/ShellSurface.qml").read_text()
         self.assertIn(
             "readonly property real visualBarHeight: Math.max(0, root.barHeight - root.visualNiriOffset)",
@@ -55,27 +82,6 @@ class LivingFrameZoneTests(unittest.TestCase):
         self.assertIn("settings.frameThickness - 6", shell_surface)
         self.assertIn("readonly property real visualFrameThickness: root.frameThickness", shell_surface)
         self.assertIn("readonly property real outlineWidth: settings ? settings.frameOutlineWidth : 1", shell_surface)
-
-        outline_block = shell_surface.split(
-            "// Each zone outline is a solid SDF silhouette", 1
-        )[1].split("// Local shelf material overlays the enclosure rail.", 1)[0]
-        self.assertEqual(outline_block.count("BlobGroup {"), 3)
-        self.assertEqual(outline_block.count("BlobRect {"), 3)
-        self.assertNotIn("BlobInvertedRect {", outline_block)
-        self.assertEqual(outline_block.count("deformScale: 0"), 3)
-        self.assertEqual(outline_block.count("topLeftRadius: 0"), 3)
-        self.assertEqual(outline_block.count("topRightRadius: 0"), 3)
-        for zone in ("left", "center", "right"):
-            self.assertIn(f"id: {zone}ZoneOutlineGroup", outline_block)
-            self.assertIn(
-                f"group: root.outlineEnabled && {zone}ZoneMaterial.height > 0 ? {zone}ZoneOutlineGroup : null",
-                outline_block,
-            )
-        self.assertLess(
-            shell_surface.index("// Each zone outline is a solid SDF silhouette"),
-            shell_surface.index("// Local shelf material overlays the enclosure rail."),
-        )
-        self.assertEqual(shell_surface.count("group: height > 0 ? zoneMaterialBlobGroup : null"), 3)
 
     def test_subpixel_size_animation_invalidates_native_sdf_geometry(self):
         blob_shape = (ROOT / "plugin/src/Blobs/blobshape.cpp").read_text()
