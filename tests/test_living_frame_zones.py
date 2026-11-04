@@ -40,6 +40,9 @@ class LivingFrameZoneTests(unittest.TestCase):
         shell_surface = (ROOT / "components/ShellSurface.qml").read_text()
         self.assertIn(
             "readonly property real visualBarHeight: Math.max(0, root.barHeight - root.visualNiriOffset)",
+            shell_surface,
+        )
+        self.assertIn(
             "readonly property real visualZoneHeight: Math.max(0, settings ? settings.moduleHeight : 26)",
             shell_surface,
         )
