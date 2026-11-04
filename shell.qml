@@ -135,6 +135,17 @@ ShellRoot {
                 screenName: screenScope.modelData ? screenScope.modelData.name : ""
             }
 
+            Dock {
+                screenTarget: screenScope.modelData
+                compositor: compositorState
+                settings: globalSettings
+                theme: shellSurface.stageTheme
+                screenName: screenScope.modelData ? String(screenScope.modelData.name || "") : ""
+                suppressed: shellSurface.dockSuppressed
+                    || (wallpaperPickerController.open
+                        && wallpaperPickerController.targetScreenName === String(screenScope.modelData ? screenScope.modelData.name || "" : ""))
+            }
+
             StageSurface {
                 id: stageSurface
                 screenTarget: screenScope.modelData

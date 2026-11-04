@@ -13,6 +13,7 @@
   ],
   "scripts": [
     "scripts/compositor-state-bridge.py",
+    "scripts/dock-apps.py",
     "scripts/halley-state.py",
     "scripts/media-action.py",
     "scripts/quick-settings.py",

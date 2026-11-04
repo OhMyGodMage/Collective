@@ -1,0 +1,712 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import Quickshell.Widgets
+
+PanelWindow {
+    id: root
+
+    property var screenTarget
+    property var compositor
+    property var settings
+    property var theme
+    property string screenName: ""
+    property bool suppressed: false
+
+    property var catalogue: []
+    property bool catalogueReady: false
+    property bool groupsOpen: false
+    property string selectedCategory: "All"
+    property bool pointerInside: false
+    property bool edgeHovered: false
+    property bool dragging: false
+    property int lastDragTarget: -1
+    property real pointerX: -10000
+    property real baseIconSize: 46
+    readonly property real basePitch: Math.max(26, Math.min(58,
+        (root.width - 120) / Math.max(1, root.visibleApps.length) - 15))
+    property real dockHeight: 78
+    property real dockY: root.height - 24 - root.dockHeight
+    // Local pin state lets rapid drag-reorder updates coalesce into one atomic
+    // settings write instead of racing the Settings service's single-write gate.
+    property var pinnedIds: []
+
+    readonly property bool autoHidden: hideTimerTriggered
+    property bool hideTimerTriggered: false
+    readonly property real dockWidth: Math.max(116, Math.min(root.width - 32,
+        70 + root.visibleApps.length * (root.basePitch + (root.pointerInside ? 15 : 0))))
+    readonly property real dockX: (root.width - root.dockWidth) / 2
+    readonly property real popoutWidth: Math.min(root.width - 32, Math.max(340, Math.min(620, root.catalogue.length * 52)))
+    readonly property real popoutX: (root.width - root.popoutWidth) / 2
+    readonly property var appCategories: {
+        const values = ["All"]
+        for (const app of root.catalogue) {
+            const category = app && Array.isArray(app.categories) ? String(app.categories[0] || "") : ""
+            if (category && values.indexOf(category) < 0 && values.length < 8)
+                values.push(category)
+        }
+        return values
+    }
+    readonly property var groupedCatalogue: root.selectedCategory === "All"
+        ? root.catalogue
+        : root.catalogue.filter(app => Array.isArray(app.categories) && app.categories.indexOf(root.selectedCategory) >= 0)
+    readonly property var windowsOnScreen: {
+        if (!root.compositor || !Array.isArray(root.compositor.windows))
+            return []
+        return root.compositor.windows.filter(win => win
+            && (!root.screenName || !win.output || String(win.output) === root.screenName))
+    }
+    readonly property var visibleApps: {
+        const result = []
+        const used = {}
+        const pins = Array.isArray(root.pinnedIds) ? root.pinnedIds : []
+        for (let i = 0; i < pins.length; ++i) {
+            const app = root.catalogue.find(item => item && item.id === pins[i])
+            if (!app)
+                continue
+            const matches = root.windowsForApp(app)
+            result.push(Object.assign({}, app, {windows: matches, pinned: true}))
+            used[app.id] = true
+        }
+        for (const win of root.windowsOnScreen) {
+            const app = root.appForWindow(win)
+            if (app && !used[app.id]) {
+                result.push(Object.assign({}, app, {windows: root.windowsForApp(app), pinned: false}))
+                used[app.id] = true
+            } else if (!app) {
+                const raw = String(win.app_id || "application-x-executable")
+                const id = "window:" + raw.toLowerCase()
+                if (!used[id]) {
+                    result.push({
+                        id: id, name: raw, icon: raw, aliases: [raw.toLowerCase()],
+                        windows: root.windowsForAppId(raw), pinned: false, transient: true
+                    })
+                    used[id] = true
+                }
+            }
+        }
+        return result
+    }
+    readonly property color glassTint: theme && typeof theme.wallpaperMaterialAt === "function"
+        ? theme.wallpaperMaterialAt(0.5) : (settings ? settings.materialColor : "#241d2b")
+    readonly property color glassEdge: theme && typeof theme.wallpaperFrameAt === "function"
+        ? theme.wallpaperFrameAt(0.5) : (settings ? settings.borderColor : "#ffffff")
+    readonly property color glassAccent: theme ? theme.goldLight : (settings ? settings.accentColor : "#c1a36a")
+    readonly property color foreground: theme ? theme.text : (settings ? settings.textColor : "#ffffff")
+    readonly property int motionFast: theme && theme.motion ? theme.motion.fast : 110
+    readonly property int motionSpatial: theme && theme.motion ? theme.motion.spatial : 320
+
+    screen: screenTarget
+    anchors { left: true; right: true; bottom: true }
+    implicitHeight: 420
+    exclusiveZone: 0
+    color: "transparent"
+    visible: !!root.compositor && root.compositor.isHyprland && !root.suppressed
+    focusable: false
+    WlrLayershell.layer: WlrLayer.Top
+    WlrLayershell.exclusionMode: ExclusionMode.Ignore
+
+    // Only the dock and (when open) its compact app-group panel accept input.
+    // When hidden, a two-pixel bottom-edge target remains for reveal.
+    mask: Region {
+        // The dock is the base input region. The app shelf is unioned into it
+        // only while open, leaving the space between them click-through.
+        x: root.autoHidden ? 0 : root.dockX
+        y: root.autoHidden ? root.height - 2 : root.dockY
+        width: root.autoHidden ? root.width : root.dockWidth
+        height: root.autoHidden ? 2 : root.dockHeight
+
+        Region {
+            x: root.popoutX
+            y: 18
+            width: root.groupsOpen && !root.autoHidden ? root.popoutWidth : 0
+            height: root.groupsOpen && !root.autoHidden ? 280 : 0
+            intersection: Intersection.Combine
+        }
+    }
+
+    function normalizeIdentity(value) {
+        return String(value || "").toLowerCase().replace(/\.desktop$/, "").replace(/[^a-z0-9]/g, "")
+    }
+
+    function appForWindow(win) {
+        if (!win)
+            return null
+        const identity = root.normalizeIdentity(win.app_id || "")
+        if (!identity)
+            return null
+        return root.catalogue.find(app => Array.isArray(app.aliases)
+            && app.aliases.some(alias => root.normalizeIdentity(alias) === identity)) || null
+    }
+
+    function windowsForApp(app) {
+        if (!app)
+            return []
+        return root.windowsOnScreen.filter(win => {
+            const resolved = root.appForWindow(win)
+            return resolved && resolved.id === app.id
+        })
+    }
+
+    function windowsForAppId(appId) {
+        const identity = root.normalizeIdentity(appId)
+        return root.windowsOnScreen.filter(win => root.normalizeIdentity(win.app_id) === identity)
+    }
+
+    function activateApp(app) {
+        if (!app)
+            return
+        const matches = app.windows && app.windows.length > 0 ? app.windows : root.windowsForApp(app)
+        if (matches.length > 0) {
+            const focused = matches.find(win => win.is_focused) || matches[0]
+            root.compositor.focusWindow(focused.id)
+        } else if (!app.transient) {
+            Quickshell.execDetached(["python3", Quickshell.shellDir + "/scripts/dock-apps.py", "launch", app.id])
+        }
+        root.groupsOpen = false
+        root.reveal()
+    }
+
+    function savePins(next) {
+        root.pinnedIds = next.slice(0, 48)
+        pinSaveTimer.restart()
+        return true
+    }
+
+    function flushPins() {
+        if (!root.settings || typeof root.settings.writeGlobalSettings !== "function")
+            return
+        if (root.settings.settingsWriting) {
+            pinSaveTimer.restart()
+            return
+        }
+        root.settings.writeGlobalSettings("dock", {pinned: root.pinnedIds.slice(0, 48)})
+    }
+
+    function togglePin(app) {
+        if (!app || app.transient)
+            return
+        const next = (Array.isArray(root.pinnedIds) ? root.pinnedIds : []).slice()
+        const index = next.indexOf(app.id)
+        if (index >= 0)
+            next.splice(index, 1)
+        else if (next.length < 48)
+            next.push(app.id)
+        root.savePins(next)
+    }
+
+    function movePin(sourceId, targetId) {
+        const next = (Array.isArray(root.pinnedIds) ? root.pinnedIds : []).slice()
+        const from = next.indexOf(sourceId)
+        const to = next.indexOf(targetId)
+        if (from < 0 || to < 0 || from === to)
+            return
+        next.splice(from, 1)
+        next.splice(to, 0, sourceId)
+        root.savePins(next)
+    }
+
+    function reveal() {
+        root.hideTimerTriggered = false
+        hideTimer.restart()
+    }
+
+    function beginIdleHide() {
+        if (!root.pointerInside && !root.groupsOpen && !root.dragging) {
+            root.hideTimerTriggered = true
+        }
+    }
+
+    Connections {
+        target: root.settings
+        function onDockPinnedAppsChanged() {
+            if (!root.dragging && root.settings && Array.isArray(root.settings.dockPinnedApps))
+                root.pinnedIds = root.settings.dockPinnedApps.slice()
+        }
+    }
+
+    Timer {
+        id: pinSaveTimer
+        interval: 140
+        repeat: false
+        onTriggered: root.flushPins()
+    }
+
+    Process {
+        id: catalogueProcess
+        stdout: StdioCollector { id: catalogueOutput }
+        stderr: StdioCollector { id: catalogueErrors }
+        onExited: (exitCode, exitStatus) => {
+            if (exitCode !== 0 || exitStatus !== 0) {
+                console.warn("collective-dock: catalogue discovery failed:", catalogueErrors.text)
+                root.catalogue = []
+            } else {
+                try {
+                    const parsed = JSON.parse(catalogueOutput.text)
+                    root.catalogue = Array.isArray(parsed) ? parsed : []
+                } catch (error) {
+                    root.catalogue = []
+                    console.warn("collective-dock: invalid catalogue output:", error)
+                }
+            }
+            root.catalogueReady = true
+        }
+    }
+
+    Timer {
+        id: hideTimer
+        interval: 2600
+        repeat: false
+        onTriggered: root.beginIdleHide()
+    }
+
+    Component.onCompleted: {
+        // Assign the namespace after construction. Quickshell 0.3.2 has a
+        // reported IPC-registration regression when this is set inline.
+        if (this.WlrLayershell !== null)
+            this.WlrLayershell.namespace = "collective-dock"
+
+        if (root.settings && Array.isArray(root.settings.dockPinnedApps))
+            root.pinnedIds = root.settings.dockPinnedApps.slice()
+        catalogueProcess.exec(["python3", Quickshell.shellDir + "/scripts/dock-apps.py", "catalog"])
+        root.reveal()
+    }
+
+    onSuppressedChanged: {
+        if (root.suppressed) {
+            root.groupsOpen = false
+            root.hideTimerTriggered = true
+        } else {
+            root.reveal()
+        }
+    }
+
+    Item {
+        id: dockContent
+        anchors.fill: parent
+        opacity: root.autoHidden ? 0 : 1
+        y: root.autoHidden ? 94 : 0
+
+        Behavior on y {
+            NumberAnimation { duration: root.motionSpatial; easing.type: Easing.OutCubic }
+        }
+        Behavior on opacity {
+            NumberAnimation { duration: root.motionFast; easing.type: Easing.OutCubic }
+        }
+
+        HoverHandler {
+            id: dockHover
+            onHoveredChanged: {
+                root.pointerInside = hovered
+                if (hovered)
+                    root.reveal()
+                else if (!root.groupsOpen)
+                    hideTimer.restart()
+            }
+            onPointChanged: {
+                root.pointerX = point.position.x
+                root.reveal()
+            }
+        }
+
+        // Capture-free shadow and specular layers keep the dock stable while
+        // preserving the shell's wallpaper-derived material palette. Live
+        // backdrop refraction is intentionally deferred until capture behavior
+        // can be validated independently of Stage's screenshot bridge.
+        Rectangle {
+            x: root.dockX + 3
+            y: root.dockY + 8
+            width: Math.max(1, root.dockWidth - 6)
+            height: root.dockHeight
+            radius: 28
+            color: Qt.rgba(0, 0, 0, 0.34)
+        }
+
+        Rectangle {
+            id: glass
+            x: root.dockX
+            y: root.dockY
+            width: root.dockWidth
+            height: root.dockHeight
+            radius: 25
+            Behavior on x { NumberAnimation { duration: root.motionSpatial; easing.type: Easing.OutCubic } }
+            Behavior on width { NumberAnimation { duration: root.motionSpatial; easing.type: Easing.OutCubic } }
+            color: Qt.rgba(root.glassTint.r, root.glassTint.g, root.glassTint.b, 0.76)
+            border.width: 1
+            border.color: Qt.rgba(root.glassEdge.r, root.glassEdge.g, root.glassEdge.b, 0.42)
+
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.20) }
+                GradientStop { position: 0.22; color: Qt.rgba(root.glassTint.r, root.glassTint.g, root.glassTint.b, 0.77) }
+                GradientStop { position: 1.0; color: Qt.rgba(root.glassTint.r * 0.52, root.glassTint.g * 0.52, root.glassTint.b * 0.52, 0.92) }
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: 1
+                radius: parent.radius - 1
+                color: "transparent"
+                border.width: 1
+                border.color: Qt.rgba(root.glassAccent.r, root.glassAccent.g, root.glassAccent.b, 0.16)
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: 1
+                radius: parent.radius - 1
+                color: "transparent"
+                gradient: Gradient {
+                    orientation: Gradient.Vertical
+                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.11) }
+                    GradientStop { position: 0.46; color: Qt.rgba(1, 1, 1, 0.015) }
+                    GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.08) }
+                }
+            }
+        }
+
+        Row {
+            id: dockRow
+            x: root.dockX + 12
+            y: root.dockY + 5
+            height: root.dockHeight - 10
+            spacing: 0
+            Behavior on x { NumberAnimation { duration: root.motionSpatial; easing.type: Easing.OutCubic } }
+
+            Repeater {
+                id: appRepeater
+                model: root.visibleApps
+
+                delegate: Item {
+                    id: appDelegate
+                    required property int index
+                    required property var modelData
+                    property real distance: Math.abs((dockRow.x + appDelegate.x + appDelegate.width / 2) - root.pointerX)
+                    property real influence: root.pointerInside
+                        ? Math.exp(-Math.pow(distance / 62, 2)) : 0
+                    property real iconScale: 1 + 0.68 * influence
+                    width: root.basePitch + 15 * influence
+                    height: dockRow.height
+
+                    Behavior on width {
+                        NumberAnimation { duration: root.motionFast; easing.type: Easing.OutCubic }
+                    }
+
+                    Item {
+                        id: iconSlot
+                        width: 54
+                        height: 64
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 1
+                        scale: appDelegate.iconScale
+                        transformOrigin: Item.Bottom
+
+                        Behavior on scale {
+                            NumberAnimation { duration: root.motionFast; easing.type: Easing.OutCubic }
+                        }
+
+                        IconImage {
+                            anchors.centerIn: parent
+                            implicitSize: root.baseIconSize
+                            source: Quickshell.iconPath(modelData.icon || "application-x-executable", true)
+                        }
+
+                        Rectangle {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.bottom: parent.bottom
+                            anchors.bottomMargin: -5
+                            width: 4
+                            height: 4
+                            radius: 2
+                            color: modelData.windows && modelData.windows.some(win => win.is_focused)
+                                ? root.glassAccent : root.foreground
+                            opacity: modelData.windows && modelData.windows.length > 0 ? 0.88 : 0
+                        }
+
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: 15
+                            color: "transparent"
+                            border.width: modelData.windows && modelData.windows.some(win => win.is_focused) ? 1.5 : 0
+                            border.color: Qt.rgba(root.glassAccent.r, root.glassAccent.g, root.glassAccent.b, 0.72)
+                        }
+                    }
+
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: -12
+                        width: Math.max(58, appDelegate.width + 12)
+                        text: modelData.name
+                        color: root.foreground
+                        font.pixelSize: 9
+                        font.weight: Font.DemiBold
+                        horizontalAlignment: Text.AlignHCenter
+                        elide: Text.ElideRight
+                        visible: appDelegate.influence > 0.35
+                        opacity: Math.min(1, appDelegate.influence * 1.8)
+                    }
+
+                    TapHandler {
+                        acceptedButtons: Qt.LeftButton
+                        onTapped: root.activateApp(modelData)
+                    }
+
+                    TapHandler {
+                        acceptedButtons: Qt.RightButton
+                        onTapped: root.togglePin(modelData)
+                    }
+
+                    DragHandler {
+                        id: pinDrag
+                        target: null
+                        acceptedButtons: Qt.LeftButton
+                        dragThreshold: 8
+                        onActiveChanged: {
+                            root.dragging = active
+                            root.lastDragTarget = -1
+                            if (!active) {
+                                pinSaveTimer.restart()
+                                root.reveal()
+                            }
+                        }
+                        onActiveTranslationChanged: {
+                            if (!active || !modelData.pinned)
+                                return
+                            const localX = appDelegate.mapToItem(dockRow, centroid.position.x, centroid.position.y).x
+                            for (let i = 0; i < appRepeater.count; ++i) {
+                                const target = appRepeater.itemAt(i)
+                                if (!target || !target.modelData.pinned || target.modelData.id === modelData.id)
+                                    continue
+                                if (localX >= target.x && localX <= target.x + target.width && root.lastDragTarget !== i) {
+                                    root.lastDragTarget = i
+                                    root.movePin(modelData.id, target.modelData.id)
+                                    break
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Item {
+                width: 46
+                height: dockRow.height
+
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.leftMargin: 3
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 1
+                    height: 38
+                    color: Qt.rgba(root.glassEdge.r, root.glassEdge.g, root.glassEdge.b, 0.22)
+                }
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "⌄"
+                    color: root.foreground
+                    font.pixelSize: 20
+                    opacity: 0.88
+                }
+
+                TapHandler {
+                    acceptedButtons: Qt.LeftButton
+                    onTapped: {
+                        root.groupsOpen = !root.groupsOpen
+                        if (root.groupsOpen) {
+                            root.selectedCategory = "All"
+                            root.reveal()
+                        }
+                        else
+                            hideTimer.restart()
+                    }
+                }
+            }
+        }
+
+        // The expandable application shelf is a compact grid, independent of
+        // the pin row. Right-click an item to pin/unpin it for future sessions.
+        Rectangle {
+            id: appShelf
+            x: root.popoutX
+            y: root.groupsOpen ? 18 : 26
+            width: root.popoutWidth
+            height: 280
+            radius: 24
+            visible: root.groupsOpen || opacity > 0.01
+            color: Qt.rgba(root.glassTint.r, root.glassTint.g, root.glassTint.b, 0.94)
+            border.width: 1
+            border.color: Qt.rgba(root.glassEdge.r, root.glassEdge.g, root.glassEdge.b, 0.40)
+            clip: true
+
+            Behavior on y { NumberAnimation { duration: root.motionSpatial; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: root.motionFast } }
+            opacity: root.groupsOpen ? 1 : 0
+
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.margins: 2
+                height: 1
+                color: Qt.rgba(1, 1, 1, 0.48)
+            }
+
+            Column {
+                anchors.fill: parent
+                anchors.margins: 16
+                spacing: 12
+
+                Row {
+                    width: parent.width
+                    height: 24
+                    Text {
+                        id: headerTitle
+                        text: "APPLICATIONS"
+                        color: root.foreground
+                        font.pixelSize: 10
+                        font.weight: Font.Bold
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                    Item {
+                        width: Math.max(0, parent.width - headerTitle.implicitWidth - headerCount.implicitWidth)
+                        height: 1
+                    }
+                    Text {
+                        id: headerCount
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: root.groupedCatalogue.length + " shown · " + root.catalogue.length + " installed"
+                        color: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.55)
+                        font.pixelSize: 9
+                    }
+                }
+
+                Row {
+                    width: parent.width
+                    height: 24
+                    spacing: 6
+                    Repeater {
+                        model: root.appCategories
+                        delegate: Rectangle {
+                            required property string modelData
+                            width: categoryLabel.implicitWidth + 16
+                            height: 22
+                            radius: 11
+                            color: root.selectedCategory === modelData
+                                ? Qt.rgba(root.glassAccent.r, root.glassAccent.g, root.glassAccent.b, 0.24)
+                                : Qt.rgba(1, 1, 1, 0.06)
+                            border.width: root.selectedCategory === modelData ? 1 : 0
+                            border.color: Qt.rgba(root.glassAccent.r, root.glassAccent.g, root.glassAccent.b, 0.48)
+                            Text {
+                                id: categoryLabel
+                                anchors.centerIn: parent
+                                text: modelData
+                                color: root.foreground
+                                font.pixelSize: 9
+                            }
+                            TapHandler { onTapped: root.selectedCategory = modelData }
+                        }
+                    }
+                }
+
+                Text {
+                    anchors.centerIn: appGrid
+                    visible: root.catalogueReady && root.groupedCatalogue.length === 0
+                    text: root.catalogue.length === 0
+                        ? "No desktop applications discovered"
+                        : "No applications in this category"
+                    color: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.62)
+                    font.pixelSize: 10
+                }
+
+                GridView {
+                    id: appGrid
+                    width: parent.width
+                    height: parent.height - 68
+                    cellWidth: 76
+                    cellHeight: 76
+                    clip: true
+                    model: root.groupedCatalogue
+
+                    delegate: Item {
+                        required property var modelData
+                        width: appGrid.cellWidth
+                        height: appGrid.cellHeight
+
+                        Rectangle {
+                            anchors.top: parent.top
+                            anchors.right: parent.right
+                            anchors.topMargin: 6
+                            anchors.rightMargin: 7
+                            width: 14
+                            height: 14
+                            radius: 7
+                            visible: root.pinnedIds.indexOf(modelData.id) >= 0
+                            color: Qt.rgba(root.glassAccent.r, root.glassAccent.g, root.glassAccent.b, 0.92)
+                            Text {
+                                anchors.centerIn: parent
+                                text: "•"
+                                color: root.glassTint
+                                font.pixelSize: 11
+                                font.weight: Font.Bold
+                            }
+                        }
+
+                        Rectangle {
+                            anchors.fill: parent
+                            anchors.margins: 3
+                            radius: 12
+                            color: appHover.hovered ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
+                        }
+
+                        Column {
+                            anchors.fill: parent
+                            spacing: 3
+                            IconImage {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                implicitSize: 34
+                                source: Quickshell.iconPath(modelData.icon || "application-x-executable", true)
+                            }
+                            Text {
+                                width: parent.width
+                                text: modelData.name
+                                color: root.foreground
+                                font.pixelSize: 9
+                                horizontalAlignment: Text.AlignHCenter
+                                elide: Text.ElideRight
+                            }
+                        }
+
+                        HoverHandler { id: appHover }
+                        TapHandler {
+                            acceptedButtons: Qt.LeftButton
+                            onTapped: root.activateApp(modelData)
+                        }
+                        TapHandler {
+                            acceptedButtons: Qt.RightButton
+                            onTapped: root.togglePin(modelData)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Item {
+        id: edgeReveal
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: 2
+        visible: root.autoHidden
+        HoverHandler {
+            onHoveredChanged: {
+                root.edgeHovered = hovered
+                if (hovered)
+                    root.reveal()
+            }
+        }
+    }
+}

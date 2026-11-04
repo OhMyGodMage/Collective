@@ -82,7 +82,13 @@ for path in qml_files:
 candidate_launcher = ROOT / "scripts/launch-candidate.sh"
 candidate_text = candidate_launcher.read_text(encoding="utf-8")
 for marker in [
-    'export QML_IMPORT_PATH="$root/qml"',
+    'cmake -S "$root/plugin"',
+    'cmake --build "$build_dir" --parallel',
+    'DESTDIR="$stage_dir" cmake --install "$build_dir"',
+    'python3 "$root/scripts/native-module-audit.py"',
+    '[[ -d "$stage_dir/usr/Collective/Media" ]]',
+    '[[ -d "$stage_dir/usr/Caelestia/Blobs" ]]',
+    'export QML_IMPORT_PATH="$stage_dir/usr:$root/qml"',
     'export COLLECTIVE_SETTINGS_DIR="$settings_dir"',
     'export COLLECTIVE_CACHE_DIR="$cache_dir"',
     'exec qs -p "$root/shell.qml" "$@"',

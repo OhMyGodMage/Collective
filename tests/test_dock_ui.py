@@ -1,0 +1,48 @@
+from pathlib import Path
+import unittest
+
+
+ROOT = Path(__file__).parents[1]
+
+
+class DockIntegrationTests(unittest.TestCase):
+    def test_dock_is_hyprland_only_and_uses_collective_compositor_state(self):
+        dock = (ROOT / "components/Dock.qml").read_text()
+        shell = (ROOT / "shell.qml").read_text()
+        self.assertIn("root.compositor.isHyprland", dock)
+        self.assertIn("root.compositor.windows", dock)
+        self.assertIn('this.WlrLayershell.namespace = "collective-dock"', dock)
+        self.assertIn("root.compositor.focusWindow(focused.id)", dock)
+        self.assertIn('Quickshell.execDetached(["python3", Quickshell.shellDir + "/scripts/dock-apps.py", "launch", app.id])', dock)
+        self.assertNotIn("elephant", dock.lower())
+        deploy = (ROOT / "collective-deploy.json").read_text()
+        self.assertIn('"scripts/dock-apps.py"', deploy)
+        self.assertIn("Dock {", shell)
+        self.assertIn("settings: globalSettings", shell)
+
+    def test_dock_yields_to_search_drawers_and_stage(self):
+        shell_surface = (ROOT / "components/ShellSurface.qml").read_text()
+        dock = (ROOT / "components/Dock.qml").read_text()
+        self.assertIn("readonly property bool dockSuppressed", shell_surface)
+        self.assertIn("root.stageOwnsInput || searchDrawer.windowVisible || topDrawer.windowVisible", shell_surface)
+        self.assertIn("suppressed: shellSurface.dockSuppressed", (ROOT / "shell.qml").read_text())
+        self.assertIn("height: root.autoHidden ? 2", dock)
+
+    def test_pins_are_sanitized_and_persisted_globally(self):
+        settings = (ROOT / "services/Settings.qml").read_text()
+        dock = (ROOT / "components/Dock.qml").read_text()
+        self.assertIn("root.dockPinnedApps = pinned", settings)
+        self.assertIn('writeGlobalSettings("dock", {pinned:', dock)
+        self.assertIn("root.movePin(modelData.id, target.modelData.id)", dock)
+
+    def test_hover_magnification_and_category_groups_are_present(self):
+        dock = (ROOT / "components/Dock.qml").read_text()
+        self.assertIn("property real influence:", dock)
+        self.assertIn("property real iconScale:", dock)
+        self.assertIn("root.groupedCatalogue", dock)
+        self.assertIn("root.selectedCategory", dock)
+        self.assertIn("DragHandler", dock)
+
+
+if __name__ == "__main__":
+    unittest.main()

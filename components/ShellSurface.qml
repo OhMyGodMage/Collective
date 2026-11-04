@@ -132,6 +132,9 @@ PanelWindow {
     // Match the existing modal drawer policy: while Search is open, clicks outside
     // its visible shape are delivered to this shell surface rather than the client.
     readonly property bool shellOutsideClickModal: topDrawer.windowVisible || searchDrawer.windowVisible
+    // The independent Dock surface yields while any shell-owned modal surface
+    // or Stage is active, preventing overlapping pointer/keyboard ownership.
+    readonly property bool dockSuppressed: root.stageOwnsInput || searchDrawer.windowVisible || topDrawer.windowVisible
 
     mask: Region {
         id: interactiveRegions

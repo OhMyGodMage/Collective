@@ -84,6 +84,9 @@ Scope {
     property string searchPlaceholder: "Search apps, files, windows, web…"
     property int searchHandleClosedWidth: 104
     property int searchHandleOpenWidth: 144
+    // Dock pin order is global so every monitor presents the same application set.
+    property var dockPinnedApps: []
+
     property var searchProviders: [
         "desktopapplications",
         "files",
@@ -160,6 +163,7 @@ Scope {
         root.searchPlaceholder = "Search apps, files, windows, web…"
         root.searchHandleClosedWidth = 104
         root.searchHandleOpenWidth = 144
+        root.dockPinnedApps = []
         root.searchProviders = [
             "desktopapplications",
             "files",
@@ -347,6 +351,18 @@ Scope {
             if (["home", "diorama"].indexOf(data.stage.startView) >= 0) root.stageStartView = data.stage.startView
         }
 
+        if (data.dock && typeof data.dock === "object" && Array.isArray(data.dock.pinned)) {
+            const pinned = []
+            for (const value of data.dock.pinned) {
+                const id = String(value || "").trim().slice(0, 240)
+                if (id.length > 0 && id.indexOf("/") < 0 && id.indexOf("\\") < 0
+                    && !/[\u0000-\u001f]/.test(id)
+                    && pinned.indexOf(id) < 0 && pinned.length < 48)
+                    pinned.push(id)
+            }
+            root.dockPinnedApps = pinned
+        }
+
         if (data.search) {
             if (data.search.width !== undefined)
                 root.searchWidth = root.clampNumber(data.search.width, 280, 2400)
@@ -489,6 +505,8 @@ Scope {
                 root.blobEffectsEnabled = !!root.writingValues.enabled
             } else if (section === "frame" && root.writingValues.launcherHandle !== undefined) {
                 root.launcherHandleEnabled = !!root.writingValues.launcherHandle
+            } else if (section === "dock" && Array.isArray(root.writingValues.pinned)) {
+                root.dockPinnedApps = root.writingValues.pinned.slice(0, 48)
             }
             root.settingsWriting = false
             root.writingSection = ""

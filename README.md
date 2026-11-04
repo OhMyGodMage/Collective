@@ -64,7 +64,9 @@ The candidate launcher now makes source paths checkout-aware:
 bash scripts/launch-candidate.sh
 ```
 
-It starts the checked-out `shell.qml` with `qs -p`, sets `QML_IMPORT_PATH` to that checkout's `qml/` directory only, and resolves repository-owned helper scripts from `Quickshell.shellDir`. Missing candidate modules therefore fail visibly rather than silently falling back to the live installation.
+Before launch, it builds both native QML modules from the current checkout using CMake and Ninja, stages them under the candidate's cache directory without installing anything into the system, and audits the staged ELF binaries and their dependencies. It then starts the checked-out `shell.qml` with `qs -p`, setting `QML_IMPORT_PATH` to the freshly staged native modules first and the checkout's `qml/` directory second. Repository-owned helper scripts are resolved from `Quickshell.shellDir`. This avoids relying on potentially stale checked-in native binaries or incompatible system-wide module versions.
+
+The native build requires CMake 3.21+, Ninja, a C++20 compiler, Qt 6.9+ development packages (Core, Qml, Quick, ShaderTools), MpvQt 1.2+ development packages, Python 3, and `readelf`.
 
 The launcher also seeds a per-checkout settings copy under `$XDG_STATE_HOME/collective-candidates/<checkout-name>/config` (default: `~/.local/state/...`) and gives writable wallpaper/presentation caches their own directory under `$XDG_CACHE_HOME/collective-candidates/<checkout-name>` (default: `~/.cache/...`). The settings copy is seeded once from `~/.config/collective`; changes made in the candidate do not write back to that live settings directory.
 
