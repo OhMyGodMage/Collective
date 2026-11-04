@@ -10,14 +10,14 @@ Live installation: untouched
 
 - Three independent zone reveal states with a 65 ms reveal delay and 180 ms close grace period.
 - Hidden module rows are disabled until revealed, preventing invisible controls from receiving clicks.
-- The full-width top material has been reduced to the thin frame rail; three localized shelves use separate material fills and per-zone SDF outline silhouettes that join flush to the enclosure without a duplicate top stroke.
+- The full-width top material has been reduced to the thin frame rail; three localized shelves join the enclosure's existing material and outline SDF groups, so each drawer is one continuous frame silhouette rather than a separately bordered panel.
 - Zone surface geometry animates using the existing spatial motion token; the wallpaper palette and shared material renderer remain in use.
 - A root-level hover observer remains active while module rows are hidden.
 - Overlapping zone bounds select the nearest zone to avoid revealing multiple groups on compact outputs.
 - Existing drawer origins pin their corresponding zone while the drawer is open.
 - Added source-level regression tests in `tests/test_living_frame_zones.py` for independent zone state, input gating, drawer-origin pinning, and localized material geometry.
 
-The initial candidate was tested locally and produced the runtime feedback recorded below. The follow-up geometry revision still requires focused tests, QML lint, and a second candidate runtime pass. This remains a candidate prototype, not approved for promotion.
+The initial candidate was tested locally and produced the runtime feedback recorded below. The shared-field attachment revision still requires focused tests, QML lint, native-module rebuild, and a candidate runtime pass. This remains a candidate prototype, not approved for promotion.
 
 ## First runtime feedback and geometry correction
 
@@ -26,8 +26,9 @@ The first Hyprland candidate launch completed its native-module build and audit,
 The follow-up source revision addresses the likely geometry causes:
 
 - Shelf height now derives from the tallest live module row plus 8px of lower clearance; it no longer assumes the configured module-height token fully describes every row.
-- Zone outlines use one solid outline `BlobRect` silhouette per zone, with the material `BlobRect` inset over it. Square top corners mask the enclosure rail while leaving equal side and lower strokes; each outline has its own SDF group, avoiding the native group's single-inverted-frame limitation.
-- Both material and outline shapes detach from their SDF groups when the animated material height reaches zero. Native shape geometry now invalidates on every real subpixel width/height change, preventing stale terminal animation frames from remaining on screen.
+- Each zone material shape joins the enclosure's existing `blobGroup`; its expanded outline silhouette joins the enclosure's existing `outlineBlobGroup`. No independent zone border groups remain, so the renderer computes one exterior contour for the frame and active shelves.
+- Shelf geometry begins one pixel inside the enclosure's 2px top rail. This deliberate overlap makes the opening grow downward from the frame and prevents a top seam or second border. Both material and outline shapes detach when the animated material height reaches zero.
+- Native shape geometry invalidates on every real subpixel width/height change, preventing stale terminal animation frames from remaining on screen.
 - The enclosure material is now 2px on all four edges. The configured outline stroke remains independent and unchanged.
 - Input/layout margins continue to derive from the same reduced frame-thickness value.
 
