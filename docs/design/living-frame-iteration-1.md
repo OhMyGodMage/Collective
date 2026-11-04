@@ -3,7 +3,7 @@
 Status: second source revision committed; geometry repair awaiting runtime validation  
 Target: Hyprland-only current shell; candidate branch only  
 Baseline: `main` at `89d17c339e9432c2795e990bf579e1984e353070`  
-Candidate branch: `work/living-frame-zones-r1`  
+Candidate branch: `work/living-frame-zones-r2`  
 Live installation: untouched
 
 ## Prototype implemented
@@ -17,7 +17,7 @@ Live installation: untouched
 - Existing drawer origins pin their corresponding zone while the drawer is open.
 - Added source-level regression tests in `tests/test_living_frame_zones.py` for independent zone state, input gating, drawer-origin pinning, and localized material geometry.
 
-Runtime visual/input testing and the repository's Python test suite have not been run in the user's local checkout. This is a source prototype, not yet approved for promotion.
+The initial candidate was tested locally and produced the runtime feedback recorded below. The follow-up geometry revision still requires focused tests, QML lint, and a second candidate runtime pass. This remains a candidate prototype, not approved for promotion.
 
 ## First runtime feedback and geometry correction
 
