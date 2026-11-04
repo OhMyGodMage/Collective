@@ -1,9 +1,21 @@
 # Living Frame / Reactor Hub — Iteration 1
 
-Status: candidate design and implementation contract  
+Status: first source prototype committed; runtime validation pending  
 Target: Hyprland-only current shell; candidate branch only  
 Baseline: `main` at `89d17c339e9432c2795e990bf579e1984e353070`  
+Candidate branch: `work/living-frame-zones-r1`  
 Live installation: untouched
+
+## Prototype implemented
+
+- Three independent zone reveal states with a 65 ms reveal delay and 180 ms close grace period.
+- Hidden module rows are disabled until revealed, preventing invisible controls from receiving clicks.
+- A root-level hover observer remains active while module rows are hidden.
+- Overlapping zone bounds select the nearest zone to avoid revealing multiple groups on compact outputs.
+- Existing drawer origins pin their corresponding zone while the drawer is open.
+- Added source-level regression tests in `tests/test_living_frame_zones.py`.
+
+Runtime visual/input testing and the repository's Python test suite have not been run in the user's local checkout. This is a source prototype, not yet approved for promotion.
 
 ## Goal
 
@@ -42,10 +54,10 @@ Replace the always-visible top-bar feel with a responsive frame that keeps the f
 - Do not change the live installation, restart Quickshell, or change canonical continuity files.
 
 ### 2. Zone prototype
-- Add a small, reversible zone controller/state model rather than embedding timers and interaction rules independently in every module.
-- Begin with hover reveal and hysteresis using existing QML primitives.
-- Preserve existing module instances and their service bindings; avoid reimplementing module behavior.
-- Use existing wallpaper-aware palette tokens and motion settings.
+- Implemented in `Bar.qml` on this candidate branch using a root-level `HoverHandler`, independent per-zone reveal/close timers, and row-level input gating.
+- Preserves existing module instances and service bindings.
+- Uses the existing motion duration token for opacity transitions; no new polling or idle animation was introduced.
+- Next: run the source tests and candidate QML runtime locally, then correct any hit-region, animation, or module-geometry issues before extending the design.
 
 ### 3. Verification gates
 - Static: QML syntax/imports, object ownership, no duplicate IDs, valid dimensions when output width is small.
