@@ -107,7 +107,10 @@ PanelWindow {
     // All four enclosure edges share one visual thickness. Expanded top zones
     // use the actual module-row height rather than the taller output reservation.
     readonly property real visualFrameThickness: Math.max(0, root.frameThickness - root.visualNiriOffset)
-    readonly property real visualBarHeight: Math.max(0, settings ? settings.moduleHeight : 26)
+    // Preserve the established enclosure/bar geometry contract. Only localized
+    // reveal surfaces follow the shorter module-row height.
+    readonly property real visualBarHeight: Math.max(0, root.barHeight - root.visualNiriOffset)
+    readonly property real visualZoneHeight: Math.max(0, settings ? settings.moduleHeight : 26)
     readonly property real visualInnerRadius: root.niriBorderOuterRadius + root.visualNiriCornerOffset
     readonly property real outlineInnerRadius: Math.max(0, root.visualInnerRadius - root.outlineWidth)
     readonly property color shellColor: settings ? settings.materialColor : "#130714"
@@ -245,7 +248,7 @@ PanelWindow {
             x: bar.leftZoneX - 4 - root.outlineWidth
             y: -root.outlineWidth
             width: bar.leftZoneWidth + 8 + root.outlineWidth * 2
-            height: bar.leftZoneActive ? root.visualBarHeight + root.outlineWidth * 2 : 0
+            height: bar.leftZoneActive ? root.visualZoneHeight + root.outlineWidth * 2 : 0
             group: root.outlineEnabled ? outlineBlobGroup : null
             radius: 14 + root.outlineWidth
             // Keep the contour geometrically stable while its bounds animate;
@@ -259,7 +262,7 @@ PanelWindow {
             x: bar.centerZoneX - 4 - root.outlineWidth
             y: -root.outlineWidth
             width: bar.centerZoneWidth + 8 + root.outlineWidth * 2
-            height: bar.centerZoneActive ? root.visualBarHeight + root.outlineWidth * 2 : 0
+            height: bar.centerZoneActive ? root.visualZoneHeight + root.outlineWidth * 2 : 0
             group: root.outlineEnabled ? outlineBlobGroup : null
             radius: 14 + root.outlineWidth
             // Keep the contour geometrically stable while its bounds animate;
@@ -273,7 +276,7 @@ PanelWindow {
             x: bar.rightZoneX - 4 - root.outlineWidth
             y: -root.outlineWidth
             width: bar.rightZoneWidth + 8 + root.outlineWidth * 2
-            height: bar.rightZoneActive ? root.visualBarHeight + root.outlineWidth * 2 : 0
+            height: bar.rightZoneActive ? root.visualZoneHeight + root.outlineWidth * 2 : 0
             group: root.outlineEnabled ? outlineBlobGroup : null
             radius: 14 + root.outlineWidth
             // Keep the contour geometrically stable while its bounds animate;
@@ -341,7 +344,7 @@ PanelWindow {
             x: bar.leftZoneX - 4
             y: 0
             width: bar.leftZoneWidth + 8
-            height: bar.leftZoneActive ? root.visualBarHeight : 0
+            height: bar.leftZoneActive ? root.visualZoneHeight : 0
             group: blobGroup
             radius: 14
             deformScale: 0
@@ -355,7 +358,7 @@ PanelWindow {
             x: bar.centerZoneX - 4
             y: 0
             width: bar.centerZoneWidth + 8
-            height: bar.centerZoneActive ? root.visualBarHeight : 0
+            height: bar.centerZoneActive ? root.visualZoneHeight : 0
             group: blobGroup
             radius: 14
             deformScale: 0
@@ -369,7 +372,7 @@ PanelWindow {
             x: bar.rightZoneX - 4
             y: 0
             width: bar.rightZoneWidth + 8
-            height: bar.rightZoneActive ? root.visualBarHeight : 0
+            height: bar.rightZoneActive ? root.visualZoneHeight : 0
             group: blobGroup
             radius: 14
             deformScale: 0
