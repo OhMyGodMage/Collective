@@ -256,6 +256,15 @@ PanelWindow {
                                root.outlineColor.b, root.outlineOpacity)
                 smoothing: root.settings ? root.settings.blobSmoothing : 20
                 cornerFill: true
+                gradientMode: wallpaperPalette.gradientMode
+                gradientStart: wallpaperPalette.hubColor
+                gradientMid: wallpaperPalette.centerColor
+                gradientEnd: wallpaperPalette.statusColor
+                gradientStrength: wallpaperPalette.frameStrength
+                gradientOriginX: 0
+                gradientOriginY: root.barHeight * 0.5
+                gradientExtentX: Math.max(1, root.width)
+                gradientExtentY: Math.max(1, root.height)
             }
 
             BlobRect {
@@ -352,7 +361,7 @@ PanelWindow {
         // a zone's closing animation, including when all three retract together.
         Item {
             anchors.fill: parent
-            z: -1
+            z: -2
 
             BlobGroup {
                 id: zoneMaterialBlobGroup
