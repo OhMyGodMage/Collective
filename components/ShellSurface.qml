@@ -272,7 +272,7 @@ PanelWindow {
                 y: -root.outlineWidth
                 width: bar.leftZoneWidth + 8 + root.outlineWidth * 2
                 height: bar.leftZoneActive ? root.visualZoneHeight + root.outlineWidth * 2 : 0
-                group: root.outlineEnabled ? zoneOutlineBlobGroup : null
+                group: root.outlineEnabled && height > 0 ? zoneOutlineBlobGroup : null
                 radius: 14 + root.outlineWidth
                 borderLeft: root.outlineWidth
                 borderRight: root.outlineWidth
@@ -288,7 +288,7 @@ PanelWindow {
                 y: -root.outlineWidth
                 width: bar.centerZoneWidth + 8 + root.outlineWidth * 2
                 height: bar.centerZoneActive ? root.visualZoneHeight + root.outlineWidth * 2 : 0
-                group: root.outlineEnabled ? zoneOutlineBlobGroup : null
+                group: root.outlineEnabled && height > 0 ? zoneOutlineBlobGroup : null
                 radius: 14 + root.outlineWidth
                 borderLeft: root.outlineWidth
                 borderRight: root.outlineWidth
@@ -304,7 +304,7 @@ PanelWindow {
                 y: -root.outlineWidth
                 width: bar.rightZoneWidth + 8 + root.outlineWidth * 2
                 height: bar.rightZoneActive ? root.visualZoneHeight + root.outlineWidth * 2 : 0
-                group: root.outlineEnabled ? zoneOutlineBlobGroup : null
+                group: root.outlineEnabled && height > 0 ? zoneOutlineBlobGroup : null
                 radius: 14 + root.outlineWidth
                 borderLeft: root.outlineWidth
                 borderRight: root.outlineWidth
