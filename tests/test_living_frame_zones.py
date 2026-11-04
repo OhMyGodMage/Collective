@@ -38,6 +38,7 @@ class LivingFrameZoneTests(unittest.TestCase):
         self.assertIn("id: zoneMaterialBlobGroup", shell_surface)
         self.assertIn("group: zoneMaterialBlobGroup", shell_surface)
         self.assertIn("Local shelves live in their own SDF layer below the stable enclosure.", shell_surface)
+        self.assertIn("readonly property real zoneModuleHeight: Math.max(", bar)
 
     def test_expanded_zone_fill_matches_module_height_and_outline_is_stable(self):
         shell_surface = (ROOT / "components/ShellSurface.qml").read_text()
@@ -46,10 +47,10 @@ class LivingFrameZoneTests(unittest.TestCase):
             shell_surface,
         )
         self.assertIn(
-            "readonly property real visualZoneHeight: Math.max(0, settings ? settings.moduleHeight + 4 : 30)",
+            "readonly property real visualZoneHeight: Math.max(0, bar ? bar.zoneModuleHeight + 8 : (settings ? settings.moduleHeight + 8 : 34))",
             shell_surface,
         )
-        self.assertIn("settings.frameThickness - 4", shell_surface)
+        self.assertIn("settings.frameThickness - 6", shell_surface)
         self.assertIn("readonly property real visualFrameThickness: root.frameThickness", shell_surface)
         self.assertIn("readonly property real outlineWidth: settings ? settings.frameOutlineWidth : 1", shell_surface)
 
@@ -57,13 +58,15 @@ class LivingFrameZoneTests(unittest.TestCase):
             "id: zoneOutlineBlobGroup", 1
         )[1].split("// Top-drawer outline is deliberately detached", 1)[0]
         self.assertEqual(outline_block.count("deformScale: 0"), 3)
+        self.assertEqual(outline_block.count("BlobInvertedRect"), 3)
+        self.assertEqual(outline_block.count("borderBottom: root.outlineWidth"), 3)
         self.assertEqual(outline_block.count("Behavior on height"), 3)
         self.assertIn("anchors.fill: parent\n            z: -1", shell_surface)
         self.assertIn("group: root.outlineEnabled ? zoneOutlineBlobGroup : null", outline_block)
 
-    def test_frame_is_four_pixels_and_outline_stroke_remains_independent(self):
+    def test_frame_is_two_pixels_and_outline_stroke_remains_independent(self):
         shell_surface = (ROOT / "components/ShellSurface.qml").read_text()
-        self.assertIn("settings.frameThickness - 4", shell_surface)
+        self.assertIn("settings.frameThickness - 6", shell_surface)
         self.assertIn("readonly property real visualFrameThickness: root.frameThickness", shell_surface)
         self.assertIn("readonly property real outlineWidth: settings ? settings.frameOutlineWidth : 1", shell_surface)
 
