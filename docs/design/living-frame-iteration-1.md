@@ -1,6 +1,6 @@
 # Living Frame / Reactor Hub — Iteration 1
 
-Status: second source revision committed; geometry repair awaiting runtime validation  
+Status: current candidate geometry refinement committed; awaiting static and runtime validation  
 Target: Hyprland-only current shell; candidate branch only  
 Baseline: `main` at `89d17c339e9432c2795e990bf579e1984e353070`  
 Candidate branch: `work/living-frame-zones-r2`  
@@ -36,6 +36,8 @@ These are source-level corrections based on the reported visual behavior; they a
 ## Goal
 
 Replace the always-visible top-bar feel with a responsive frame that keeps the familiar left / center / right module organization, while retaining the existing shell's shared material, drawer, Stage, and click-through contracts.
+
+**Window geometry target:** in the finished design, the thin Living Frame should occupy the narrow perimeter around a maximized (not exclusive-fullscreen) application window. The shell must not cover the application's usable content area or require exclusive fullscreen. This iteration changes only shell visuals and zone geometry; Hyprland window gaps, borders, maximize rules, and fullscreen behavior remain untouched until their current runtime geometry is measured.
 
 ## Iteration 1 scope
 
