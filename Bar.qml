@@ -75,28 +75,28 @@ Item {
             leftZonePointerInside = inside
             if (inside) {
                 leftZoneClose.stop()
-                if (!leftZoneRevealed) leftZoneReveal.restart()
+                if (!leftZoneRevealed && !leftZoneReveal.running) leftZoneReveal.start()
             } else {
                 leftZoneReveal.stop()
-                if (leftZoneRevealed && !leftZonePinned) leftZoneClose.restart()
+                if (leftZoneRevealed && !leftZonePinned && !leftZoneClose.running) leftZoneClose.start()
             }
         } else if (zone === "center") {
             centerZonePointerInside = inside
             if (inside) {
                 centerZoneClose.stop()
-                if (!centerZoneRevealed) centerZoneReveal.restart()
+                if (!centerZoneRevealed && !centerZoneReveal.running) centerZoneReveal.start()
             } else {
                 centerZoneReveal.stop()
-                if (centerZoneRevealed && !centerZonePinned) centerZoneClose.restart()
+                if (centerZoneRevealed && !centerZonePinned && !centerZoneClose.running) centerZoneClose.start()
             }
         } else {
             rightZonePointerInside = inside
             if (inside) {
                 rightZoneClose.stop()
-                if (!rightZoneRevealed) rightZoneReveal.restart()
+                if (!rightZoneRevealed && !rightZoneReveal.running) rightZoneReveal.start()
             } else {
                 rightZoneReveal.stop()
-                if (rightZoneRevealed && !rightZonePinned) rightZoneClose.restart()
+                if (rightZoneRevealed && !rightZonePinned && !rightZoneClose.running) rightZoneClose.start()
             }
         }
     }
@@ -382,10 +382,6 @@ Item {
         opacity: (root.leftZoneRevealed || root.leftZonePinned)
             ? (root.focusMode ? 0.54 : root.gamingMode ? 0.72 : root.mediaMode ? 0.62 : 1)
             : 0
-
-        Behavior on opacity {
-            NumberAnimation { duration: root.motion.effects; easing.type: Easing.OutCubic }
-        }
 
         Behavior on opacity {
             NumberAnimation { duration: root.motion.effects; easing.type: Easing.OutCubic }
