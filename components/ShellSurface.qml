@@ -232,8 +232,44 @@ PanelWindow {
             radius: root.outlineInnerRadius
             borderLeft: root.visualSideThickness + root.outlineWidth - anchors.margins
             borderRight: root.visualSideThickness + root.outlineWidth - anchors.margins
-            borderTop: root.visualBarHeight + root.outlineWidth - anchors.margins
+            borderTop: root.visualSideThickness + root.outlineWidth - anchors.margins
             borderBottom: root.visualBottomThickness + root.outlineWidth - anchors.margins
+        }
+
+        // Zone outlines share the enclosure SDF. They grow from the thin
+        // top rail only while their corresponding module group is active.
+        BlobRect {
+            x: bar.leftZoneX - 4 - root.outlineWidth
+            y: -root.outlineWidth
+            width: bar.leftZoneWidth + 8 + root.outlineWidth * 2
+            height: bar.leftZoneActive ? root.visualBarHeight + root.outlineWidth * 2 : 0
+            group: root.outlineEnabled ? outlineBlobGroup : null
+            radius: 14 + root.outlineWidth
+            Behavior on height { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
+            Behavior on x { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
+            Behavior on width { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
+        }
+        BlobRect {
+            x: bar.centerZoneX - 4 - root.outlineWidth
+            y: -root.outlineWidth
+            width: bar.centerZoneWidth + 8 + root.outlineWidth * 2
+            height: bar.centerZoneActive ? root.visualBarHeight + root.outlineWidth * 2 : 0
+            group: root.outlineEnabled ? outlineBlobGroup : null
+            radius: 14 + root.outlineWidth
+            Behavior on height { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
+            Behavior on x { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
+            Behavior on width { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
+        }
+        BlobRect {
+            x: bar.rightZoneX - 4 - root.outlineWidth
+            y: -root.outlineWidth
+            width: bar.rightZoneWidth + 8 + root.outlineWidth * 2
+            height: bar.rightZoneActive ? root.visualBarHeight + root.outlineWidth * 2 : 0
+            group: root.outlineEnabled ? outlineBlobGroup : null
+            radius: 14 + root.outlineWidth
+            Behavior on height { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
+            Behavior on x { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
+            Behavior on width { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
         }
 
         // Top-drawer outline is deliberately detached from outlineBlobGroup.
@@ -283,8 +319,53 @@ PanelWindow {
             radius: root.visualInnerRadius
             borderLeft: root.visualSideThickness - anchors.margins
             borderRight: root.visualSideThickness - anchors.margins
-            borderTop: root.visualBarHeight - anchors.margins
+            borderTop: root.visualSideThickness - anchors.margins
             borderBottom: root.visualBottomThickness - anchors.margins
+        }
+
+        // The shared material grows locally behind each active zone. At rest,
+        // only the thin enclosure rail remains; no full-width top-bar slab.
+        BlobRect {
+            x: bar.leftZoneX - 4
+            y: 0
+            width: bar.leftZoneWidth + 8
+            height: bar.leftZoneActive ? root.visualBarHeight : 0
+            group: blobGroup
+            radius: 14
+            deformScale: 0
+            stiffness: root.settings ? root.settings.blobStiffness : 200
+            damping: root.settings ? root.settings.blobDamping : 16
+            Behavior on height { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
+            Behavior on x { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
+            Behavior on width { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
+        }
+        BlobRect {
+            x: bar.centerZoneX - 4
+            y: 0
+            width: bar.centerZoneWidth + 8
+            height: bar.centerZoneActive ? root.visualBarHeight : 0
+            group: blobGroup
+            radius: 14
+            deformScale: 0
+            stiffness: root.settings ? root.settings.blobStiffness : 200
+            damping: root.settings ? root.settings.blobDamping : 16
+            Behavior on height { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
+            Behavior on x { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
+            Behavior on width { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
+        }
+        BlobRect {
+            x: bar.rightZoneX - 4
+            y: 0
+            width: bar.rightZoneWidth + 8
+            height: bar.rightZoneActive ? root.visualBarHeight : 0
+            group: blobGroup
+            radius: 14
+            deformScale: 0
+            stiffness: root.settings ? root.settings.blobStiffness : 200
+            damping: root.settings ? root.settings.blobDamping : 16
+            Behavior on height { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
+            Behavior on x { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
+            Behavior on width { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
         }
 
         BlobRect {
