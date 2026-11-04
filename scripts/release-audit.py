@@ -1512,7 +1512,7 @@ for fragment in [
         "root.niriWindowInnerRadius + root.niriBorderWidth",
         "readonly property real visualNiriOffset: 2",
         "readonly property real visualFrameThickness: root.frameThickness",
-        "settings.frameThickness - 4",
+        "settings.frameThickness - 6",
         "root.barHeight - root.visualNiriOffset",
         "readonly property real visualNiriCornerOffset: 1",
         "root.niriBorderOuterRadius + root.visualNiriCornerOffset",
