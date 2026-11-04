@@ -80,8 +80,10 @@ PanelWindow {
         : WlrKeyboardFocus.None
 
     readonly property int barHeight: settings ? settings.barHeight : 30
+    // Iteration 1 runtime refinement: reduce the enclosure by 2px on every
+    // edge while keeping its input/layout margins tied to the same geometry.
     readonly property int frameThickness: settings && settings.frameEnabled
-        ? settings.frameThickness : 0
+        ? Math.max(0, settings.frameThickness - 2) : 0
     readonly property int innerRadius: settings ? settings.frameInnerRadius : 18
     // v3.8.0: derive the visible enclosure from Niri's actual border geometry
     // instead of empirical radius compensation.
@@ -102,9 +104,10 @@ PanelWindow {
     readonly property real niriBorderOuterRadius: root.niriWindowInnerRadius + root.niriBorderWidth
     readonly property real visualNiriOffset: 2
     readonly property real visualNiriCornerOffset: 1
-    readonly property real visualSideThickness: Math.max(0, root.frameThickness - root.visualNiriOffset)
-    readonly property real visualBottomThickness: Math.max(0, root.frameThickness - root.visualNiriOffset)
-    readonly property real visualBarHeight: Math.max(0, root.barHeight - root.visualNiriOffset)
+    // All four enclosure edges share one visual thickness. Expanded top zones
+    // use the actual module-row height rather than the taller output reservation.
+    readonly property real visualFrameThickness: Math.max(0, root.frameThickness - root.visualNiriOffset)
+    readonly property real visualBarHeight: Math.max(0, settings ? settings.moduleHeight : 26)
     readonly property real visualInnerRadius: root.niriBorderOuterRadius + root.visualNiriCornerOffset
     readonly property real outlineInnerRadius: Math.max(0, root.visualInnerRadius - root.outlineWidth)
     readonly property color shellColor: settings ? settings.materialColor : "#130714"
@@ -230,10 +233,10 @@ PanelWindow {
             anchors.margins: -64
             group: root.outlineEnabled ? outlineBlobGroup : null
             radius: root.outlineInnerRadius
-            borderLeft: root.visualSideThickness + root.outlineWidth - anchors.margins
-            borderRight: root.visualSideThickness + root.outlineWidth - anchors.margins
-            borderTop: root.visualSideThickness + root.outlineWidth - anchors.margins
-            borderBottom: root.visualBottomThickness + root.outlineWidth - anchors.margins
+            borderLeft: root.visualFrameThickness + root.outlineWidth - anchors.margins
+            borderRight: root.visualFrameThickness + root.outlineWidth - anchors.margins
+            borderTop: root.visualFrameThickness + root.outlineWidth - anchors.margins
+            borderBottom: root.visualFrameThickness + root.outlineWidth - anchors.margins
         }
 
         // Zone outlines share the enclosure SDF. They grow from the thin
@@ -245,6 +248,9 @@ PanelWindow {
             height: bar.leftZoneActive ? root.visualBarHeight + root.outlineWidth * 2 : 0
             group: root.outlineEnabled ? outlineBlobGroup : null
             radius: 14 + root.outlineWidth
+            // Keep the contour geometrically stable while its bounds animate;
+            // inherited blob deformation made the lower rim lag behind the fill.
+            deformScale: 0
             Behavior on height { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
             Behavior on x { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
             Behavior on width { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
@@ -256,6 +262,9 @@ PanelWindow {
             height: bar.centerZoneActive ? root.visualBarHeight + root.outlineWidth * 2 : 0
             group: root.outlineEnabled ? outlineBlobGroup : null
             radius: 14 + root.outlineWidth
+            // Keep the contour geometrically stable while its bounds animate;
+            // inherited blob deformation made the lower rim lag behind the fill.
+            deformScale: 0
             Behavior on height { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
             Behavior on x { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
             Behavior on width { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
@@ -267,6 +276,9 @@ PanelWindow {
             height: bar.rightZoneActive ? root.visualBarHeight + root.outlineWidth * 2 : 0
             group: root.outlineEnabled ? outlineBlobGroup : null
             radius: 14 + root.outlineWidth
+            // Keep the contour geometrically stable while its bounds animate;
+            // inherited blob deformation made the lower rim lag behind the fill.
+            deformScale: 0
             Behavior on height { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
             Behavior on x { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
             Behavior on width { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
@@ -317,10 +329,10 @@ PanelWindow {
             anchors.margins: -64
             group: blobGroup
             radius: root.visualInnerRadius
-            borderLeft: root.visualSideThickness - anchors.margins
-            borderRight: root.visualSideThickness - anchors.margins
-            borderTop: root.visualSideThickness - anchors.margins
-            borderBottom: root.visualBottomThickness - anchors.margins
+            borderLeft: root.visualFrameThickness - anchors.margins
+            borderRight: root.visualFrameThickness - anchors.margins
+            borderTop: root.visualFrameThickness - anchors.margins
+            borderBottom: root.visualFrameThickness - anchors.margins
         }
 
         // The shared material grows locally behind each active zone. At rest,
