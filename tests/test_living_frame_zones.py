@@ -36,6 +36,8 @@ class LivingFrameZoneTests(unittest.TestCase):
             self.assertIn(f"readonly property real {zone}ZoneWidth:", bar)
         self.assertNotIn("borderTop: root.visualBarHeight - anchors.margins", shell_surface)
         self.assertIn("id: zoneMaterialBlobGroup", shell_surface)
+        self.assertIn("color: root.shellColor", shell_surface)
+        self.assertIn("gradientStart: wallpaperPalette.materialHubColor", shell_surface)
         self.assertIn("group: zoneMaterialBlobGroup", shell_surface)
         self.assertIn("Local shelves live in their own SDF layer below the stable enclosure.", shell_surface)
         self.assertIn("readonly property real zoneModuleHeight: Math.max(", bar)
