@@ -10,7 +10,7 @@ Live installation: untouched
 
 - Three independent zone reveal states with a 65 ms reveal delay and 180 ms close grace period.
 - Hidden module rows are disabled until revealed, preventing invisible controls from receiving clicks.
-- The full-width top material has been reduced to the thin frame rail; three localized shelves use separate SDF fill and hollow-outline layers beneath the stable enclosure.
+- The full-width top material has been reduced to the thin frame rail; three localized shelves use separate material fills and per-zone SDF outline silhouettes that join flush to the enclosure without a duplicate top stroke.
 - Zone surface geometry animates using the existing spatial motion token; the wallpaper palette and shared material renderer remain in use.
 - A root-level hover observer remains active while module rows are hidden.
 - Overlapping zone bounds select the nearest zone to avoid revealing multiple groups on compact outputs.
@@ -26,8 +26,8 @@ The first Hyprland candidate launch completed its native-module build and audit,
 The follow-up source revision addresses the likely geometry causes:
 
 - Shelf height now derives from the tallest live module row plus 8px of lower clearance; it no longer assumes the configured module-height token fully describes every row.
-- Zone outlines use hollow `BlobInvertedRect` contours, rather than filled outline-colored `BlobRect` shapes. This preserves the Living Frame material fill and applies only the configured outline stroke around each shelf.
-- Collapsed zone outlines detach from their SDF group once their animated height reaches zero, avoiding a residual edge.
+- Zone outlines use one solid outline `BlobRect` silhouette per zone, with the material `BlobRect` inset over it. Square top corners mask the enclosure rail while leaving equal side and lower strokes; each outline has its own SDF group, avoiding the native group's single-inverted-frame limitation.
+- Both material and outline shapes detach from their SDF groups when the animated material height reaches zero. Native shape geometry now invalidates on every real subpixel width/height change, preventing stale terminal animation frames from remaining on screen.
 - The enclosure material is now 2px on all four edges. The configured outline stroke remains independent and unchanged.
 - Input/layout margins continue to derive from the same reduced frame-thickness value.
 
