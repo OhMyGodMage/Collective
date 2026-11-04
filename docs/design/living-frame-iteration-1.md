@@ -26,8 +26,9 @@ The first Hyprland candidate launch completed its native-module build and audit,
 The follow-up source revision addresses the likely geometry causes:
 
 - Expanded material height now follows the configured module-row height (22px in the observed candidate settings), rather than the 24px bar-height-derived value. This removes the 2px mismatch at the lower edge.
-- The three zone outline shapes explicitly disable blob deformation while their bounds animate, keeping the contour aligned with the material instead of inheriting the renderer's deformation behavior.
-- The frame's configured thickness is reduced by 2px, and the same derived visual thickness is used for left, right, top and bottom edges.
+- Zone outlines now use hollow `BlobInvertedRect` contours, rather than filled outline-colored `BlobRect` shapes. This preserves the Living Frame material fill and applies only the configured outline stroke around each shelf.
+- Shelf height now derives from the tallest live module row plus 8px of lower clearance; it no longer assumes the configured module-height token fully describes every row.
+- The enclosure material is now 2px on all four edges. The configured outline stroke remains independent and unchanged.
 - Input/layout margins continue to derive from the same reduced frame-thickness value.
 
 These are source-level corrections based on the reported visual behavior; they are not yet runtime-confirmed. The next candidate test must verify complete expansion/retraction, clean lower edges, continuous frame outline, and consistent thickness on all four edges before further visual features are added.
