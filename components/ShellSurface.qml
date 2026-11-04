@@ -80,10 +80,11 @@ PanelWindow {
         : WlrKeyboardFocus.None
 
     readonly property int barHeight: settings ? settings.barHeight : 30
-    // Iteration 1 runtime refinement: reduce the enclosure by 2px on every
-    // edge while keeping its input/layout margins tied to the same geometry.
+    // Living Frame refinement: the visible enclosure is now 4px on every edge.
+    // The configured outline stroke remains independently controlled by
+    // settings.frameOutlineWidth and is intentionally unchanged.
     readonly property int frameThickness: settings && settings.frameEnabled
-        ? Math.max(0, settings.frameThickness - 2) : 0
+        ? Math.max(0, settings.frameThickness - 4) : 0
     readonly property int innerRadius: settings ? settings.frameInnerRadius : 18
     // v3.8.0: derive the visible enclosure from Niri's actual border geometry
     // instead of empirical radius compensation.
@@ -104,13 +105,13 @@ PanelWindow {
     readonly property real niriBorderOuterRadius: root.niriWindowInnerRadius + root.niriBorderWidth
     readonly property real visualNiriOffset: 2
     readonly property real visualNiriCornerOffset: 1
-    // All four enclosure edges share one visual thickness. Expanded top zones
-    // use the actual module-row height rather than the taller output reservation.
-    readonly property real visualFrameThickness: Math.max(0, root.frameThickness - root.visualNiriOffset)
-    // Preserve the established enclosure/bar geometry contract. Only localized
-    // reveal surfaces follow the shorter module-row height.
+    // All four enclosure edges use the requested 4px material thickness. The
+    // outline stroke remains a separate unchanged width.
+    readonly property real visualFrameThickness: root.frameThickness
+    // Preserve the established enclosure/bar geometry contract. Localized
+    // shelves extend 4px below the module row to provide visual clearance.
     readonly property real visualBarHeight: Math.max(0, root.barHeight - root.visualNiriOffset)
-    readonly property real visualZoneHeight: Math.max(0, settings ? settings.moduleHeight : 26)
+    readonly property real visualZoneHeight: Math.max(0, settings ? settings.moduleHeight + 4 : 30)
     readonly property real visualInnerRadius: root.niriBorderOuterRadius + root.visualNiriCornerOffset
     readonly property real outlineInnerRadius: Math.max(0, root.visualInnerRadius - root.outlineWidth)
     readonly property color shellColor: settings ? settings.materialColor : "#130714"
@@ -242,49 +243,57 @@ PanelWindow {
             borderBottom: root.visualFrameThickness + root.outlineWidth - anchors.margins
         }
 
-        // Zone outlines share the enclosure SDF. They grow from the thin
-        // top rail only while their corresponding module group is active.
-        BlobRect {
-            x: bar.leftZoneX - 4 - root.outlineWidth
-            y: -root.outlineWidth
-            width: bar.leftZoneWidth + 8 + root.outlineWidth * 2
-            height: bar.leftZoneActive ? root.visualZoneHeight + root.outlineWidth * 2 : 0
-            group: root.outlineEnabled ? outlineBlobGroup : null
-            radius: 14 + root.outlineWidth
-            // Keep the contour geometrically stable while its bounds animate;
-            // inherited blob deformation made the lower rim lag behind the fill.
-            deformScale: 0
-            Behavior on height { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
-            Behavior on x { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
-            Behavior on width { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
-        }
-        BlobRect {
-            x: bar.centerZoneX - 4 - root.outlineWidth
-            y: -root.outlineWidth
-            width: bar.centerZoneWidth + 8 + root.outlineWidth * 2
-            height: bar.centerZoneActive ? root.visualZoneHeight + root.outlineWidth * 2 : 0
-            group: root.outlineEnabled ? outlineBlobGroup : null
-            radius: 14 + root.outlineWidth
-            // Keep the contour geometrically stable while its bounds animate;
-            // inherited blob deformation made the lower rim lag behind the fill.
-            deformScale: 0
-            Behavior on height { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
-            Behavior on x { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
-            Behavior on width { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
-        }
-        BlobRect {
-            x: bar.rightZoneX - 4 - root.outlineWidth
-            y: -root.outlineWidth
-            width: bar.rightZoneWidth + 8 + root.outlineWidth * 2
-            height: bar.rightZoneActive ? root.visualZoneHeight + root.outlineWidth * 2 : 0
-            group: root.outlineEnabled ? outlineBlobGroup : null
-            radius: 14 + root.outlineWidth
-            // Keep the contour geometrically stable while its bounds animate;
-            // inherited blob deformation made the lower rim lag behind the fill.
-            deformScale: 0
-            Behavior on height { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
-            Behavior on x { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
-            Behavior on width { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
+        // Zone contours use a separate SDF field beneath the persistent
+        // enclosure outline. Their independent lifecycle cannot reshape or mask
+        // the frame when one or several zones retract.
+        Item {
+            anchors.fill: parent
+            z: -1
+
+            BlobGroup {
+                id: zoneOutlineBlobGroup
+                color: Qt.rgba(root.outlineColor.r, root.outlineColor.g,
+                               root.outlineColor.b, root.outlineOpacity)
+                smoothing: root.settings ? root.settings.blobSmoothing : 20
+                cornerFill: true
+            }
+
+            BlobRect {
+                x: bar.leftZoneX - 4 - root.outlineWidth
+                y: -root.outlineWidth
+                width: bar.leftZoneWidth + 8 + root.outlineWidth * 2
+                height: bar.leftZoneActive ? root.visualZoneHeight + root.outlineWidth * 2 : 0
+                group: root.outlineEnabled ? zoneOutlineBlobGroup : null
+                radius: 14 + root.outlineWidth
+                deformScale: 0
+                Behavior on height { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
+                Behavior on x { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
+                Behavior on width { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
+            }
+            BlobRect {
+                x: bar.centerZoneX - 4 - root.outlineWidth
+                y: -root.outlineWidth
+                width: bar.centerZoneWidth + 8 + root.outlineWidth * 2
+                height: bar.centerZoneActive ? root.visualZoneHeight + root.outlineWidth * 2 : 0
+                group: root.outlineEnabled ? zoneOutlineBlobGroup : null
+                radius: 14 + root.outlineWidth
+                deformScale: 0
+                Behavior on height { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
+                Behavior on x { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
+                Behavior on width { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
+            }
+            BlobRect {
+                x: bar.rightZoneX - 4 - root.outlineWidth
+                y: -root.outlineWidth
+                width: bar.rightZoneWidth + 8 + root.outlineWidth * 2
+                height: bar.rightZoneActive ? root.visualZoneHeight + root.outlineWidth * 2 : 0
+                group: root.outlineEnabled ? zoneOutlineBlobGroup : null
+                radius: 14 + root.outlineWidth
+                deformScale: 0
+                Behavior on height { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
+                Behavior on x { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
+                Behavior on width { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
+            }
         }
 
         // Top-drawer outline is deliberately detached from outlineBlobGroup.
@@ -338,49 +347,71 @@ PanelWindow {
             borderBottom: root.visualFrameThickness - anchors.margins
         }
 
-        // The shared material grows locally behind each active zone. At rest,
-        // only the thin enclosure rail remains; no full-width top-bar slab.
-        BlobRect {
-            x: bar.leftZoneX - 4
-            y: 0
-            width: bar.leftZoneWidth + 8
-            height: bar.leftZoneActive ? root.visualZoneHeight : 0
-            group: blobGroup
-            radius: 14
-            deformScale: 0
-            stiffness: root.settings ? root.settings.blobStiffness : 200
-            damping: root.settings ? root.settings.blobDamping : 16
-            Behavior on height { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
-            Behavior on x { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
-            Behavior on width { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
-        }
-        BlobRect {
-            x: bar.centerZoneX - 4
-            y: 0
-            width: bar.centerZoneWidth + 8
-            height: bar.centerZoneActive ? root.visualZoneHeight : 0
-            group: blobGroup
-            radius: 14
-            deformScale: 0
-            stiffness: root.settings ? root.settings.blobStiffness : 200
-            damping: root.settings ? root.settings.blobDamping : 16
-            Behavior on height { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
-            Behavior on x { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
-            Behavior on width { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
-        }
-        BlobRect {
-            x: bar.rightZoneX - 4
-            y: 0
-            width: bar.rightZoneWidth + 8
-            height: bar.rightZoneActive ? root.visualZoneHeight : 0
-            group: blobGroup
-            radius: 14
-            deformScale: 0
-            stiffness: root.settings ? root.settings.blobStiffness : 200
-            damping: root.settings ? root.settings.blobDamping : 16
-            Behavior on height { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
-            Behavior on x { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
-            Behavior on width { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
+        // Local shelves live in their own SDF layer below the stable enclosure.
+        // The enclosure is therefore composited last and cannot be left masked by
+        // a zone's closing animation, including when all three retract together.
+        Item {
+            anchors.fill: parent
+            z: -1
+
+            BlobGroup {
+                id: zoneMaterialBlobGroup
+                color: root.shellColor
+                smoothing: root.settings ? root.settings.blobSmoothing : 20
+                cornerFill: true
+                gradientMode: wallpaperPalette.gradientMode
+                gradientStart: wallpaperPalette.materialHubColor
+                gradientMid: wallpaperPalette.materialCenterColor
+                gradientEnd: wallpaperPalette.materialStatusColor
+                gradientStrength: wallpaperPalette.materialStrength
+                gradientOriginX: 0
+                gradientOriginY: root.barHeight * 0.5
+                gradientExtentX: Math.max(1, root.width)
+                gradientExtentY: Math.max(1, root.height)
+            }
+
+            BlobRect {
+                x: bar.leftZoneX - 4
+                y: 0
+                width: bar.leftZoneWidth + 8
+                height: bar.leftZoneActive ? root.visualZoneHeight : 0
+                group: zoneMaterialBlobGroup
+                radius: 14
+                deformScale: 0
+                stiffness: root.settings ? root.settings.blobStiffness : 200
+                damping: root.settings ? root.settings.blobDamping : 16
+                Behavior on height { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
+                Behavior on x { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
+                Behavior on width { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
+            }
+            BlobRect {
+                x: bar.centerZoneX - 4
+                y: 0
+                width: bar.centerZoneWidth + 8
+                height: bar.centerZoneActive ? root.visualZoneHeight : 0
+                group: zoneMaterialBlobGroup
+                radius: 14
+                deformScale: 0
+                stiffness: root.settings ? root.settings.blobStiffness : 200
+                damping: root.settings ? root.settings.blobDamping : 16
+                Behavior on height { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
+                Behavior on x { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
+                Behavior on width { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
+            }
+            BlobRect {
+                x: bar.rightZoneX - 4
+                y: 0
+                width: bar.rightZoneWidth + 8
+                height: bar.rightZoneActive ? root.visualZoneHeight : 0
+                group: zoneMaterialBlobGroup
+                radius: 14
+                deformScale: 0
+                stiffness: root.settings ? root.settings.blobStiffness : 200
+                damping: root.settings ? root.settings.blobDamping : 16
+                Behavior on height { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
+                Behavior on x { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
+                Behavior on width { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
+            }
         }
 
         BlobRect {
