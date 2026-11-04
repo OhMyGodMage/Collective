@@ -123,7 +123,11 @@ void BlobShape::geometryChange(const QRectF& newGeometry, const QRectF& oldGeome
         m_pendingDy += static_cast<float>(newGeometry.y() - oldGeometry.y());
         const auto dw = std::abs(newGeometry.width() - oldGeometry.width());
         const auto dh = std::abs(newGeometry.height() - oldGeometry.height());
-        if (std::abs(m_pendingDx) > 0.5f || std::abs(m_pendingDy) > 0.5f || dw > 0.5 || dh > 0.5) {
+        // Animated dimensions must invalidate on every actual change. A 0.5px
+        // cutoff drops subpixel animation frames and can leave the final collapsed
+        // SDF shape cached on screen. Translation still accumulates subpixel drift.
+        const bool sizeChanged = dw > 0.001 || dh > 0.001;
+        if (std::abs(m_pendingDx) > 0.5f || std::abs(m_pendingDy) > 0.5f || sizeChanged) {
             m_pendingDx = 0;
             m_pendingDy = 0;
             m_group->markShapeDirty(this);
