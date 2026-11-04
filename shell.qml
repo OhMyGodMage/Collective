@@ -106,22 +106,6 @@ ShellRoot {
                 useMonitorOverride: true
             }
 
-            // Layer-shell reservations and visible surfaces are intentionally
-            // separate. The input-transparent reservation follows the configured
-            // bar height; the full-screen ShellSurface owns every visible shape.
-            PanelWindow {
-                id: reservationWindow
-
-                screen: screenScope.modelData
-                anchors { top: true; left: true; right: true }
-                implicitHeight: screenSettings.barHeight
-                exclusiveZone: screenSettings.barHeight
-                color: "transparent"
-                focusable: false
-                WlrLayershell.layer: WlrLayer.Top
-                mask: Region { width: 0; height: 0 }
-            }
-
             ShellSurface {
                 id: shellSurface
                 screenTarget: screenScope.modelData
