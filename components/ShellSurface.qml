@@ -91,7 +91,7 @@ PanelWindow {
     // Straight-edge frame thickness remains independent of corner treatment.
     // The outer enclosure is deliberately square; panel and drawer body radii
     // remain controlled by their own geometry.
-    readonly property real visualNiriOffset: 2
+    readonly property real visualBarInset: 2
     readonly property real visualInnerRadius: 0
     readonly property real outlineInnerRadius: 0
     // All four enclosure edges use the requested 2px material thickness. The
@@ -99,7 +99,7 @@ PanelWindow {
     readonly property real visualFrameThickness: root.frameThickness
     // Preserve the established enclosure/bar geometry contract. Shelves use
     // the tallest live module row plus 2px of lower clearance.
-    readonly property real visualBarHeight: Math.max(0, root.barHeight - root.visualNiriOffset)
+    readonly property real visualBarHeight: Math.max(0, root.barHeight - root.visualBarInset)
     readonly property real visualZoneHeight: Math.max(0, bar ? bar.zoneModuleHeight + 2 : (settings ? settings.moduleHeight + 2 : 28))
     // One-pixel overlap into the top rail gives each shelf a true frame attachment.
     readonly property real zoneAttachmentY: Math.max(0, root.visualFrameThickness - 1)

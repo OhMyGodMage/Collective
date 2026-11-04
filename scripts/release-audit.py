@@ -902,33 +902,29 @@ if "property bool closeVisible: false" not in drawer_header:
     raise SystemExit("drawer close buttons are visible by default")
 shell_surface = (ROOT / "components/ShellSurface.qml").read_text()
 
-# v3.9.2/current drawer topology: the material field remains shared, while the
-# settled top-drawer outline is deliberately isolated so outline corner-fill
-# cannot recreate the historical attachment wedge. Edge-attached drawers use
-# PopoutHost's bounded deformation geometry rather than an unbounded shared rim.
+# Current r2 drawer outline joins the enclosure and zones in one shared SDF group.
 for fragment in [
-    "readonly property bool topDrawerOutlineStable",
-    "id: blobGroup",
+    "id: outlineBlobGroup",
     "cornerFill: true",
-    "id: topBlob",
-    "group: topDrawer.windowVisible ? blobGroup : null",
-    "deformScale: 0",
-    "id: settledTopDrawerOutlineGroup",
-    "cornerFill: false",
-    "id: settledTopDrawerOutline",
-    "group: root.outlineEnabled && root.topDrawerOutlineStable",
-    "? settledTopDrawerOutlineGroup : null",
+    "id: outlineTopBlob",
+    "group: root.outlineEnabled && topDrawer.windowVisible",
+    "? outlineBlobGroup : null",
+    "id: leftZoneOutline",
+    "id: centerZoneOutline",
+    "id: rightZoneOutline",
 ]:
     if fragment not in shell_surface:
-        raise SystemExit(f"current shared-material/isolated-outline topology guard missing: {fragment}")
+        raise SystemExit(f"r2 shared-outline topology guard missing: {fragment}")
 for obsolete in [
-    "id: outlineTopBlob",
+    "topDrawerOutlineStable",
+    "settledTopDrawerOutlineGroup",
+    "settledTopDrawerOutline",
     "id: topDrawerBlobGroup",
     "id: settledTopDrawerRimClip",
     "id: settledTopDrawerSideBottomRim",
 ]:
     if obsolete in shell_surface:
-        raise SystemExit(f"retired top-drawer topology returned: {obsolete}")
+        raise SystemExit(f"retired isolated-outline topology returned: {obsolete}")
 for fragment in [
     "readonly property real edgeSafetyMargin",
     "readonly property real requestedDeformHalf",
@@ -1503,24 +1499,34 @@ living_frame_v3718 = (ROOT / "components/LivingFrame.qml").read_text()
 if "id: topFocusOccluder" in living_frame_v3718:
     raise SystemExit("v3.7.18 still contains the rejected top focus occluder")
 
-# v3.8.0: Collective frame is a concentric offset of Niri's active border.
+# Current Living Frame geometry: square enclosure with an independent
+# 2px visual bar inset and shared enclosure/drawer/zone outline topology.
 shell_surface_v380 = (ROOT / "components/ShellSurface.qml").read_text()
 
 for fragment in [
-        "readonly property real niriWindowInnerRadius: 10",
-        "readonly property real niriBorderWidth: 2",
-        "root.niriWindowInnerRadius + root.niriBorderWidth",
-        "readonly property real visualNiriOffset: 2",
+        "readonly property int innerRadius: 0",
+        "readonly property real visualBarInset: 2",
+        "readonly property real visualInnerRadius: 0",
+        "readonly property real outlineInnerRadius: 0",
         "readonly property real visualFrameThickness: root.frameThickness",
         "settings.frameThickness - 6",
-        "root.barHeight - root.visualNiriOffset",
-        "readonly property real visualNiriCornerOffset: 1",
-        "root.niriBorderOuterRadius + root.visualNiriCornerOffset",
-        "root.visualInnerRadius - root.outlineWidth",
+        "root.barHeight - root.visualBarInset",
         "radius: root.outlineInnerRadius",
-        "radius: root.visualInnerRadius"]:
+        "radius: root.visualInnerRadius",
+        "id: outlineBlobGroup",
+        "cornerFill: true",
+        "id: outlineTopBlob",
+        "? outlineBlobGroup : null"]:
     if fragment not in shell_surface_v380:
-        raise SystemExit(f"v3.8.0 concentric-frame guard missing: {fragment}")
+        raise SystemExit(f"current square-frame/shared-outline guard missing: {fragment}")
+
+for obsolete in [
+        "niriWindowInnerRadius",
+        "niriBorderWidth",
+        "niriBorderOuterRadius",
+        "visualNiriCornerOffset"]:
+    if obsolete in shell_surface_v380:
+        raise SystemExit(f"retired Niri frame geometry returned: {obsolete}")
 
 for obsolete in [
         "visualTopTrim",
@@ -1532,10 +1538,11 @@ for obsolete in [
     if obsolete in shell_surface_v380:
         raise SystemExit(f"v3.8.0 still contains empirical geometry token: {obsolete}")
 
-# v4.2 accepted fit: straight material remains at 8px while the curve
-# follows the 1px separation from Niri: shell radius 13, Niri radius 12.
-if not (8 + 13 == 9 + 12 and 28 + 13 == 29 + 12):
-    raise SystemExit("v4.2 corner-wrap geometry invariant failed")
+# Current frame fit: the enclosure is square and its visual inset remains 2px.
+if "readonly property int innerRadius: 0" not in shell_surface_v380:
+    raise SystemExit("current square-frame corner invariant failed")
+if "readonly property real visualBarInset: 2" not in shell_surface_v380:
+    raise SystemExit("current 2px visual bar inset invariant failed")
 
 for fragment in [
         "readonly property int barHeight: settings ? settings.barHeight : 30",
@@ -1703,10 +1710,18 @@ if "function romanNumeral(value)" not in workspaces_v41616:
     raise SystemExit("v3.8.9 Roman workspace rendering is missing")
 if "height: Math.max(root.barHeight, bar.cornerHubY + bar.cornerHubButtonSize)" not in surface_v41616:
     raise SystemExit("v3.8.9 Corner Hub host height guard missing")
-for fragment in ["readonly property real niriWindowInnerRadius: 10", "readonly property real niriBorderWidth: 2",
-                 "readonly property real visualNiriOffset: 2", "radius: root.outlineInnerRadius"]:
+for fragment in [
+        "readonly property int innerRadius: 0",
+        "readonly property real visualBarInset: 2",
+        "readonly property real visualInnerRadius: 0",
+        "readonly property real outlineInnerRadius: 0",
+        "readonly property real visualFrameThickness: root.frameThickness",
+        "id: outlineBlobGroup",
+        "id: outlineTopBlob",
+        "? outlineBlobGroup : null",
+        "radius: root.outlineInnerRadius"]:
     if fragment not in surface_v41616:
-        raise SystemExit(f"v3.8.9 frame-preservation guard missing: {fragment}")
+        raise SystemExit(f"v3.8.9 current frame/shared-outline guard missing: {fragment}")
 
 
 # Small lexical sanity check: braces/parens/brackets outside strings/comments.

@@ -49,11 +49,11 @@ class LivingFrameZoneTests(unittest.TestCase):
             self.assertIn(f"readonly property real {zone}ZoneWidth:", bar)
             self.assertIn("group: height > 0 ? blobGroup : null", shell_surface)
             self.assertIn(
-                f"? outlineBlobGroup : null",
+                f"group: root.outlineEnabled && {zone}ZoneMaterial.height > 0\n"
+                "                ? outlineBlobGroup : null",
                 shell_surface,
             )
         self.assertEqual(shell_surface.count("group: height > 0 ? blobGroup : null"), 3)
-        self.assertEqual(shell_surface.count("? outlineBlobGroup : null"), 3)
         self.assertIn("gradientStart: wallpaperPalette.materialHubColor", shell_surface)
         self.assertIn("readonly property real zoneModuleHeight: Math.max(", bar)
 
@@ -76,11 +76,11 @@ class LivingFrameZoneTests(unittest.TestCase):
     def test_expanded_zone_fill_matches_module_height(self):
         shell_surface = (ROOT / "components/ShellSurface.qml").read_text()
         self.assertIn(
-            "readonly property real visualBarHeight: Math.max(0, root.barHeight - root.visualNiriOffset)",
+            "readonly property real visualBarHeight: Math.max(0, root.barHeight - root.visualBarInset)",
             shell_surface,
         )
         self.assertIn(
-            "readonly property real visualZoneHeight: Math.max(0, bar ? bar.zoneModuleHeight + 8 : (settings ? settings.moduleHeight + 8 : 34))",
+            "readonly property real visualZoneHeight: Math.max(0, bar ? bar.zoneModuleHeight + 2 : (settings ? settings.moduleHeight + 2 : 28))",
             shell_surface,
         )
         self.assertIn("settings.frameThickness - 6", shell_surface)

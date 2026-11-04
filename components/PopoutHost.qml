@@ -403,7 +403,6 @@ Item {
                 id: contentHost
                 readonly property int padding: root.theme ? root.theme.drawer.padding : 16
                 x: root.finalPanelX - root.bodyX + padding
-                y: padding
                 width: Math.max(0, root.desiredWidth - padding * 2)
                 height: Math.max(0, root.desiredHeight - padding * 2)
                 opacity: root.contentOpacity

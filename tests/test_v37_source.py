@@ -142,24 +142,30 @@ def test_living_frame_v3718_removes_rejected_top_occluder():
 
 
 
-def test_shell_surface_current_concentric_niri_border_geometry():
+def test_shell_surface_current_square_frame_geometry():
     surface = read("components/ShellSurface.qml")
-    assert "readonly property real niriWindowInnerRadius: 10" in surface
-    assert "readonly property real niriBorderWidth: 2" in surface
-    assert "root.niriWindowInnerRadius + root.niriBorderWidth" in surface
-    assert "readonly property real visualNiriOffset: 2" in surface
-    assert "readonly property real visualNiriCornerOffset: 1" in surface
-    assert "root.niriBorderOuterRadius + root.visualNiriCornerOffset" in surface
-    assert "root.visualInnerRadius - root.outlineWidth" in surface
-    assert "id: outlineEnvelope" in surface and "radius: root.outlineInnerRadius" in surface
-    assert "id: desktopEnvelope" in surface and "radius: root.visualInnerRadius" in surface
-    assert "borderLeft: root.visualSideThickness - anchors.margins" in surface
-    assert "borderTop: root.visualBarHeight - anchors.margins" in surface
+    assert "readonly property int innerRadius: 0" in surface
+    assert "readonly property real visualBarInset: 2" in surface
+    assert "readonly property real visualInnerRadius: 0" in surface
+    assert "readonly property real outlineInnerRadius: 0" in surface
+    assert "readonly property real visualFrameThickness: root.frameThickness" in surface
+    assert "settings.frameThickness - 6" in surface
+    assert "root.barHeight - root.visualBarInset" in surface
+    assert "borderLeft: root.visualFrameThickness - anchors.margins" in surface
+    assert "borderTop: root.visualFrameThickness - anchors.margins" in surface
+    assert "borderLeft: root.visualFrameThickness + root.outlineWidth - anchors.margins" in surface
+    assert "borderTop: root.visualFrameThickness + root.outlineWidth - anchors.margins" in surface
+    assert "radius: root.outlineInnerRadius" in surface
+    assert "radius: root.visualInnerRadius" in surface
     assert "root.shellOutsideClickModal ? 0 : root.frameThickness" in surface
     assert "root.shellOutsideClickModal ? 0 : root.barHeight" in surface
     assert "stageOverlayActive" in surface and "stageOwnsInput" in surface
-    for obsolete in ("visualTopTrim", "visualSideTrim", "visualBottomTrim",
-                     "visualCornerExpansion", "visualEdgeTrim", "visualFrameTrim"):
+    for obsolete in (
+        "niriWindowInnerRadius", "niriBorderWidth",
+        "niriBorderOuterRadius", "visualNiriCornerOffset",
+        "visualTopTrim", "visualSideTrim", "visualBottomTrim",
+        "visualCornerExpansion", "visualEdgeTrim", "visualFrameTrim",
+    ):
         assert obsolete not in surface
 
 
@@ -192,38 +198,37 @@ def test_v3812_media_record_and_hub_active_cleanup():
     assert "function romanNumeral(value)" in workspaces
 
 
-def test_corner_hub_v3812_keeps_frame_model_unchanged():
+def test_corner_hub_v3812_keeps_current_frame_model():
     surface = read("components/ShellSurface.qml")
-    assert "readonly property real niriWindowInnerRadius: 10" in surface
-    assert "readonly property real niriBorderWidth: 2" in surface
-    assert "readonly property real visualNiriOffset: 2" in surface
+    assert "readonly property int innerRadius: 0" in surface
+    assert "readonly property real visualBarInset: 2" in surface
+    assert "readonly property real visualFrameThickness: root.frameThickness" in surface
     assert "radius: root.outlineInnerRadius" in surface
 
 
-def test_current_shared_material_isolated_outline_drawer_topology():
+def test_current_shared_material_shared_outline_drawer_topology():
     surface = read("components/ShellSurface.qml")
     host = read("components/PopoutHost.qml")
 
-    # Current topology keeps the moving drawer in the shared material field, but
-    # isolates the bright settled outline so outline corner-fill cannot recreate
-    # the historical attachment wedge.
+    # r2 uses one shared outline SDF for the enclosure, drawer, Search, and zones.
     for fragment in [
-        "readonly property bool topDrawerOutlineStable",
-        "id: blobGroup",
+        "id: outlineBlobGroup",
         "cornerFill: true",
-        "id: topBlob",
-        "group: topDrawer.windowVisible ? blobGroup : null",
-        "deformScale: 0",
-        "id: settledTopDrawerOutlineGroup",
-        "cornerFill: false",
-        "id: settledTopDrawerOutline",
-        "group: root.outlineEnabled && root.topDrawerOutlineStable",
-        "? settledTopDrawerOutlineGroup : null",
+        "id: outlineEnvelope",
+        "id: outlineTopBlob",
+        "group: root.outlineEnabled && topDrawer.windowVisible",
+        "? outlineBlobGroup : null",
+        "id: outlineSearchBlob",
+        "id: leftZoneOutline",
+        "id: centerZoneOutline",
+        "id: rightZoneOutline",
     ]:
         assert fragment in surface
 
     for obsolete in [
-        "id: outlineTopBlob",
+        "topDrawerOutlineStable",
+        "settledTopDrawerOutlineGroup",
+        "settledTopDrawerOutline",
         "id: topDrawerBlobGroup",
         "id: settledTopDrawerRimClip",
         "id: settledTopDrawerSideBottomRim",
