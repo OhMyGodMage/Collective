@@ -38,8 +38,8 @@ class LivingFrameZoneTests(unittest.TestCase):
         self.assertIn("id: zoneMaterialBlobGroup", shell_surface)
         self.assertIn("color: root.shellColor", shell_surface)
         self.assertIn("gradientStart: wallpaperPalette.materialHubColor", shell_surface)
-        self.assertIn("group: zoneMaterialBlobGroup", shell_surface)
-        self.assertIn("Local shelves live in their own SDF layer below the stable enclosure.", shell_surface)
+        self.assertEqual(shell_surface.count("group: height > 0 ? zoneMaterialBlobGroup : null"), 3)
+        self.assertIn("Local shelf material overlays the enclosure rail.", shell_surface)
         self.assertIn("readonly property real zoneModuleHeight: Math.max(", bar)
 
     def test_expanded_zone_fill_matches_module_height_and_outline_is_stable(self):
@@ -57,14 +57,31 @@ class LivingFrameZoneTests(unittest.TestCase):
         self.assertIn("readonly property real outlineWidth: settings ? settings.frameOutlineWidth : 1", shell_surface)
 
         outline_block = shell_surface.split(
-            "id: zoneOutlineBlobGroup", 1
-        )[1].split("// Top-drawer outline is deliberately detached", 1)[0]
-        self.assertNotIn("deformScale:", outline_block)
-        self.assertEqual(outline_block.count("BlobInvertedRect {"), 3)
-        self.assertEqual(outline_block.count("borderBottom: root.outlineWidth"), 3)
-        self.assertEqual(outline_block.count("Behavior on height"), 3)
-        self.assertIn("anchors.fill: parent\n            z: -1", shell_surface)
-        self.assertEqual(outline_block.count("group: root.outlineEnabled && height > 0 ? zoneOutlineBlobGroup : null"), 3)
+            "// Each zone outline is a solid SDF silhouette", 1
+        )[1].split("// Local shelf material overlays the enclosure rail.", 1)[0]
+        self.assertEqual(outline_block.count("BlobGroup {"), 3)
+        self.assertEqual(outline_block.count("BlobRect {"), 3)
+        self.assertNotIn("BlobInvertedRect {", outline_block)
+        self.assertEqual(outline_block.count("deformScale: 0"), 3)
+        self.assertEqual(outline_block.count("topLeftRadius: 0"), 3)
+        self.assertEqual(outline_block.count("topRightRadius: 0"), 3)
+        for zone in ("left", "center", "right"):
+            self.assertIn(f"id: {zone}ZoneOutlineGroup", outline_block)
+            self.assertIn(
+                f"group: root.outlineEnabled && {zone}ZoneMaterial.height > 0 ? {zone}ZoneOutlineGroup : null",
+                outline_block,
+            )
+        self.assertLess(
+            shell_surface.index("// Each zone outline is a solid SDF silhouette"),
+            shell_surface.index("// Local shelf material overlays the enclosure rail."),
+        )
+        self.assertEqual(shell_surface.count("group: height > 0 ? zoneMaterialBlobGroup : null"), 3)
+
+    def test_subpixel_size_animation_invalidates_native_sdf_geometry(self):
+        blob_shape = (ROOT / "plugin/src/Blobs/blobshape.cpp").read_text()
+        self.assertIn("const bool sizeChanged = dw > 0.001 || dh > 0.001;", blob_shape)
+        self.assertIn("|| sizeChanged)", blob_shape)
+        self.assertNotIn("dw > 0.5 || dh > 0.5", blob_shape)
 
     def test_frame_is_two_pixels_and_outline_stroke_remains_independent(self):
         shell_surface = (ROOT / "components/ShellSurface.qml").read_text()
