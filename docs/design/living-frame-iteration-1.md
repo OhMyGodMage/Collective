@@ -10,10 +10,12 @@ Live installation: untouched
 
 - Three independent zone reveal states with a 65 ms reveal delay and 180 ms close grace period.
 - Hidden module rows are disabled until revealed, preventing invisible controls from receiving clicks.
+- The full-width top material has been reduced to the thin frame rail; three localized shapes in the existing shared SDF material expand behind active zones, with matching outline shapes.
+- Zone surface geometry animates using the existing spatial motion token; the wallpaper palette and shared material renderer remain in use.
 - A root-level hover observer remains active while module rows are hidden.
 - Overlapping zone bounds select the nearest zone to avoid revealing multiple groups on compact outputs.
 - Existing drawer origins pin their corresponding zone while the drawer is open.
-- Added source-level regression tests in `tests/test_living_frame_zones.py`.
+- Added source-level regression tests in `tests/test_living_frame_zones.py` for independent zone state, input gating, drawer-origin pinning, and localized material geometry.
 
 Runtime visual/input testing and the repository's Python test suite have not been run in the user's local checkout. This is a source prototype, not yet approved for promotion.
 
