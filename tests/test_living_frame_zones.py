@@ -30,7 +30,11 @@ class LivingFrameZoneTests(unittest.TestCase):
 
         self.assertIn("id: outlineBlobGroup", shell_surface)
         self.assertIn("id: blobGroup", shell_surface)
+        self.assertLess(shell_surface.index("id: rightZoneOutline"), shell_surface.index("id: blobGroup"))
+        self.assertLess(shell_surface.index("id: blobGroup"), shell_surface.index("id: desktopEnvelope"))
+        self.assertLess(shell_surface.index("id: desktopEnvelope"), shell_surface.index("id: leftZoneMaterial"))
         self.assertIn("readonly property real zoneAttachmentY: Math.max(0, root.visualFrameThickness - 1)", shell_surface)
+        self.assertEqual(shell_surface.count("y: root.zoneAttachmentY"), 3)
         self.assertNotIn("zoneMaterialBlobGroup", shell_surface)
         self.assertNotIn("leftZoneOutlineGroup", shell_surface)
         self.assertNotIn("centerZoneOutlineGroup", shell_surface)
