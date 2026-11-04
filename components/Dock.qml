@@ -376,7 +376,7 @@ PanelWindow {
                     property real influence: root.pointerInside
                         ? Math.exp(-Math.pow(distance / 62, 2)) : 0
                     property real iconScale: 1 + 0.68 * influence
-                    width: root.basePitch + 15 * influence
+                    width: root.basePitch + 12 * influence
                     height: dockRow.height
 
                     Behavior on width {

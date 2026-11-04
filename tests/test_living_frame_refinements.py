@@ -70,6 +70,7 @@ class LivingFrameRefinementTests(unittest.TestCase):
         self.assertNotIn("root.dockY + 8", dock)
         self.assertIn("root.compositor.focusWindow(focused.id)", dock)
         self.assertIn("root.movePin(modelData.id, target.modelData.id)", dock)
+        self.assertIn("width: root.basePitch + 12 * influence", dock)
         self.assertIn("property real iconScale: 1 + 0.68 * influence", dock)
 
 
