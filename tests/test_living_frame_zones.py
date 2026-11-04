@@ -58,7 +58,7 @@ class LivingFrameZoneTests(unittest.TestCase):
         )[1].split("// Top-drawer outline is deliberately detached", 1)[0]
         self.assertEqual(outline_block.count("deformScale: 0"), 3)
         self.assertEqual(outline_block.count("Behavior on height"), 3)
-        self.assertIn("z: -1", outline_block)
+        self.assertIn("anchors.fill: parent\n            z: -1", shell_surface)
         self.assertIn("group: root.outlineEnabled ? zoneOutlineBlobGroup : null", outline_block)
 
     def test_frame_is_four_pixels_and_outline_stroke_remains_independent(self):
