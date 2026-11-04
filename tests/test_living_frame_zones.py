@@ -60,7 +60,7 @@ class LivingFrameZoneTests(unittest.TestCase):
             "id: zoneOutlineBlobGroup", 1
         )[1].split("// Top-drawer outline is deliberately detached", 1)[0]
         self.assertNotIn("deformScale:", outline_block)
-        self.assertEqual(outline_block.count("BlobInvertedRect"), 3)
+        self.assertEqual(outline_block.count("BlobInvertedRect {"), 3)
         self.assertEqual(outline_block.count("borderBottom: root.outlineWidth"), 3)
         self.assertEqual(outline_block.count("Behavior on height"), 3)
         self.assertIn("anchors.fill: parent\n            z: -1", shell_surface)
