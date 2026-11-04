@@ -243,83 +243,6 @@ PanelWindow {
             borderBottom: root.visualFrameThickness + root.outlineWidth - anchors.margins
         }
 
-        // Zone contours use a separate SDF field beneath the persistent
-        // enclosure outline. Their independent lifecycle cannot reshape or mask
-        // the frame when one or several zones retract.
-        Item {
-            anchors.fill: parent
-            z: -1
-
-            BlobGroup {
-                id: zoneOutlineBlobGroup
-                color: Qt.rgba(root.outlineColor.r, root.outlineColor.g,
-                               root.outlineColor.b, root.outlineOpacity)
-                smoothing: root.settings ? root.settings.blobSmoothing : 20
-                cornerFill: true
-                gradientMode: wallpaperPalette.gradientMode
-                gradientStart: wallpaperPalette.hubColor
-                gradientMid: wallpaperPalette.centerColor
-                gradientEnd: wallpaperPalette.statusColor
-                gradientStrength: wallpaperPalette.frameStrength
-                gradientOriginX: 0
-                gradientOriginY: root.barHeight * 0.5
-                gradientExtentX: Math.max(1, root.width)
-                gradientExtentY: Math.max(1, root.height)
-            }
-
-            BlobInvertedRect {
-                x: bar.leftZoneX - 4 - root.outlineWidth
-                y: -root.outlineWidth
-                width: bar.leftZoneWidth + 8 + root.outlineWidth * 2
-                height: bar.leftZoneActive ? root.visualZoneHeight + root.outlineWidth * 2 : 0
-                group: root.outlineEnabled && height > 0 ? zoneOutlineBlobGroup : null
-                radius: 14 + root.outlineWidth
-                borderLeft: root.outlineWidth
-                borderRight: root.outlineWidth
-                borderTop: root.outlineWidth
-                borderBottom: root.outlineWidth
-                // BlobInvertedRect is a static contour type; its separate SDF
-                // group provides isolation without per-shape deformation.
-                Behavior on height { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
-                Behavior on x { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
-                Behavior on width { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
-            }
-            BlobInvertedRect {
-                x: bar.centerZoneX - 4 - root.outlineWidth
-                y: -root.outlineWidth
-                width: bar.centerZoneWidth + 8 + root.outlineWidth * 2
-                height: bar.centerZoneActive ? root.visualZoneHeight + root.outlineWidth * 2 : 0
-                group: root.outlineEnabled && height > 0 ? zoneOutlineBlobGroup : null
-                radius: 14 + root.outlineWidth
-                borderLeft: root.outlineWidth
-                borderRight: root.outlineWidth
-                borderTop: root.outlineWidth
-                borderBottom: root.outlineWidth
-                // BlobInvertedRect is a static contour type; its separate SDF
-                // group provides isolation without per-shape deformation.
-                Behavior on height { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
-                Behavior on x { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
-                Behavior on width { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
-            }
-            BlobInvertedRect {
-                x: bar.rightZoneX - 4 - root.outlineWidth
-                y: -root.outlineWidth
-                width: bar.rightZoneWidth + 8 + root.outlineWidth * 2
-                height: bar.rightZoneActive ? root.visualZoneHeight + root.outlineWidth * 2 : 0
-                group: root.outlineEnabled && height > 0 ? zoneOutlineBlobGroup : null
-                radius: 14 + root.outlineWidth
-                borderLeft: root.outlineWidth
-                borderRight: root.outlineWidth
-                borderTop: root.outlineWidth
-                borderBottom: root.outlineWidth
-                // BlobInvertedRect is a static contour type; its separate SDF
-                // group provides isolation without per-shape deformation.
-                Behavior on height { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
-                Behavior on x { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
-                Behavior on width { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
-            }
-        }
-
         // Top-drawer outline is deliberately detached from outlineBlobGroup.
 
 
@@ -371,12 +294,111 @@ PanelWindow {
             borderBottom: root.visualFrameThickness - anchors.margins
         }
 
-        // Local shelves live in their own SDF layer below the stable enclosure.
-        // The enclosure is therefore composited last and cannot be left masked by
-        // a zone's closing animation, including when all three retract together.
+        // Each zone outline is a solid SDF silhouette in its own group. The
+        // material shelf is drawn over the inset silhouette, leaving a uniform
+        // side/bottom stroke. Square top corners make the shelf join the enclosure
+        // without drawing a second horizontal border across the attachment.
         Item {
             anchors.fill: parent
-            z: -2
+            z: 0
+
+            BlobGroup {
+                id: leftZoneOutlineGroup
+                color: Qt.rgba(root.outlineColor.r, root.outlineColor.g,
+                               root.outlineColor.b, root.outlineOpacity)
+                smoothing: root.settings ? root.settings.blobSmoothing : 20
+                cornerFill: true
+                gradientMode: wallpaperPalette.gradientMode
+                gradientStart: wallpaperPalette.hubColor
+                gradientMid: wallpaperPalette.centerColor
+                gradientEnd: wallpaperPalette.statusColor
+                gradientStrength: wallpaperPalette.frameStrength
+                gradientOriginX: 0
+                gradientOriginY: root.barHeight * 0.5
+                gradientExtentX: Math.max(1, root.width)
+                gradientExtentY: Math.max(1, root.height)
+            }
+            BlobRect {
+                x: leftZoneMaterial.x - root.outlineWidth
+                y: leftZoneMaterial.y
+                width: leftZoneMaterial.width + root.outlineWidth * 2
+                height: leftZoneMaterial.height > 0 ? leftZoneMaterial.height + root.outlineWidth : 0
+                group: root.outlineEnabled && leftZoneMaterial.height > 0 ? leftZoneOutlineGroup : null
+                radius: 14 + root.outlineWidth
+                topLeftRadius: 0
+                topRightRadius: 0
+                bottomLeftRadius: 14 + root.outlineWidth
+                bottomRightRadius: 14 + root.outlineWidth
+                deformScale: 0
+            }
+
+            BlobGroup {
+                id: centerZoneOutlineGroup
+                color: Qt.rgba(root.outlineColor.r, root.outlineColor.g,
+                               root.outlineColor.b, root.outlineOpacity)
+                smoothing: root.settings ? root.settings.blobSmoothing : 20
+                cornerFill: true
+                gradientMode: wallpaperPalette.gradientMode
+                gradientStart: wallpaperPalette.hubColor
+                gradientMid: wallpaperPalette.centerColor
+                gradientEnd: wallpaperPalette.statusColor
+                gradientStrength: wallpaperPalette.frameStrength
+                gradientOriginX: 0
+                gradientOriginY: root.barHeight * 0.5
+                gradientExtentX: Math.max(1, root.width)
+                gradientExtentY: Math.max(1, root.height)
+            }
+            BlobRect {
+                x: centerZoneMaterial.x - root.outlineWidth
+                y: centerZoneMaterial.y
+                width: centerZoneMaterial.width + root.outlineWidth * 2
+                height: centerZoneMaterial.height > 0 ? centerZoneMaterial.height + root.outlineWidth : 0
+                group: root.outlineEnabled && centerZoneMaterial.height > 0 ? centerZoneOutlineGroup : null
+                radius: 14 + root.outlineWidth
+                topLeftRadius: 0
+                topRightRadius: 0
+                bottomLeftRadius: 14 + root.outlineWidth
+                bottomRightRadius: 14 + root.outlineWidth
+                deformScale: 0
+            }
+
+            BlobGroup {
+                id: rightZoneOutlineGroup
+                color: Qt.rgba(root.outlineColor.r, root.outlineColor.g,
+                               root.outlineColor.b, root.outlineOpacity)
+                smoothing: root.settings ? root.settings.blobSmoothing : 20
+                cornerFill: true
+                gradientMode: wallpaperPalette.gradientMode
+                gradientStart: wallpaperPalette.hubColor
+                gradientMid: wallpaperPalette.centerColor
+                gradientEnd: wallpaperPalette.statusColor
+                gradientStrength: wallpaperPalette.frameStrength
+                gradientOriginX: 0
+                gradientOriginY: root.barHeight * 0.5
+                gradientExtentX: Math.max(1, root.width)
+                gradientExtentY: Math.max(1, root.height)
+            }
+            BlobRect {
+                x: rightZoneMaterial.x - root.outlineWidth
+                y: rightZoneMaterial.y
+                width: rightZoneMaterial.width + root.outlineWidth * 2
+                height: rightZoneMaterial.height > 0 ? rightZoneMaterial.height + root.outlineWidth : 0
+                group: root.outlineEnabled && rightZoneMaterial.height > 0 ? rightZoneOutlineGroup : null
+                radius: 14 + root.outlineWidth
+                topLeftRadius: 0
+                topRightRadius: 0
+                bottomLeftRadius: 14 + root.outlineWidth
+                bottomRightRadius: 14 + root.outlineWidth
+                deformScale: 0
+            }
+        }
+
+        // Local shelf material overlays the enclosure rail. Each shelf begins
+        // flush at y=0; its outline silhouette sits behind the material and supplies
+        // only the two side strokes and the lower edge, without a top attachment seam.
+        Item {
+            anchors.fill: parent
+            z: 0
 
             BlobGroup {
                 id: zoneMaterialBlobGroup
@@ -395,12 +417,17 @@ PanelWindow {
             }
 
             BlobRect {
+                id: leftZoneMaterial
                 x: bar.leftZoneX - 4
                 y: 0
                 width: bar.leftZoneWidth + 8
                 height: bar.leftZoneActive ? root.visualZoneHeight : 0
-                group: zoneMaterialBlobGroup
+                group: height > 0 ? zoneMaterialBlobGroup : null
                 radius: 14
+                topLeftRadius: 0
+                topRightRadius: 0
+                bottomLeftRadius: 14
+                bottomRightRadius: 14
                 deformScale: 0
                 stiffness: root.settings ? root.settings.blobStiffness : 200
                 damping: root.settings ? root.settings.blobDamping : 16
@@ -409,12 +436,17 @@ PanelWindow {
                 Behavior on width { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
             }
             BlobRect {
+                id: centerZoneMaterial
                 x: bar.centerZoneX - 4
                 y: 0
                 width: bar.centerZoneWidth + 8
                 height: bar.centerZoneActive ? root.visualZoneHeight : 0
-                group: zoneMaterialBlobGroup
+                group: height > 0 ? zoneMaterialBlobGroup : null
                 radius: 14
+                topLeftRadius: 0
+                topRightRadius: 0
+                bottomLeftRadius: 14
+                bottomRightRadius: 14
                 deformScale: 0
                 stiffness: root.settings ? root.settings.blobStiffness : 200
                 damping: root.settings ? root.settings.blobDamping : 16
@@ -423,12 +455,17 @@ PanelWindow {
                 Behavior on width { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
             }
             BlobRect {
+                id: rightZoneMaterial
                 x: bar.rightZoneX - 4
                 y: 0
                 width: bar.rightZoneWidth + 8
                 height: bar.rightZoneActive ? root.visualZoneHeight : 0
-                group: zoneMaterialBlobGroup
+                group: height > 0 ? zoneMaterialBlobGroup : null
                 radius: 14
+                topLeftRadius: 0
+                topRightRadius: 0
+                bottomLeftRadius: 14
+                bottomRightRadius: 14
                 deformScale: 0
                 stiffness: root.settings ? root.settings.blobStiffness : 200
                 damping: root.settings ? root.settings.blobDamping : 16
