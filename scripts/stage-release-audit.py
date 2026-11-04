@@ -15,10 +15,9 @@ REQUIRED = {
     "components/ShellSurface.qml": ["stageOwnsInput", "enabled: !root.stageOwnsInput", "topDrawer.closeHost()"],
     "components/StageSurface.qml": ["StageCanvas {", "active: root.keepStageLoaded", "mediaOwnsOutput", "WlrLayershell.layer: WlrLayer.Overlay", "exclusionMode: ExclusionMode.Ignore"],
     "services/StageController.qml": ["function open(requestedOutput)", "function close()", "function back()", "property bool mediaSessionActive", "property string lastVisitedExperience", "property string lastNonMusicExperience", "property int explicitExperienceRevision", "property int mediaTakeoverStartRevision", "root.lastVisitedExperience = root.mediaTakeoverReturnExperience", "root.explicitExperienceRevision === root.mediaTakeoverStartRevision", "root.lastVisitedExperience = next", "function setMediaSessionActive(value, kind)", "function cycleExperience(step)", "function requestMediaToggle()", "signal mediaToggleRequested()"],
-    "services/CompositorState.qml": ["HalleyState {", "HyprlandState {", "function focusWindow(id)", "function cycleWorkspace(delta, output)"],
-    "services/HalleyState.qml": ["halleyctl", "node", "cluster", "function workspacesForOutput(output)"],
+    "services/CompositorState.qml": ["HyprlandState {", "function focusWindow(id)", "function cycleWorkspace(delta, output)"],
     "components/stage/StageCanvas.qml": ["Visual Music Room", 'keyText === "d"', "wallpaperMaterialAt", "wallpaperFrameAt", "id: musicLoader", 'sequence: "Meta+Space"', 'sequence: "Tab"', 'sequence: "Shift+Tab"', 'sequence: "Space"'],
-    "components/stage/StageHome.qml": ["WorkspaceWell {", "Field Diorama", "Workspace Diorama"],
+    "components/stage/StageHome.qml": ["WorkspaceWell {", "Workspace Diorama"],
     "components/stage/WorkspaceWell.qml": ["pos_in_scrolling_layout", "tile_pos_in_workspace_view", "wallpaperMaterialAt"],
     "components/stage/DioramaView.qml": ["workspacesForOutput", "WorkspaceWell {", "wallpaperFrameAt"],
     "components/stage/MusicRoom.qml": ["import \"music\" as Music", "Music.MusicExperience"],
@@ -539,7 +538,7 @@ def main(argv: list[str] | None = None) -> int:
     # Collective v4.14.1 keeps Stage modal while restoring Print across the
     # active compositor set through one Collective-owned dispatcher.
     if manifest.get("version") in {"4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.13", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}:
-        if manifest.get("features", {}).get("stageCrossCompositorScreenshotBridge") != 1:
+        if manifest.get("features", {}).get("stageScreenshotBridge") != 1:
             fail("release manifest v4.14.1 cross-compositor screenshot bridge feature missing")
         stage_canvas = (root / "components/stage/StageCanvas.qml").read_text(encoding="utf-8")
         screenshot_helper = (root / "scripts/stage-screenshot.py").read_text(encoding="utf-8")
@@ -551,9 +550,8 @@ def main(argv: list[str] | None = None) -> int:
             if fragment not in stage_canvas:
                 fail(f"Stage v4.14.1 screenshot bridge marker missing: {fragment}")
         for fragment in [
-            'def normalize_backend(', 'def capture_halley(', 'def capture_region(',
-            '"halley-native-menu"', '"grim-slurp-region"',
-            'subprocess.run([halleyctl, "capture", "menu"]',
+            'SUPPORTED = {"hyprland"}', 'def normalize_backend(', 'def capture_region(',
+            '"grim-slurp-region"',
             'subprocess.run([grim, "-g", geometry, str(destination)]',
         ]:
             if fragment not in screenshot_helper:
@@ -571,7 +569,7 @@ def main(argv: list[str] | None = None) -> int:
         ]:
             if fragment not in shell:
                 fail(f"Stage v4.16.34 modal screenshot bridge marker missing: {fragment}")
-        for fragment in ['SUPPORTED = {"halley", "hyprland"}', '"engine": "grim-slurp-region"']:
+        for fragment in ['SUPPORTED = {"hyprland"}', '"engine": "grim-slurp-region"']:
             if fragment not in helper:
                 fail(f"Stage supported screenshot marker missing: {fragment}")
         if "capture_niri" in helper or "niri-native-ui" in helper:

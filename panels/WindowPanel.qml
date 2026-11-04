@@ -5,11 +5,9 @@ import "../components"
 DrawerPage {
     id: root
 
-    // `theme.compositor` is a shared compositor facade; since v4.8 it points at the
-    // compositor facade and may represent Niri, Halley, or a future backend.
+    // `theme.compositor` is the shared Hyprland compositor facade.
     readonly property var compositor: theme ? theme.compositor : null
     readonly property string compositorName: root.compositor ? String(root.compositor.compositorName || "Compositor") : "Compositor"
-    readonly property bool halley: root.compositorName === "Halley"
     readonly property var focusedWindow: {
         if (!root.compositor || !Array.isArray(root.compositor.windows))
             return null
@@ -22,9 +20,8 @@ DrawerPage {
         ? Number(focusedWindow.workspace_id) : -1
     readonly property var workspaces: root.compositor && Array.isArray(root.compositor.workspaces) ? root.compositor.workspaces : []
 
-    // Backward-compatible capability lookup. Older/test compositor objects do
-    // not expose capability flags; preserve the historical Niri action set in
-    // that case. Explicit false from a backend (notably Halley) stays false.
+    // Older/test compositor objects may omit capability flags; preserve the
+    // standard Hyprland action set in that case.
     function capability(name, fallbackValue) {
         if (!root.compositor)
             return !!fallbackValue
@@ -45,9 +42,7 @@ DrawerPage {
 
     function workspaceLabel(workspace) {
         if (!workspace)
-            return root.halley ? "Field" : "Unknown workspace"
-        if (root.halley)
-            return String(workspace.name || (workspace.context_kind === "field" ? "Field" : "Cluster " + workspaceIndex(workspace)))
+            return "Unknown workspace"
         const name = String(workspace.name || "")
         const key = name.toLowerCase()
         const settings = theme ? theme.settings : null
@@ -63,11 +58,6 @@ DrawerPage {
     function stateSummary() {
         if (!root.focusedWindow)
             return ""
-        if (root.halley) {
-            return [String(root.focusedWindow.state_label || "Node"),
-                    root.currentWorkspace ? root.workspaceLabel(root.currentWorkspace) : "Field"]
-                .filter(Boolean).join(" · ")
-        }
         return [root.focusedWindow.is_floating ? "Floating" : "Tiled",
                 root.focusedWindow.is_fullscreen ? "Fullscreen" : "",
                 root.currentWorkspace ? root.workspaceLabel(root.currentWorkspace) : ""]
@@ -97,7 +87,7 @@ DrawerPage {
         sceneProgress: root.sceneProgress
         depthIndex: 0
         label: "Active context"
-        summary: currentWorkspace ? root.workspaceLabel(currentWorkspace) : (root.halley ? "Field" : "Desktop")
+        summary: currentWorkspace ? root.workspaceLabel(currentWorkspace) : "Desktop"
 
         Column {
             width: parent.width

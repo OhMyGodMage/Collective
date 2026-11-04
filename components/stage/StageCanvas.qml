@@ -17,7 +17,7 @@ FocusScope {
 
     readonly property string experience: root.controller ? root.controller.experience : "home"
     readonly property string experienceTitle: root.experience === "diorama"
-        ? (root.compositor && root.compositor.compositorName === "Halley" ? "Field Diorama" : "Workspace Diorama")
+        ? "Workspace Diorama"
         : root.experience === "game" ? "Game Room"
         : root.experience === "music" ? "Visual Music Room"
         : root.experience === "timeline" ? "Interactive Timeline"

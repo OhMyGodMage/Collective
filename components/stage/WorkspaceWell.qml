@@ -139,43 +139,8 @@ Rectangle {
         return {x: x, y: y, width: width, height: height}
     }
 
-    function halleyGeometry(win) {
-        const windows = root.workspaceWindows
-        if (!win || windows.length === 0)
-            return {x: root.contentX, y: root.contentY, width: 100, height: 80}
-        let minX = Number.POSITIVE_INFINITY
-        let minY = Number.POSITIVE_INFINITY
-        let maxX = Number.NEGATIVE_INFINITY
-        let maxY = Number.NEGATIVE_INFINITY
-        for (const item of windows) {
-            if (!item) continue
-            const x = Number(item.x || 0)
-            const y = Number(item.y || 0)
-            const w = Math.max(1, Number(item.width || 1))
-            const h = Math.max(1, Number(item.height || 1))
-            minX = Math.min(minX, x)
-            minY = Math.min(minY, y)
-            maxX = Math.max(maxX, x + w)
-            maxY = Math.max(maxY, y + h)
-        }
-        const worldWidth = Math.max(1, maxX - minX)
-        const worldHeight = Math.max(1, maxY - minY)
-        const scale = Math.min(root.contentWidth / worldWidth, root.contentHeight / worldHeight)
-        const usedWidth = worldWidth * scale
-        const usedHeight = worldHeight * scale
-        const offsetX = root.contentX + (root.contentWidth - usedWidth) / 2
-        const offsetY = root.contentY + (root.contentHeight - usedHeight) / 2
-        return {
-            x: offsetX + (Number(win.x || 0) - minX) * scale,
-            y: offsetY + (Number(win.y || 0) - minY) * scale,
-            width: Math.max(root.compact ? 54 : 96, Number(win.width || 1) * scale),
-            height: Math.max(root.compact ? 40 : 70, Number(win.height || 1) * scale)
-        }
-    }
 
     function geometryFor(win, index) {
-        if (root.compositor && root.compositor.compositorName === "Halley")
-            return root.halleyGeometry(win)
         return win && win.is_floating ? root.floatingGeometry(win, index) : root.tiledGeometry(win)
     }
 
@@ -221,7 +186,7 @@ Rectangle {
     Text {
         anchors.centerIn: parent
         visible: root.workspaceWindows.length === 0
-        text: root.compositor && root.compositor.compositorName === "Halley" ? "No nodes in this context" : "Empty workspace"
+        text: "Empty workspace"
         color: root.theme.drawer.muted
         font.family: root.theme.drawer.labelFont
         font.pixelSize: root.compact ? 9 : 13

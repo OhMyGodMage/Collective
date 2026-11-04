@@ -57,7 +57,7 @@
     "adaptiveArtwork": 1,
     "immersiveMusicRoom": 1,
     "musicDesktopTransparencyPreserved": 1,
-    "stageCrossCompositorScreenshotBridge": 1,
+    "stageScreenshotBridge": 1,
     "collectiveCrestHub": 1,
     "compactLivingFrame": 1,
     "compactModuleBoxes": 1,

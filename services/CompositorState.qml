@@ -1,20 +1,16 @@
 import QtQuick
 import Quickshell
 
-// Stable shell-facing compositor contract. Only Halley and Hyprland are
-// registered; additional compositors must be integrated deliberately.
+// Stable shell-facing compositor contract. Hyprland is the only supported backend.
 Scope {
     id: root
 
     readonly property string currentDesktop: String(Quickshell.env("XDG_CURRENT_DESKTOP") || "")
     readonly property string sessionDesktop: String(Quickshell.env("XDG_SESSION_DESKTOP") || "")
     readonly property string desktopKey: (root.currentDesktop + ";" + root.sessionDesktop).toLowerCase()
-    readonly property bool isHalley: root.desktopKey.indexOf("halley") >= 0
-    readonly property bool isHyprland: !root.isHalley && root.desktopKey.indexOf("hypr") >= 0
+    readonly property bool isHyprland: root.desktopKey.indexOf("hypr") >= 0
 
-    readonly property var backend: root.isHalley ? halleyState
-        : root.isHyprland ? hyprlandState
-        : null
+    readonly property var backend: root.isHyprland ? hyprlandState : null
 
     readonly property bool supported: root.backend !== null
     readonly property string compositorName: root.backend
@@ -38,11 +34,6 @@ Scope {
     signal windowOpenedEvent(var id, string appId, string title)
     signal windowClosedEvent(var id, string appId, string title)
     signal windowFocusEvent(var id, string appId, string title)
-
-    HalleyState {
-        id: halleyState
-        active: root.isHalley
-    }
 
     HyprlandState {
         id: hyprlandState

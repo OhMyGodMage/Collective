@@ -16,14 +16,13 @@ Item {
     readonly property var currentWindows: root.currentWorkspace && root.compositor ? root.compositor.windowsForWorkspace(root.currentWorkspace.id) : []
     readonly property var focusedWindow: root.controller ? root.controller.currentWindowState() : null
     readonly property var activePlayer: root.controller ? root.controller.activePlayer : null
-    readonly property bool halleyMode: !!(root.compositor && root.compositor.compositorName === "Halley")
     readonly property string contextNoun: root.compositor ? String(root.compositor.contextNoun || "Workspace") : "Workspace"
 
     function displayContext(workspace) {
         if (!workspace || !root.compositor)
-            return root.halleyMode ? "Field" : root.contextNoun
+            return root.contextNoun
         const label = root.compositor.workspaceLabel(workspace, root.settings)
-        return root.halleyMode ? label : root.contextNoun + " " + label
+        return root.contextNoun + " " + label
     }
 
     function compact(value, fallback) {
@@ -92,8 +91,8 @@ Item {
         anchors.leftMargin: Math.max(18, root.width * 0.035)
         anchors.verticalCenter: parent.verticalCenter
         iconText: root.theme.drawer.icons.workspace
-        title: root.halleyMode ? "Field Diorama" : "Workspace Diorama"
-        subtitle: root.outputWorkspaces.length + (root.halleyMode ? " contexts on " : " spaces on ")
+        title: "Workspace Diorama"
+        subtitle: root.outputWorkspaces.length + " spaces on "
             + (root.controller ? root.controller.outputName : "this output")
         emphasized: true
         palettePosition: 0.24
@@ -198,7 +197,7 @@ Item {
                     width: Math.max(80, (parent.width - 36) * 0.20)
                     spacing: 2
                     Text { text: "SPACE"; color: root.theme.wallpaperFrameAt(0.42); font.family: root.theme.drawer.labelFont; font.pixelSize: 8; font.weight: Font.DemiBold; font.letterSpacing: 0.8 }
-                    Text { width: parent.width; text: root.currentWorkspace ? root.displayContext(root.currentWorkspace) : (root.halleyMode ? "Field —" : root.contextNoun + " —"); color: root.theme.drawer.text; font.family: root.theme.drawer.labelFont; font.pixelSize: 10; elide: Text.ElideRight }
+                    Text { width: parent.width; text: root.currentWorkspace ? root.displayContext(root.currentWorkspace) : (root.contextNoun + " —"); color: root.theme.drawer.text; font.family: root.theme.drawer.labelFont; font.pixelSize: 10; elide: Text.ElideRight }
                     Text { text: root.currentWindows.length + (root.currentWindows.length === 1 ? " window" : " windows"); color: root.theme.drawer.muted; font.family: root.theme.drawer.labelFont; font.pixelSize: 8 }
                 }
                 Column {
@@ -238,7 +237,7 @@ Item {
                 Text {
                     width: parent.width
                     text: root.currentWorkspace ? root.displayContext(root.currentWorkspace)
-                        : (root.halleyMode ? "Field" : root.contextNoun)
+                        : root.contextNoun
                     color: root.theme.drawer.text
                     font.family: root.theme.drawer.labelFont
                     font.pixelSize: 14

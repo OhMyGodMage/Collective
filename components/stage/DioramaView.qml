@@ -36,9 +36,7 @@ Item {
     Text {
         anchors.centerIn: parent
         visible: root.workspaces.length === 0
-        text: root.compositor && root.compositor.compositorName === "Halley"
-            ? "No Halley contexts are available on this output."
-            : "No workspaces are available on this output."
+        text: "No workspaces are available on this output."
         color: root.theme.drawer.muted
         font.family: root.theme.drawer.labelFont
         font.pixelSize: 13
