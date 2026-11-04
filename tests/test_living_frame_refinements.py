@@ -40,7 +40,9 @@ class LivingFrameRefinementTests(unittest.TestCase):
         self.assertIn("readonly property int innerRadius: 0", shell)
         self.assertIn("readonly property real visualInnerRadius: 0", shell)
         self.assertIn("readonly property real outlineInnerRadius: 0", shell)
-        self.assertIn("radius: root.visualInnerRadius", shell)
+        self.assertIn("radius: root.innerRadius", shell)
+        self.assertEqual(shell.count("readonly property real visualInnerRadius:"), 1)
+        self.assertNotIn("niriBorderOuterRadius", shell)
 
     def test_module_rows_reveal_from_behind_the_frame(self):
         bar = self.read("Bar.qml")

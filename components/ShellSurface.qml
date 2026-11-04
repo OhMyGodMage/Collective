@@ -98,13 +98,11 @@ PanelWindow {
     // outline stroke remains a separate unchanged width.
     readonly property real visualFrameThickness: root.frameThickness
     // Preserve the established enclosure/bar geometry contract. Shelves use
-    // the tallest live module row plus 8px of lower clearance.
+    // the tallest live module row plus 2px of lower clearance.
     readonly property real visualBarHeight: Math.max(0, root.barHeight - root.visualNiriOffset)
     readonly property real visualZoneHeight: Math.max(0, bar ? bar.zoneModuleHeight + 2 : (settings ? settings.moduleHeight + 2 : 28))
     // One-pixel overlap into the top rail gives each shelf a true frame attachment.
     readonly property real zoneAttachmentY: Math.max(0, root.visualFrameThickness - 1)
-    readonly property real visualInnerRadius: root.niriBorderOuterRadius + root.visualNiriCornerOffset
-    readonly property real outlineInnerRadius: Math.max(0, root.visualInnerRadius - root.outlineWidth)
     readonly property color shellColor: settings ? settings.materialColor : "#130714"
     readonly property color outlineColor: settings ? settings.borderColor : "#ffffff"
     readonly property real outlineWidth: settings ? settings.frameOutlineWidth : 1
@@ -140,7 +138,7 @@ PanelWindow {
         y: root.shellOutsideClickModal ? 0 : root.barHeight
         width: root.shellOutsideClickModal ? 0 : Math.max(0, root.width - root.frameThickness * 2)
         height: root.shellOutsideClickModal ? 0 : Math.max(0, root.height - root.barHeight - root.frameThickness)
-        radius: root.visualInnerRadius
+        radius: root.innerRadius
         intersection: Intersection.Xor
 
         // Only the drawer portion below the bar must be subtracted from the
