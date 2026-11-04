@@ -1,6 +1,6 @@
 # Living Frame / Reactor Hub — Iteration 1
 
-Status: first source prototype committed; runtime validation pending  
+Status: second source revision committed; geometry repair awaiting runtime validation  
 Target: Hyprland-only current shell; candidate branch only  
 Baseline: `main` at `89d17c339e9432c2795e990bf579e1984e353070`  
 Candidate branch: `work/living-frame-zones-r1`  
@@ -18,6 +18,19 @@ Live installation: untouched
 - Added source-level regression tests in `tests/test_living_frame_zones.py` for independent zone state, input gating, drawer-origin pinning, and localized material geometry.
 
 Runtime visual/input testing and the repository's Python test suite have not been run in the user's local checkout. This is a source prototype, not yet approved for promotion.
+
+## First runtime feedback and geometry correction
+
+The first Hyprland candidate launch completed its native-module build and audit, and Quickshell loaded the candidate configuration. The owner reported that the reduced resting presentation and existing interactions worked well, but expanded groups showed three visual defects: expansion appeared not to complete, the expanded material obscured parts of the frame outline, and a contrasting strip remained along the lower edge.
+
+The follow-up source revision addresses the likely geometry causes:
+
+- Expanded material height now follows the configured module-row height (22px in the observed candidate settings), rather than the 24px bar-height-derived value. This removes the 2px mismatch at the lower edge.
+- The three zone outline shapes explicitly disable blob deformation while their bounds animate, keeping the contour aligned with the material instead of inheriting the renderer's deformation behavior.
+- The frame's configured thickness is reduced by 2px, and the same derived visual thickness is used for left, right, top and bottom edges.
+- Input/layout margins continue to derive from the same reduced frame-thickness value.
+
+These are source-level corrections based on the reported visual behavior; they are not yet runtime-confirmed. The next candidate test must verify complete expansion/retraction, clean lower edges, continuous frame outline, and consistent thickness on all four edges before further visual features are added.
 
 ## Goal
 
