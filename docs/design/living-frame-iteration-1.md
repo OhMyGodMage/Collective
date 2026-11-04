@@ -10,7 +10,7 @@ Live installation: untouched
 
 - Three independent zone reveal states with a 65 ms reveal delay and 180 ms close grace period.
 - Hidden module rows are disabled until revealed, preventing invisible controls from receiving clicks.
-- The full-width top material has been reduced to the thin frame rail; three localized shapes in the existing shared SDF material expand behind active zones, with matching outline shapes.
+- The full-width top material has been reduced to the thin frame rail; three localized shelves use separate SDF fill and hollow-outline layers beneath the stable enclosure.
 - Zone surface geometry animates using the existing spatial motion token; the wallpaper palette and shared material renderer remain in use.
 - A root-level hover observer remains active while module rows are hidden.
 - Overlapping zone bounds select the nearest zone to avoid revealing multiple groups on compact outputs.
@@ -25,9 +25,9 @@ The first Hyprland candidate launch completed its native-module build and audit,
 
 The follow-up source revision addresses the likely geometry causes:
 
-- Expanded material height now follows the configured module-row height (22px in the observed candidate settings), rather than the 24px bar-height-derived value. This removes the 2px mismatch at the lower edge.
-- Zone outlines now use hollow `BlobInvertedRect` contours, rather than filled outline-colored `BlobRect` shapes. This preserves the Living Frame material fill and applies only the configured outline stroke around each shelf.
 - Shelf height now derives from the tallest live module row plus 8px of lower clearance; it no longer assumes the configured module-height token fully describes every row.
+- Zone outlines use hollow `BlobInvertedRect` contours, rather than filled outline-colored `BlobRect` shapes. This preserves the Living Frame material fill and applies only the configured outline stroke around each shelf.
+- Collapsed zone outlines detach from their SDF group once their animated height reaches zero, avoiding a residual edge.
 - The enclosure material is now 2px on all four edges. The configured outline stroke remains independent and unchanged.
 - Input/layout margins continue to derive from the same reduced frame-thickness value.
 
