@@ -30,7 +30,7 @@ class LivingFrameZoneTests(unittest.TestCase):
         self.assertIn("borderTop: root.visualFrameThickness - anchors.margins", shell_surface)
         self.assertIn("borderTop: root.visualFrameThickness + root.outlineWidth - anchors.margins", shell_surface)
         for zone in ("left", "center", "right"):
-            self.assertIn(f"bar.{zone}ZoneActive ? root.visualBarHeight", shell_surface)
+            self.assertIn(f"bar.{zone}ZoneActive ? root.visualZoneHeight", shell_surface)
             self.assertIn(f"readonly property bool {zone}ZoneActive:", bar)
             self.assertIn(f"readonly property real {zone}ZoneX:", bar)
             self.assertIn(f"readonly property real {zone}ZoneWidth:", bar)
@@ -39,7 +39,8 @@ class LivingFrameZoneTests(unittest.TestCase):
     def test_expanded_zone_fill_matches_module_height_and_outline_is_stable(self):
         shell_surface = (ROOT / "components/ShellSurface.qml").read_text()
         self.assertIn(
-            "readonly property real visualBarHeight: Math.max(0, settings ? settings.moduleHeight : 26)",
+            "readonly property real visualBarHeight: Math.max(0, root.barHeight - root.visualNiriOffset)",
+            "readonly property real visualZoneHeight: Math.max(0, settings ? settings.moduleHeight : 26)",
             shell_surface,
         )
         self.assertIn("settings.frameThickness - 2", shell_surface)
