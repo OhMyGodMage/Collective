@@ -63,6 +63,17 @@ Item {
     readonly property bool centerZonePinned: ["calendar", "window"].indexOf(root.activeDrawerKind) >= 0
     readonly property bool rightZonePinned: ["media", "audio"].indexOf(root.activeDrawerKind) >= 0
 
+    // Public geometry/state consumed by ShellSurface's shared SDF material.
+    readonly property bool leftZoneActive: root.leftZoneRevealed || root.leftZonePinned
+    readonly property bool centerZoneActive: root.centerZoneRevealed || root.centerZonePinned
+    readonly property bool rightZoneActive: root.rightZoneRevealed || root.rightZonePinned
+    readonly property real leftZoneX: leftModules.x
+    readonly property real leftZoneWidth: leftModules.width
+    readonly property real centerZoneX: centerModules.x
+    readonly property real centerZoneWidth: centerModules.width
+    readonly property real rightZoneX: rightModules.x
+    readonly property real rightZoneWidth: rightModules.width
+
     function updateZoneHover(x, y) {
         const inBar = y >= 0 && y <= root.barHeight
         const inLeft = inBar && x >= leftModules.x && x <= leftModules.x + leftModules.width
