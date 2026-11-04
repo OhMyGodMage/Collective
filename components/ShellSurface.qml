@@ -80,11 +80,11 @@ PanelWindow {
         : WlrKeyboardFocus.None
 
     readonly property int barHeight: settings ? settings.barHeight : 30
-    // Living Frame refinement: the visible enclosure is now 4px on every edge.
-    // The configured outline stroke remains independently controlled by
+    // Living Frame refinement: the visible enclosure material is 2px on every
+    // edge. The configured outline stroke remains independently controlled by
     // settings.frameOutlineWidth and is intentionally unchanged.
     readonly property int frameThickness: settings && settings.frameEnabled
-        ? Math.max(0, settings.frameThickness - 4) : 0
+        ? Math.max(0, settings.frameThickness - 6) : 0
     readonly property int innerRadius: settings ? settings.frameInnerRadius : 18
     // v3.8.0: derive the visible enclosure from Niri's actual border geometry
     // instead of empirical radius compensation.
@@ -96,7 +96,7 @@ PanelWindow {
     // The top uses a 30px reservation with top strut -5.
     //
     // Straight-edge geometry and curve separation remain independent:
-    //   the visible frame is 4px on every edge
+    //   the visible frame material is 2px on every edge
     //   corner offset is 1px (12px Niri radius -> 13px shell inner radius)
     // The outline stroke is separately configured and is not reduced with the
     // frame material. The inverted outline hole remains concentric with the fill.
@@ -105,13 +105,13 @@ PanelWindow {
     readonly property real niriBorderOuterRadius: root.niriWindowInnerRadius + root.niriBorderWidth
     readonly property real visualNiriOffset: 2
     readonly property real visualNiriCornerOffset: 1
-    // All four enclosure edges use the requested 4px material thickness. The
+    // All four enclosure edges use the requested 2px material thickness. The
     // outline stroke remains a separate unchanged width.
     readonly property real visualFrameThickness: root.frameThickness
-    // Preserve the established enclosure/bar geometry contract. Localized
-    // shelves extend 4px below the module row to provide visual clearance.
+    // Preserve the established enclosure/bar geometry contract. Shelves use
+    // the tallest live module row plus 8px of lower clearance.
     readonly property real visualBarHeight: Math.max(0, root.barHeight - root.visualNiriOffset)
-    readonly property real visualZoneHeight: Math.max(0, settings ? settings.moduleHeight + 4 : 30)
+    readonly property real visualZoneHeight: Math.max(0, bar ? bar.zoneModuleHeight + 8 : (settings ? settings.moduleHeight + 8 : 34))
     readonly property real visualInnerRadius: root.niriBorderOuterRadius + root.visualNiriCornerOffset
     readonly property real outlineInnerRadius: Math.max(0, root.visualInnerRadius - root.outlineWidth)
     readonly property color shellColor: settings ? settings.materialColor : "#130714"
@@ -267,37 +267,49 @@ PanelWindow {
                 gradientExtentY: Math.max(1, root.height)
             }
 
-            BlobRect {
+            BlobInvertedRect {
                 x: bar.leftZoneX - 4 - root.outlineWidth
                 y: -root.outlineWidth
                 width: bar.leftZoneWidth + 8 + root.outlineWidth * 2
                 height: bar.leftZoneActive ? root.visualZoneHeight + root.outlineWidth * 2 : 0
                 group: root.outlineEnabled ? zoneOutlineBlobGroup : null
                 radius: 14 + root.outlineWidth
+                borderLeft: root.outlineWidth
+                borderRight: root.outlineWidth
+                borderTop: root.outlineWidth
+                borderBottom: root.outlineWidth
                 deformScale: 0
                 Behavior on height { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
                 Behavior on x { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
                 Behavior on width { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
             }
-            BlobRect {
+            BlobInvertedRect {
                 x: bar.centerZoneX - 4 - root.outlineWidth
                 y: -root.outlineWidth
                 width: bar.centerZoneWidth + 8 + root.outlineWidth * 2
                 height: bar.centerZoneActive ? root.visualZoneHeight + root.outlineWidth * 2 : 0
                 group: root.outlineEnabled ? zoneOutlineBlobGroup : null
                 radius: 14 + root.outlineWidth
+                borderLeft: root.outlineWidth
+                borderRight: root.outlineWidth
+                borderTop: root.outlineWidth
+                borderBottom: root.outlineWidth
                 deformScale: 0
                 Behavior on height { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
                 Behavior on x { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
                 Behavior on width { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
             }
-            BlobRect {
+            BlobInvertedRect {
                 x: bar.rightZoneX - 4 - root.outlineWidth
                 y: -root.outlineWidth
                 width: bar.rightZoneWidth + 8 + root.outlineWidth * 2
                 height: bar.rightZoneActive ? root.visualZoneHeight + root.outlineWidth * 2 : 0
                 group: root.outlineEnabled ? zoneOutlineBlobGroup : null
                 radius: 14 + root.outlineWidth
+                borderLeft: root.outlineWidth
+                borderRight: root.outlineWidth
+                borderTop: root.outlineWidth
+                borderBottom: root.outlineWidth
                 deformScale: 0
                 Behavior on height { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
                 Behavior on x { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
