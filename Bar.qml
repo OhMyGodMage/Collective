@@ -48,6 +48,111 @@ Item {
     readonly property bool gamingMode: root.sceneMode === "gaming"
     readonly property bool mediaMode: root.sceneMode === "media"
 
+    // Independent Living Frame zones. The pointer observer stays on the Bar
+    // root so hidden/disabled module rows can still be revealed safely.
+    property bool leftZoneRevealed: false
+    property bool centerZoneRevealed: false
+    property bool rightZoneRevealed: false
+    property bool leftZonePointerInside: false
+    property bool centerZonePointerInside: false
+    property bool rightZonePointerInside: false
+
+    readonly property string activeDrawerKind: root.popoutHost && root.popoutHost.windowVisible
+        ? String(root.popoutHost.activeKind || "") : ""
+    readonly property bool leftZonePinned: ["terminal", "storage", "system", "connectivity", "profile"].indexOf(root.activeDrawerKind) >= 0
+    readonly property bool centerZonePinned: ["calendar", "window"].indexOf(root.activeDrawerKind) >= 0
+    readonly property bool rightZonePinned: ["media", "audio"].indexOf(root.activeDrawerKind) >= 0
+
+    function updateZoneHover(x, y) {
+        const inBar = y >= 0 && y <= root.barHeight
+        setZonePointer("left", inBar && x >= leftModules.x && x <= leftModules.x + leftModules.width)
+        setZonePointer("center", inBar && x >= centerModules.x && x <= centerModules.x + centerModules.width)
+        setZonePointer("right", inBar && x >= rightModules.x && x <= rightModules.x + rightModules.width)
+    }
+
+    function setZonePointer(zone, inside) {
+        if (zone === "left") {
+            leftZonePointerInside = inside
+            if (inside) {
+                leftZoneClose.stop()
+                if (!leftZoneRevealed) leftZoneReveal.restart()
+            } else {
+                leftZoneReveal.stop()
+                if (leftZoneRevealed && !leftZonePinned) leftZoneClose.restart()
+            }
+        } else if (zone === "center") {
+            centerZonePointerInside = inside
+            if (inside) {
+                centerZoneClose.stop()
+                if (!centerZoneRevealed) centerZoneReveal.restart()
+            } else {
+                centerZoneReveal.stop()
+                if (centerZoneRevealed && !centerZonePinned) centerZoneClose.restart()
+            }
+        } else {
+            rightZonePointerInside = inside
+            if (inside) {
+                rightZoneClose.stop()
+                if (!rightZoneRevealed) rightZoneReveal.restart()
+            } else {
+                rightZoneReveal.stop()
+                if (rightZoneRevealed && !rightZonePinned) rightZoneClose.restart()
+            }
+        }
+    }
+
+    HoverHandler {
+        id: zonePointer
+        onPointChanged: root.updateZoneHover(point.position.x, point.position.y)
+        onHoveredChanged: if (!hovered) root.updateZoneHover(-1, -1)
+    }
+
+    Timer {
+        id: leftZoneReveal
+        interval: 65
+        repeat: false
+        onTriggered: if (root.leftZonePointerInside) root.leftZoneRevealed = true
+    }
+    Timer {
+        id: centerZoneReveal
+        interval: 65
+        repeat: false
+        onTriggered: if (root.centerZonePointerInside) root.centerZoneRevealed = true
+    }
+    Timer {
+        id: rightZoneReveal
+        interval: 65
+        repeat: false
+        onTriggered: if (root.rightZonePointerInside) root.rightZoneRevealed = true
+    }
+    Timer {
+        id: leftZoneClose
+        interval: 180
+        repeat: false
+        onTriggered: if (!root.leftZonePointerInside && !root.leftZonePinned) root.leftZoneRevealed = false
+    }
+    Timer {
+        id: centerZoneClose
+        interval: 180
+        repeat: false
+        onTriggered: if (!root.centerZonePointerInside && !root.centerZonePinned) root.centerZoneRevealed = false
+    }
+    Timer {
+        id: rightZoneClose
+        interval: 180
+        repeat: false
+        onTriggered: if (!root.rightZonePointerInside && !root.rightZonePinned) root.rightZoneRevealed = false
+    }
+
+    onActiveDrawerKindChanged: {
+        if (leftZonePinned) { leftZoneClose.stop(); leftZoneRevealed = true }
+        else if (!leftZonePointerInside && leftZoneRevealed) leftZoneClose.restart()
+        if (centerZonePinned) { centerZoneClose.stop(); centerZoneRevealed = true }
+        else if (!centerZonePointerInside && centerZoneRevealed) centerZoneClose.restart()
+        if (rightZonePinned) { rightZoneClose.stop(); rightZoneRevealed = true }
+        else if (!rightZonePointerInside && rightZoneRevealed) rightZoneClose.restart()
+    }
+
     // Context OSD state is owned by the bar so modules can publish transient
     // feedback without creating independent windows or polling services.
     property string osdKind: ""
@@ -269,13 +374,18 @@ Item {
 
     Row {
         id: leftModules
+        enabled: root.leftZoneRevealed || root.leftZonePinned
         anchors.left: parent.left
         anchors.leftMargin: root.sideMargin + root.cornerHubSlotWidth + root.cornerHubModuleGap
         y: 0
         spacing: root.moduleGap
-        opacity: root.focusMode ? 0.54
-            : root.gamingMode ? 0.72
-            : root.mediaMode ? 0.62 : 1
+        opacity: (root.leftZoneRevealed || root.leftZonePinned)
+            ? (root.focusMode ? 0.54 : root.gamingMode ? 0.72 : root.mediaMode ? 0.62 : 1)
+            : 0
+
+        Behavior on opacity {
+            NumberAnimation { duration: root.motion.effects; easing.type: Easing.OutCubic }
+        }
 
         Behavior on opacity {
             NumberAnimation { duration: root.motion.effects; easing.type: Easing.OutCubic }
@@ -296,6 +406,11 @@ Item {
 
     Row {
         id: centerModules
+        enabled: root.centerZoneRevealed || root.centerZonePinned
+        opacity: (root.centerZoneRevealed || root.centerZonePinned) ? 1 : 0
+        Behavior on opacity {
+            NumberAnimation { duration: root.motion.effects; easing.type: Easing.OutCubic }
+        }
         anchors.horizontalCenter: parent.horizontalCenter
         y: 0
         spacing: root.moduleGap
@@ -319,6 +434,11 @@ Item {
 
     Row {
         id: rightModules
+        enabled: root.rightZoneRevealed || root.rightZonePinned
+        opacity: (root.rightZoneRevealed || root.rightZonePinned) ? 1 : 0
+        Behavior on opacity {
+            NumberAnimation { duration: root.motion.effects; easing.type: Easing.OutCubic }
+        }
         anchors.right: parent.right
         anchors.rightMargin: root.sideMargin
         y: 0
