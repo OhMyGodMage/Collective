@@ -69,6 +69,10 @@ Item {
     readonly property bool rightZoneActive: root.rightZoneRevealed || root.rightZonePinned
     readonly property real leftZoneX: leftModules.x
     readonly property real leftZoneWidth: leftModules.width
+    // Derive shelf height from the actual module rows rather than assuming the
+    // configured token covers every module's current implicit geometry.
+    readonly property real zoneModuleHeight: Math.max(
+        leftModules.implicitHeight, centerModules.implicitHeight, rightModules.implicitHeight)
     readonly property real centerZoneX: centerModules.x
     readonly property real centerZoneWidth: centerModules.width
     readonly property real rightZoneX: rightModules.x
