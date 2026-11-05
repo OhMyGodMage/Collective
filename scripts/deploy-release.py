@@ -148,6 +148,9 @@ def payload_digest(payload: Path | tuple[dict, dict[str, bytes]], manifest: dict
 def working_tree_payload(source_root: Path, target: Path) -> tuple[dict, dict[str, bytes]]:
     source_root = source_root.resolve()
     target = Path(os.path.abspath(target))
+    reject_symlink_components(target)
+    if not target.is_dir() or target.is_symlink():
+        fail(f"target must be an existing non-symlink directory: {target}")
 
     def git(*args: str) -> str:
         result = subprocess.run(["git", "-C", str(source_root), *args], check=False,
@@ -166,6 +169,8 @@ def working_tree_payload(source_root: Path, target: Path) -> tuple[dict, dict[st
         installed_native = json.loads(installed_manifest.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as error:
         fail(f"installed native build manifest is unreadable; use the formal release workflow: {error}")
+    if not isinstance(installed_native, dict):
+        fail("installed native build manifest is malformed; use the formal release workflow")
     native_commit = str(installed_native.get("sourceCommit", ""))
     if not re.fullmatch(r"[0-9a-f]{40}", native_commit):
         fail("installed native build manifest has no valid sourceCommit; use the formal release workflow")
