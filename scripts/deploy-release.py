@@ -175,7 +175,7 @@ def working_tree_payload(source_root: Path, target: Path) -> tuple[dict, dict[st
     if diff.returncode not in (0, 1) or diff.returncode == 1 or native_status:
         fail("native plugin sources differ from the installed native build; use the formal build/release workflow")
     entries, files, release, native = collect_runtime_payload(source_root, source_root / "collective-deploy.json")
-    if native.get("sourceCommit") != native_commit:
+    if native.get("sourceCommit") != native_commit or native != installed_native:
         fail("checkout native manifest does not match the installed native build; use the formal release workflow")
     status = git("status", "--porcelain=v1", "--untracked-files=all")
     hasher = hashlib.sha256()
