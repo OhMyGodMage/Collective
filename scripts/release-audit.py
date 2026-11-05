@@ -111,38 +111,23 @@ for glyph_name in ["shuffle", "repeat", "focus", "clock", "route", "spotlight",
 
 corner = (ROOT / "modules/CornerHub.qml").read_text()
 for fragment in [
-    "v4.16.33 Collective Progressive-Taper Crown Button",
-    "id: collectiveAdaptiveReactorCrown",
-    "readonly property real visualScale: 0.83",
-    "whole selected language—including the core",
+    "A dimensional portal seal integrated into the Living Frame corner.",
+    "id: portal",
+    "readonly property color chassisTone: root.shellAlert",
+    "readonly property color plasmaTone: root.shellAlert",
+    "readonly property color metalTone: root.shellAlert",
     "root.originSelected",
-    "readonly property color coreAccentTone",
-    "Twin lower-left return",
-    "Counter-return mirrors the gesture in the opposite direction",
-    "Progressive tapered edge-flow",
-    "ctx.bezierCurveTo(5.70, 24.76, 4.72, 26.60, 3.22, 28.10)",
-    "ctx.lineWidth = active ? 1.64 : root.hovered ? 1.46 : 1.28",
-    "Mid taper: overlap the primary segment",
-    "ctx.bezierCurveTo(2.54, 28.72, 1.62, 29.72, 0.72, 30.80)",
-    "ctx.lineWidth = active ? 1.10 : root.hovered ? 0.96 : 0.82",
-    "Terminal feather",
-    "ctx.bezierCurveTo(0.34, 31.28, -0.14, 31.94, -0.48, 32.58)",
-    "ctx.lineWidth = active ? 0.62 : root.hovered ? 0.54 : 0.44",
-    "Sculpted active core",
-    "skewCorePath(ctx, 2.02)",
-    "dark diagonal incision",
-    "drawArc(ctx, 188, 298, 11.4, 2.96, rimHot)",
-    "ctx.lineWidth = active ? 2.00 : root.hovered ? 1.78 : 1.58",
-    "ctx.lineWidth = active ? 2.04 : root.hovered ? 1.82 : 1.60",
-    "ctx.lineWidth = active ? 1.86 : root.hovered ? 1.64 : 1.46",
-    "White lower-right edge highlight",
-    "No bespoke frame continuation",
-    "width: 40", "height: 41", "x: -1", "y: -2",
-    "scale: visualScale", "transformOrigin: Item.TopLeft",
+    'Accessible.name: "Collective Hub"',
+    "implicitWidth: root.barTheme ? root.barTheme.cornerHubButtonSize : 30",
+    "implicitHeight: implicitWidth",
+    "visualRadius: 7",
+    "root.barTheme.wallpaperHubMaterial",
     "onWallpaperHubMaterialChanged",
+    "portal.requestPaint()",
+    "antialiasing: true",
 ]:
     if fragment not in corner:
-        raise SystemExit(f"v4.16.33 Progressive-Taper Crown treatment is missing: {fragment}")
+        raise SystemExit(f"current dimensional Portal Hub contract missing: {fragment}")
 for retired in [
     "readonly property color coreSeedTone",
     "ctx.arc(coreX + 0.58, coreY - 0.34, 0.42",
@@ -181,14 +166,13 @@ for obsolete in [
 ]:
     if obsolete in corner:
         raise SystemExit(f"v4.16.15 retained retired medallion token: {obsolete}")
-if 'readonly property color reactorBodyTone: root.shellAlert' not in corner:
-    raise SystemExit("v4.16.15 wallpaper body-material binding is missing")
-if 'readonly property color reactorHighlightTone: root.shellAlert' not in corner:
-    raise SystemExit("v4.16.26 active-state highlight-material binding is missing")
-if 'readonly property color coreAccentTone: root.shellAlert' not in corner:
-    raise SystemExit("v4.16.29 active-core contrast binding is missing")
-if not any(tag in corner for tag in ['v4.16.31 Collective Flow-Balanced Crown Button', 'v4.16.32 Collective Tapered Edge-Flow Crown Button', 'v4.16.33 Collective Progressive-Taper Crown Button']) and 'readonly property color coreSeedTone: root.shellAlert' not in corner:
-    raise SystemExit("pre-v4.16.29 core seed binding is missing")
+for fragment in [
+    "readonly property color chassisTone: root.shellAlert",
+    "readonly property color plasmaTone: root.shellAlert",
+    "readonly property color metalTone: root.shellAlert",
+]:
+    if fragment not in corner:
+        raise SystemExit(f"current Portal Hub material binding is missing: {fragment}")
 if "root.barTheme.wallpaperHubMaterial" not in corner:
     raise SystemExit("v4.16.23 wallpaper body palette binding is incomplete")
 if "onWallpaperHubMaterialChanged" not in corner:
@@ -1561,43 +1545,27 @@ living_v41616 = (ROOT / "components/LivingFrame.qml").read_text()
 tokens_v41616 = (ROOT / "components/DrawerTokens.qml").read_text()
 workspaces_v41616 = (ROOT / "modules/Workspaces.qml").read_text()
 capsule_v41616 = (ROOT / "components/Capsule.qml").read_text()
-for fragment in ["readonly property int cornerHubSlotWidth: 28", "readonly property int cornerHubButtonSize: 30", "readonly property int cornerHubX: 1"]:
+for fragment in ["readonly property int cornerHubSlotWidth: 30", "readonly property int cornerHubButtonSize: 30", "readonly property int cornerHubX: 0", "readonly property int cornerHubY: 0"]:
     if fragment not in bar_v41616:
         raise SystemExit(f"v4.16.30 compact Hub geometry guard missing: {fragment}")
 for fragment in [
-    "v4.16.33 Collective Progressive-Taper Crown Button",
-    "id: collectiveAdaptiveReactorCrown",
-    "width: 40", "height: 41", "x: -1", "y: -2",
-    "readonly property real visualScale: 0.83", "scale: visualScale", "transformOrigin: Item.TopLeft",
+    "A dimensional portal seal integrated into the Living Frame corner.",
+    "id: portal",
+    "readonly property color chassisTone: root.shellAlert",
+    "readonly property color plasmaTone: root.shellAlert",
+    "readonly property color metalTone: root.shellAlert",
+    "root.originSelected",
+    'Accessible.name: "Collective Hub"',
+    "implicitWidth: root.barTheme ? root.barTheme.cornerHubButtonSize : 30",
+    "implicitHeight: implicitWidth",
     "visualRadius: 7",
-    "Corner-origin crown highlight: keep physical contact with the",
-    "White lower-right edge highlight",
-    "Twin lower-left return",
-    "Counter-return mirrors the gesture in the opposite direction",
-    "Progressive tapered edge-flow",
-    "ctx.moveTo(6.92, 24.02)",
-    "ctx.bezierCurveTo(5.70, 24.76, 4.72, 26.60, 3.22, 28.10)",
-    "ctx.lineWidth = active ? 1.64 : root.hovered ? 1.46 : 1.28",
-    "Mid taper: overlap the primary segment",
-    "ctx.lineWidth = active ? 1.10 : root.hovered ? 0.96 : 0.82",
-    "Terminal feather",
-    "ctx.bezierCurveTo(0.34, 31.28, -0.14, 31.94, -0.48, 32.58)",
-    "ctx.lineWidth = active ? 0.62 : root.hovered ? 0.54 : 0.44",
-    "Sculpted active core", "skewCorePath(ctx, 2.02)",
-    "dark diagonal incision",
-    "ctx.quadraticCurveTo(coreX - 0.06, coreY + 0.10, coreX + 0.90, coreY - 0.54)",
-    "drawArc(ctx, 188, 298, 11.4, 2.96, rimHot)",
-    "ctx.lineWidth = active ? 2.00 : root.hovered ? 1.78 : 1.58",
-    "ctx.lineWidth = active ? 2.04 : root.hovered ? 1.82 : 1.60",
-    "ctx.lineWidth = active ? 1.86 : root.hovered ? 1.64 : 1.46",
-    "Screen-edge anchor / collar root", "Terminal-side lower service fill",
-    'readonly property color reactorBodyTone: root.shellAlert',
-    'readonly property color reactorHighlightTone: root.shellAlert',
-    'readonly property color coreAccentTone: root.shellAlert',
-    "onWallpaperHubMaterialChanged", "antialiasing: true",
+    "root.barTheme.wallpaperHubMaterial",
+    "onWallpaperHubMaterialChanged",
+    "portal.requestPaint()",
+    "antialiasing: true",
 ]:
     if fragment not in hub_v41616:
-        raise SystemExit(f"v4.16.29 Sculpted Active-Core Crown guard missing: {fragment}")
+        raise SystemExit(f"current dimensional Portal Hub contract missing: {fragment}")
 for retired in [
     "readonly property color coreSeedTone",
     "ctx.arc(coreX + 0.58, coreY - 0.34, 0.42",
@@ -1607,14 +1575,8 @@ for retired in [
         raise SystemExit(f"v4.16.29 retained retired seed/bulky core geometry: {retired}")
 if "root.barTheme.wallpaperHubMaterial" not in hub_v41616:
     raise SystemExit("v4.16.30 body no longer depends on wallpaper material")
-for fragment in [
-    "No bespoke frame continuation",
-    "readonly property real visualScale: 0.83",
-    "scale: visualScale",
-    "transformOrigin: Item.TopLeft",
-]:
-    if fragment not in hub_v41616:
-        raise SystemExit(f"v4.16.29 active-core shell guard missing: {fragment}")
+if "A dimensional portal seal integrated into the Living Frame corner." not in hub_v41616:
+    raise SystemExit("v4.16.33 dimensional Portal Hub identity is missing")
 for fragment in [
     "readonly property int cornerHubModuleGap: -1",
     "anchors.leftMargin: root.sideMargin + root.cornerHubSlotWidth + root.cornerHubModuleGap",
