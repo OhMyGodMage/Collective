@@ -10,9 +10,13 @@ from pathlib import Path, PurePosixPath
 import re
 import shutil
 import stat
+import subprocess
 import sys
 import tarfile
 import tempfile
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from deploy_payload import collect_payload as collect_runtime_payload, sha256_file
 
 
 def fail(message: str) -> None:
@@ -43,7 +47,9 @@ def reject_symlink_components(path: Path) -> None:
             fail(f"refusing symlink path component: {current}")
 
 
-def load_payload(path: Path) -> tuple[dict, dict[str, bytes]]:
+def load_payload(path: Path | tuple[dict, dict[str, bytes]]) -> tuple[dict, dict[str, bytes]]:
+    if isinstance(path, tuple):
+        return path
     try:
         archive = tarfile.open(path, "r:gz")
     except (OSError, tarfile.TarError) as error:
@@ -123,10 +129,83 @@ def load_payload(path: Path) -> tuple[dict, dict[str, bytes]]:
         if (not re.fullmatch(r"[A-Za-z0-9.+-]+", release_version)
                 or not re.fullmatch(r"[0-9a-f]{40}", source_commit)
                 or manifest.get("architecture") != "x86_64"
-                or manifest.get("releaseId") != expected_id
+                or manifest.get("releaseId") not in {expected_id, expected_id + "-wt-" + str(manifest.get("workingTreeDigest", ""))[:12]}
                 or manifest.get("fileCount") != len(expected)):
             fail("runtime release identity or architecture is invalid")
         return manifest, files
+
+
+def payload_digest(payload: Path | tuple[dict, dict[str, bytes]], manifest: dict, files: dict[str, bytes]) -> str:
+    if isinstance(payload, Path):
+        return digest(payload.read_bytes())
+    raw = json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    hasher = hashlib.sha256(raw)
+    for relative in sorted(files):
+        hasher.update(relative.encode("utf-8") + b"\\0" + files[relative])
+    return hasher.hexdigest()
+
+
+def working_tree_payload(source_root: Path, target: Path) -> tuple[dict, dict[str, bytes]]:
+    source_root = source_root.resolve()
+    target = target.resolve()
+
+    def git(*args: str) -> str:
+        result = subprocess.run(["git", "-C", str(source_root), *args], check=False,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        if result.returncode:
+            fail(f"git {' '.join(args)} failed: {result.stderr.strip()}")
+        return result.stdout
+
+    head = git("rev-parse", "HEAD").strip()
+    if not re.fullmatch(r"[0-9a-f]{40}", head):
+        fail("cannot identify the working-tree base commit")
+    installed_manifest = target / "native-build-manifest.json"
+    if not installed_manifest.is_file() or installed_manifest.is_symlink():
+        fail("quick deployment requires a readable installed native-build-manifest.json; use the formal release workflow")
+    try:
+        installed_native = json.loads(installed_manifest.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        fail(f"installed native build manifest is unreadable; use the formal release workflow: {error}")
+    native_commit = str(installed_native.get("sourceCommit", ""))
+    if not re.fullmatch(r"[0-9a-f]{40}", native_commit):
+        fail("installed native build manifest has no valid sourceCommit; use the formal release workflow")
+    diff = subprocess.run(["git", "-C", str(source_root), "diff", "--quiet", native_commit, "--", "plugin"],
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    native_status = git("status", "--porcelain=v1", "--untracked-files=all", "--", "plugin")
+    if diff.returncode not in (0, 1) or diff.returncode == 1 or native_status:
+        fail("native plugin sources differ from the installed native build; use the formal build/release workflow")
+    entries, files, release, native = collect_runtime_payload(source_root, source_root / "collective-deploy.json")
+    if native.get("sourceCommit") != native_commit:
+        fail("checkout native manifest does not match the installed native build; use the formal release workflow")
+    status = git("status", "--porcelain=v1", "--untracked-files=all")
+    hasher = hashlib.sha256()
+    hasher.update(status.encode("utf-8"))
+    for entry in entries:
+        hasher.update(entry["path"].encode("utf-8") + b"\\0")
+        hasher.update(str(entry["mode"]).encode("ascii") + b"\\0")
+        hasher.update(files[entry["path"]])
+    tree_hash = hasher.hexdigest()
+    version = str(release["version"])
+    manifest = {
+        "schema": 1,
+        "releaseId": f"collective-{version}-{head[:12]}-wt-{tree_hash[:12]}",
+        "releaseVersion": version,
+        "sourceCommit": head,
+        "nativeBuildSourceCommit": native_commit,
+        "architecture": "x86_64",
+        "sourceArchiveSha256": None,
+        "allowlistSha256": sha256_file(source_root / "collective-deploy.json"),
+        "fileCount": len(entries),
+        "files": entries,
+        "workingTreeDigest": tree_hash,
+        "workingTreeDirty": bool(status),
+        "workingTreeStatus": status.splitlines(),
+    }
+    print(f"working-tree base: {head}")
+    print(f"working-tree changes: {len(status.splitlines())}")
+    print(f"runtime files: {len(entries)}")
+    print(f"native build: reused ({native_commit})")
+    return manifest, files
 
 
 def target_preflight(target: Path, files: dict[str, bytes]) -> tuple[list[str], dict[str, dict]]:
@@ -187,7 +266,7 @@ def atomic_json(path: Path, value: dict) -> None:
     os.replace(temporary, path)
 
 
-def check(payload: Path, target: Path, transaction_root: Path) -> tuple[dict, dict[str, bytes], list[str], dict[str, dict], str]:
+def check(payload: Path | tuple[dict, dict[str, bytes]], target: Path, transaction_root: Path) -> tuple[dict, dict[str, bytes], list[str], dict[str, dict], str]:
     manifest, files = load_payload(payload)
     target = Path(os.path.abspath(target))
     reject_symlink_components(target)
@@ -210,7 +289,7 @@ def check(payload: Path, target: Path, transaction_root: Path) -> tuple[dict, di
     return manifest, files, created_dirs, state, predecessor
 
 
-def install(payload: Path, target: Path, transaction_root: Path) -> Path:
+def install(payload: Path | tuple[dict, dict[str, bytes]], target: Path, transaction_root: Path) -> Path:
     manifest, files, created_dirs, state, predecessor = check(payload, target, transaction_root)
     target = Path(os.path.abspath(target))
     transaction_root = Path(os.path.abspath(transaction_root))
@@ -245,7 +324,7 @@ def install(payload: Path, target: Path, transaction_root: Path) -> Path:
             "releaseId": manifest["releaseId"],
             "sourceCommit": manifest["sourceCommit"],
             "releaseVersion": manifest["releaseVersion"],
-            "payloadSha256": digest(payload.read_bytes()),
+            "payloadSha256": payload_digest(payload, manifest, files),
             "sourceArchiveSha256": manifest.get("sourceArchiveSha256"),
             "allowlistSha256": manifest.get("allowlistSha256"),
             "predecessorId": predecessor,
@@ -403,6 +482,11 @@ def main() -> int:
         command.add_argument("--payload", type=Path, required=True)
         command.add_argument("--target", type=Path, required=True)
         command.add_argument("--transaction-root", type=Path, required=True)
+    for operation in ("working-tree-check", "working-tree-install"):
+        command = subparsers.add_parser(operation)
+        command.add_argument("--source-root", type=Path, default=Path.cwd())
+        command.add_argument("--target", type=Path, required=True)
+        command.add_argument("--transaction-root", type=Path, required=True)
     rollback_parser = subparsers.add_parser("rollback")
     rollback_parser.add_argument("--transaction", type=Path, required=True)
     rollback_parser.add_argument("--target", type=Path, required=True)
@@ -410,6 +494,13 @@ def main() -> int:
 
     if args.operation == "rollback":
         rollback(args.transaction, args.target)
+        return 0
+    if args.operation.startswith("working-tree-"):
+        payload = working_tree_payload(args.source_root, args.target)
+        if args.operation == "working-tree-check":
+            check(payload, args.target, args.transaction_root)
+        else:
+            install(payload, args.target, args.transaction_root)
         return 0
     if not args.payload.is_file():
         fail(f"payload archive does not exist: {args.payload}")
