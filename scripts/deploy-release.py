@@ -126,10 +126,13 @@ def load_payload(path: Path | tuple[dict, dict[str, bytes]]) -> tuple[dict, dict
         release_version = str(manifest.get("releaseVersion", ""))
         source_commit = str(manifest.get("sourceCommit", ""))
         expected_id = f"collective-{release_version}-{source_commit[:12]}"
+        working_digest = manifest.get("workingTreeDigest")
+        expected_release_id = expected_id if working_digest is None else expected_id + "-wt-" + str(working_digest)
         if (not re.fullmatch(r"[A-Za-z0-9.+-]+", release_version)
                 or not re.fullmatch(r"[0-9a-f]{40}", source_commit)
+                or (working_digest is not None and not re.fullmatch(r"[0-9a-f]{64}", str(working_digest)))
                 or manifest.get("architecture") != "x86_64"
-                or manifest.get("releaseId") not in {expected_id, expected_id + "-wt-" + str(manifest.get("workingTreeDigest", ""))[:12]}
+                or manifest.get("releaseId") != expected_release_id
                 or manifest.get("fileCount") != len(expected)):
             fail("runtime release identity or architecture is invalid")
         return manifest, files
@@ -194,7 +197,7 @@ def working_tree_payload(source_root: Path, target: Path) -> tuple[dict, dict[st
     version = str(release["version"])
     manifest = {
         "schema": 1,
-        "releaseId": f"collective-{version}-{head[:12]}-wt-{tree_hash[:12]}",
+        "releaseId": f"collective-{version}-{head[:12]}-wt-{tree_hash}",
         "releaseVersion": version,
         "sourceCommit": head,
         "nativeBuildSourceCommit": native_commit,
