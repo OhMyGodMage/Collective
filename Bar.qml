@@ -369,12 +369,11 @@ Item {
     readonly property int moduleGap: root.settings ? root.settings.moduleGap : 4
     readonly property int sideMargin: root.settings ? root.settings.sideMargin : 8
 
-    // Reserve a tighter top-left anchor slot. v4.15.1 uses the faceted
-    // Collective Vector Crest: smaller than v4.15, but still protruding 4px
-    // beneath the bar so the Hub remains a structural anchor instead of a pill.
-    readonly property int cornerHubSlotWidth: 28
+    // The Hub is integrated into the 30px bar footprint; it must not project
+    // into the screen below the bar. Its corner mount keys into the 4px frame.
+    readonly property int cornerHubSlotWidth: 30
     readonly property int cornerHubButtonSize: 30
-    readonly property int cornerHubX: 1
+    readonly property int cornerHubX: 0
     readonly property int cornerHubY: 0
     // Keep the global 3px module gap intact while giving the first module cluster
     // a final 1px optical tuck toward the compact Hub. The reserved Hub slot still

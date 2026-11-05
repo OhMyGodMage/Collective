@@ -30,6 +30,67 @@ class LivingFrameRefinementTests(unittest.TestCase):
         # Hub and ordinary module drawers are painted by the same topDrawer BlobRect.
         self.assertIn("id: outlineTopBlob", self.read("components/ShellSurface.qml"))
 
+    def test_corner_hub_uses_two_counter_rotating_3d_gimbal_hoops(self):
+        hub = self.read("modules/CornerHub.qml")
+        self.assertIn("function orbitalHoop(ctx, phase, radius, tilt", hub)
+        self.assertIn("const orbitA = root.portalPhase", hub)
+        self.assertIn("const orbitB = -root.portalPhase + 1.35", hub)
+        self.assertIn("orbitalHoop(ctx, orbitA, 9.25, 0.98", hub)
+        self.assertIn("orbitalHoop(ctx, orbitB, 8.75, 0.78", hub)
+        self.assertEqual(hub.count("orbitalHoop(ctx, orbitA,"), 2)
+        self.assertEqual(hub.count("orbitalHoop(ctx, orbitB,"), 2)
+        self.assertIn("front: z2 >= 0", hub)
+        self.assertNotIn("pointInsideAperture", hub)
+        self.assertNotIn("ctx.ellipse(0, 0, radiusX, radiusY", hub)
+        self.assertIn("contour(ctx, cx - 0.28, cy + 0.42, 6.05 + open * 0.74", hub)
+        self.assertIn("root.alpha(plasma, (0.38 + glow * 0.30) * innerAlpha), 0.72)", hub)
+        self.assertIn("contour(ctx, cx + 0.38, cy - 0.32, 7.25 + open * 0.32", hub)
+        self.assertIn("root.alpha(copper, 0.82 * innerAlpha), 0.78)", hub)
+        self.assertIn("contour(ctx, cx, cy, 8.25,\n                    -7, 0.45,", hub)
+        self.assertIn("root.alpha(hotTone, 0.32 + glow * 0.18), 0.48)", hub)
+        self.assertIn("contour(ctx, cx, cy, 8.9, -7, 0.45,", hub)
+        self.assertIn("root.alpha(copper, 0.92), 0.92)", hub)
+        aperture = hub.split("ctx.ellipse(0, 0, 2.65, 4.15", 1)[1].split(
+            "// Keep the aperture uncluttered", 1
+        )[0]
+        self.assertIn("ctx.fill()", aperture)
+        self.assertNotIn("ctx.stroke()", aperture)
+        self.assertNotIn("-7 - root.portalPhase * 180 / Math.PI", hub)
+        self.assertIn("orbitalSpark(ctx, orbitA, 2.15, 3.15", hub)
+        self.assertIn("orbitalSpark(ctx, orbitB, 1.85, 2.85", hub)
+        self.assertIn("const sparkA = root.portalPhase * 3 + 0.35", hub)
+        self.assertIn("const sparkB = -root.portalPhase * 3 + 2.1", hub)
+
+    def test_corner_hub_animation_respects_visibility_and_motion_settings(self):
+        hub = self.read("modules/CornerHub.qml")
+
+        for animation, duration, property_name in (
+            ("portalDrift", "18000", "portalPhase"),
+            ("portalShimmer", "3200", "shimmerPhase"),
+            ("portalBreath", "4400", "breathPhase"),
+        ):
+            block = hub.split(f"id: {animation}", 1)[1].split("\n    }", 1)[0]
+            self.assertIn('target: root', block)
+            self.assertIn(f'property: "{property_name}"', block)
+            self.assertIn(f'duration: {duration}', block)
+            self.assertIn("loops: Animation.Infinite", block)
+            self.assertIn("running: root.visible && root.motionEnabled", block)
+
+        self.assertIn("readonly property bool motionEnabled: !root.quietMotion", hub)
+        self.assertIn("root.barTheme.settings.animationsEnabled !== false", hub)
+
+    def test_corner_hub_preserves_click_and_stage_long_hold_interactions(self):
+        hub = self.read("modules/CornerHub.qml")
+
+        self.assertIn("id: stageHold", hub)
+        self.assertIn("onTriggered: if (root.barTheme) root.barTheme.openStage", hub)
+        self.assertIn('root.barTheme.openStage("home", "hub", ({}))', hub)
+        self.assertIn("onPressed: stageHold.begin()", hub)
+        self.assertIn("onReleased: stageHold.release()", hub)
+        self.assertIn("onCanceled: stageHold.cancel()", hub)
+        self.assertIn("if (stageHold.consumed) return", hub)
+        self.assertIn('popoutHost.toggle("hub", root)', hub)
+
     def test_shelves_hug_the_module_rows(self):
         shell = self.read("components/ShellSurface.qml")
         self.assertIn("bar.zoneModuleHeight + 2", shell)
