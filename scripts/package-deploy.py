@@ -16,36 +16,11 @@ import tarfile
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-NATIVE_MANIFEST = "native-build-manifest.json"
-REQUIRED_NATIVE_ARTIFACTS = {
-    "Collective/Media/libcollective_mediaplugin.so",
-    "Collective/Media/qmldir",
-    "Collective/Media/collective_media.qmltypes",
-    "Collective/lib/libcollective_media.so",
-    "Caelestia/Blobs/libcollective_blobsplugin.so",
-    "Caelestia/Blobs/qmldir",
-    "Caelestia/Blobs/collective_blobs.qmltypes",
-    "Caelestia/lib/libcollective_blobs.so",
-}
-
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from deploy_payload import collect_payload as collect_runtime_payload, load_allowlist, sha256_file
 
 def fail(message: str) -> None:
     raise SystemExit(message)
-
-
-def sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
-
-
-def safe_relative(value: str) -> PurePosixPath:
-    path = PurePosixPath(value)
-    if path.is_absolute() or not path.parts or any(part in {"", ".", ".."} for part in path.parts):
-        fail(f"unsafe path in deployment allowlist: {value!r}")
-    return path
 
 
 def extract_source_archive(archive_path: Path, destination: Path) -> Path:
@@ -83,89 +58,12 @@ def extract_source_archive(archive_path: Path, destination: Path) -> Path:
     return root_path
 
 
-def load_allowlist(path: Path) -> tuple[list[str], list[str], list[str]]:
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as error:
-        fail(f"cannot read deployment allowlist {path}: {error}")
-    if data.get("schema") != 1:
-        fail("unsupported collective-deploy.json schema")
-    paths = data.get("paths")
-    scripts = data.get("scripts")
-    generated = data.get("generated")
-    if not all(isinstance(items, list) and all(isinstance(item, str) for item in items)
-               for items in (paths, scripts, generated)):
-        fail("deployment allowlist paths/scripts/generated must be string arrays")
-    combined = paths + scripts + generated
-    normalized = [safe_relative(item).as_posix() for item in combined]
-    if len(set(normalized)) != len(normalized):
-        fail("deployment allowlist contains duplicate paths")
-    return paths, scripts, generated
-
-
 def collect_payload(source_root: Path, allowlist: Path, source_archive: Path) -> tuple[list[dict], dict]:
-    paths, scripts, generated = load_allowlist(allowlist)
-    selected: set[str] = set()
-    for entry in paths + scripts + generated:
-        relative = safe_relative(entry).as_posix()
-        candidate = source_root / relative
-        if not candidate.exists() or candidate.is_symlink():
-            fail(f"required deployment path is missing or is a symlink: {relative}")
-        if candidate.is_file():
-            selected.add(relative)
-            continue
-        if not candidate.is_dir():
-            fail(f"deployment path is not a regular file or directory: {relative}")
-        for child in sorted(candidate.rglob("*")):
-            child_rel = child.relative_to(source_root).as_posix()
-            info = child.lstat()
-            if stat.S_ISDIR(info.st_mode):
-                continue
-            if not stat.S_ISREG(info.st_mode):
-                fail(f"unsupported runtime payload file type: {child_rel}")
-            selected.add(child_rel)
-
-    entries = []
-    for relative in sorted(selected):
-        path = source_root / relative
-        info = path.lstat()
-        if not stat.S_ISREG(info.st_mode):
-            fail(f"runtime payload entry is not a regular file: {relative}")
-        entries.append({
-            "path": relative,
-            "mode": stat.S_IMODE(info.st_mode),
-            "size": info.st_size,
-            "sha256": sha256_file(path),
-        })
-
-    try:
-        release = json.loads((source_root / "collective-release.json").read_text(encoding="utf-8"))
-        native = json.loads((source_root / NATIVE_MANIFEST).read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as error:
-        fail(f"release metadata is missing or invalid: {error}")
-    version = str(release.get("version", "")).strip()
-    commit = str(native.get("sourceCommit", "")).strip()
-    if not version or len(commit) != 40 or any(c not in "0123456789abcdef" for c in commit.lower()):
-        fail("release version or native build sourceCommit is invalid")
-    if native.get("releaseVersion") != version:
-        fail("native build manifest releaseVersion does not match collective-release.json")
-    if native.get("nativeModules") != release.get("nativeModules"):
-        fail("native build manifest module identities do not match collective-release.json")
+    entries, _files, release, native = collect_runtime_payload(source_root, allowlist)
+    version = str(release["version"]).strip()
+    commit = str(native["sourceCommit"]).strip()
     if source_root.name != f"collective-v{version}-{commit[:10]}-patch":
         fail("source archive directory identity does not match its release metadata")
-    if native.get("architecture") != "x86_64":
-        fail("runtime payload currently supports only the validated x86_64 native build")
-
-    entry_map = {entry["path"]: entry for entry in entries}
-    native_artifacts = native.get("artifacts")
-    if not isinstance(native_artifacts, dict) or set(native_artifacts) != REQUIRED_NATIVE_ARTIFACTS:
-        fail("native build manifest does not describe the complete required native module set")
-    for artifact, expected_hash in native_artifacts.items():
-        relative = f"qml/{safe_relative(artifact).as_posix()}"
-        actual = entry_map.get(relative)
-        if actual is None or actual["sha256"] != expected_hash:
-            fail(f"native artifact is missing from payload or hash-mismatched: {relative}")
-
     metadata = {
         "schema": 1,
         "releaseId": f"collective-{version}-{commit[:12]}",
