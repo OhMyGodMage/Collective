@@ -126,6 +126,22 @@ python scripts/package-deploy.py /path/to/collective-source-release.tar.gz
 
 The pinned `collective-deploy.json` allowlist includes the shell entry points, complete QML runtime directories, native QML modules, and required runtime helpers. It excludes development documentation, C++ build sources, tests, candidate-launch tooling, and release/audit utilities. The generated payload contains a `deployment-manifest.json` with the source commit, release identity, file hashes, sizes, and modes. Native artifact hashes are checked against `native-build-manifest.json` before the payload is written.
 
+For everyday QML/helper-only iterations, deploy the current checkout directly without creating either source or runtime archives. The working-tree path uses the same runtime allowlist and deployment transaction engine:
+
+```bash
+python scripts/deploy-release.py working-tree-check \\
+  --source-root . \\
+  --target /path/to/temporary-shell-tree \\
+  --transaction-root /path/to/temporary-transactions
+
+python scripts/deploy-release.py working-tree-install \\
+  --source-root . \\
+  --target /path/to/temporary-shell-tree \\
+  --transaction-root /path/to/temporary-transactions
+```
+
+The working-tree identity includes the checkout's HEAD commit and a digest of its Git status plus the selected runtime file paths, modes, and contents. This distinguishes different dirty working trees and prevents transaction-name collisions. The deployment manifest records the changed Git paths. Unlisted development files are not copied. Quick deployment refuses to proceed if the installed native manifest is missing, malformed, or identifies native plugin sources that differ from the recorded native build commit; in that case, use the formal source-release/build workflow above. The native artifacts included in the runtime payload must still match the native manifest hashes. The preflight command is read-only; install uses the same backup, atomic replacement, transaction record, and guarded rollback behavior as archive deployment.
+
 Deployment commands require explicit target and transaction paths. Start with read-only preflight, then test promotion and rollback against a disposable fixture tree:
 
 ```bash
