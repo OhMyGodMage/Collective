@@ -143,7 +143,7 @@ def test_shared_collector_rejects_nested_symlinks_and_duplicate_allowlist_paths(
     write_allowlist(allowlist, paths=["shell.qml", "qml"], scripts=[], generated=[])
     nested = source / "qml" / "nested-link"
     nested.symlink_to(source / "shell.qml")
-    with pytest.raises(SystemExit, match="unsupported runtime payload file type"):
+    with pytest.raises(SystemExit, match="symlink component"):
         deploy.collect_payload(source, allowlist, source_archive)
 
 
