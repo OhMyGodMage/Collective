@@ -147,7 +147,7 @@ def payload_digest(payload: Path | tuple[dict, dict[str, bytes]], manifest: dict
 
 def working_tree_payload(source_root: Path, target: Path) -> tuple[dict, dict[str, bytes]]:
     source_root = source_root.resolve()
-    target = target.resolve()
+    target = Path(os.path.abspath(target))
 
     def git(*args: str) -> str:
         result = subprocess.run(["git", "-C", str(source_root), *args], check=False,
@@ -180,6 +180,7 @@ def working_tree_payload(source_root: Path, target: Path) -> tuple[dict, dict[st
     status = git("status", "--porcelain=v1", "--untracked-files=all")
     hasher = hashlib.sha256()
     hasher.update(status.encode("utf-8"))
+    hasher.update(sha256_file(source_root / "collective-deploy.json").encode("ascii"))
     for entry in entries:
         hasher.update(entry["path"].encode("utf-8") + b"\\0")
         hasher.update(str(entry["mode"]).encode("ascii") + b"\\0")
