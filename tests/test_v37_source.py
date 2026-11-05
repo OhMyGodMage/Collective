@@ -173,9 +173,9 @@ def test_corner_hub_current_compact_anchor_geometry():
     bar = read("Bar.qml")
     hub = read("modules/CornerHub.qml")
     surface = read("components/ShellSurface.qml")
-    assert "readonly property int cornerHubSlotWidth: 28" in bar
+    assert "readonly property int cornerHubSlotWidth: 30" in bar
     assert "readonly property int cornerHubButtonSize: 30" in bar
-    assert "readonly property int cornerHubX: 1" in bar
+    assert "readonly property int cornerHubX: 0" in bar
     assert "readonly property int cornerHubY: 0" in bar
     assert "implicitWidth: root.barTheme ? root.barTheme.cornerHubButtonSize : 30" in hub
     assert 'Accessible.name: "Collective Hub"' in hub

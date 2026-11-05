@@ -456,7 +456,7 @@ AbstractButton {
         anchors.fill: parent
         z: 120
         theme: root.barTheme
-        visualRadius: 8
+        visualRadius: 7
         onTriggered: if (root.barTheme) root.barTheme.openStage("home", "hub", ({}))
     }
 
