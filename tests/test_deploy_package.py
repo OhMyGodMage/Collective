@@ -130,6 +130,23 @@ def test_payload_rejects_symlinked_runtime_entries(tmp_path: Path) -> None:
         deploy.collect_payload(source, allowlist, source_archive)
 
 
+
+def test_shared_collector_rejects_nested_symlinks_and_duplicate_allowlist_paths(tmp_path: Path) -> None:
+    source = tmp_path / "collective-v4.17.4-aaaaaaaaaa-patch"
+    source.mkdir()
+    source_archive, _ = make_source(source)
+    allowlist = tmp_path / "collective-deploy.json"
+    write_allowlist(allowlist, paths=["shell.qml", "qml", "shell.qml"], scripts=[], generated=[])
+    with pytest.raises(SystemExit, match="duplicate paths"):
+        deploy.load_allowlist(allowlist)
+
+    write_allowlist(allowlist, paths=["shell.qml", "qml"], scripts=[], generated=[])
+    nested = source / "qml" / "nested-link"
+    nested.symlink_to(source / "shell.qml")
+    with pytest.raises(SystemExit, match="unsupported runtime payload file type"):
+        deploy.collect_payload(source, allowlist, source_archive)
+
+
 def test_payload_rejects_native_hash_mismatch(tmp_path: Path) -> None:
     source = tmp_path / "collective-v4.17.4-aaaaaaaaaa-patch"
     source.mkdir()
