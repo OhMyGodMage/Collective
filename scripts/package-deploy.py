@@ -17,7 +17,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from deploy_payload import collect_payload as collect_runtime_payload, sha256_file
+from deploy_payload import collect_payload as collect_runtime_payload, load_allowlist, sha256_file
 
 def fail(message: str) -> None:
     raise SystemExit(message)
