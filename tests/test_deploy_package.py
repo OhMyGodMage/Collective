@@ -147,6 +147,46 @@ def test_shared_collector_rejects_nested_symlinks_and_duplicate_allowlist_paths(
         deploy.collect_payload(source, allowlist, source_archive)
 
 
+def test_shared_collector_rejects_intermediate_symlink_components(tmp_path: Path) -> None:
+    source = tmp_path / "collective-v4.17.4-aaaaaaaaaa-patch"
+    source.mkdir()
+    source_archive, _ = make_source(source)
+
+    outside = tmp_path / "outside"
+    external_file = outside / "Collective" / "Media" / "outside.qml"
+    external_file.parent.mkdir(parents=True)
+    external_file.write_text("outside checkout\\n", encoding="utf-8")
+    real_directory = source / "qml" / "Collective"
+    real_directory.rename(source / "qml" / "Collective-real")
+    real_directory.symlink_to(outside / "Collective", target_is_directory=True)
+
+    allowlist = tmp_path / "collective-deploy.json"
+    write_allowlist(allowlist, paths=["qml/Collective/Media"], scripts=[], generated=[])
+    with pytest.raises(SystemExit, match="symlink component"):
+        deploy.collect_payload(source, allowlist, source_archive)
+
+    assert external_file.read_bytes() == b"outside checkout\\n"
+
+
+def test_shared_collector_rejects_symlink_directories_during_traversal(tmp_path: Path) -> None:
+    source = tmp_path / "collective-v4.17.4-aaaaaaaaaa-patch"
+    source.mkdir()
+    source_archive, _ = make_source(source)
+
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    external_file = outside / "outside.qml"
+    external_file.write_text("outside checkout\\n", encoding="utf-8")
+    (source / "qml" / "linked-directory").symlink_to(outside, target_is_directory=True)
+
+    allowlist = tmp_path / "collective-deploy.json"
+    write_allowlist(allowlist, paths=["qml"], scripts=[], generated=[])
+    with pytest.raises(SystemExit, match="symlink component"):
+        deploy.collect_payload(source, allowlist, source_archive)
+
+    assert external_file.read_bytes() == b"outside checkout\\n"
+
+
 def test_payload_rejects_native_hash_mismatch(tmp_path: Path) -> None:
     source = tmp_path / "collective-v4.17.4-aaaaaaaaaa-patch"
     source.mkdir()
