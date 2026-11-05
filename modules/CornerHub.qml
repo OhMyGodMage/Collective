@@ -2,45 +2,40 @@ import QtQuick
 import QtQuick.Controls
 import "../components"
 
-// v4.16.33 Collective Progressive-Taper Crown Button.
-// Preserves the accepted compact silhouette, faceted active core, balanced
-// highlight hierarchy, and optical module tuck while finishing the deepest
-// lower-left return as a true progressive taper: bold near the crest, then
-// successively thinner/lighter as it eases through and beyond the left edge.
+// A dimensional portal seal integrated into the Living Frame corner.
+// The layered aperture replaces the previous reactor without changing the
+// Hub's hit target, drawer origin, click action, or long-hold Stage action.
 AbstractButton {
     id: root
 
     property var barTheme
     property var popoutHost
 
-    readonly property string sceneMode: root.barTheme ? root.barTheme.sceneMode : "normal"
-    readonly property bool sceneActive: root.sceneMode !== "normal"
     readonly property bool drawerOpen: !!root.popoutHost && root.popoutHost.windowVisible
     readonly property bool originSelected: root.drawerOpen && root.popoutHost.activeKind === "hub"
-    readonly property bool peerReceded: root.drawerOpen && !root.originSelected
     readonly property real originMorph: root.originSelected ? root.popoutHost.morph : 0
-    readonly property bool shellAlert: !!root.barTheme && root.barTheme.profileError && root.barTheme.profileError.length > 0
+    readonly property bool shellAlert: !!root.barTheme && root.barTheme.profileError
+        && root.barTheme.profileError.length > 0
+    readonly property bool quietMotion: !!(root.barTheme && root.barTheme.quietMotion)
+    readonly property bool motionEnabled: !root.quietMotion
+        && (!root.barTheme || !root.barTheme.settings
+            || root.barTheme.settings.animationsEnabled !== false)
 
-    readonly property color reactorVoid: "#09070d"
-    readonly property color reactorBodyTone: root.shellAlert
-        ? root.barTheme.urgent
-        : (root.barTheme ? root.barTheme.wallpaperHubMaterial : "#241f2b")
-    // Closed state follows the shell's neutral-white highlight language. When
-    // the Hub drawer owns focus, the whole selected language—including the core—
-    // turns gold together. The core no longer carries a separate seed accent.
-    readonly property color reactorHighlightTone: root.shellAlert
-        ? (root.barTheme ? root.barTheme.urgent : "#b84d68")
+    readonly property color chassisTone: root.shellAlert
+        ? (root.barTheme ? root.barTheme.urgent : "#a74455")
+        : (root.barTheme ? root.barTheme.wallpaperHubMaterial : "#211b20")
+    readonly property color plasmaTone: root.shellAlert
+        ? (root.barTheme ? root.barTheme.urgent : "#e16a70")
         : root.originSelected
-            ? (root.barTheme ? root.barTheme.goldLight : "#c1a36a")
-            : (root.barTheme ? root.barTheme.text : "#ffffff")
-    readonly property color plasmaColor: root.reactorHighlightTone
-    readonly property color plasmaHot: root.reactorHighlightTone
-    readonly property color coreAccentTone: root.shellAlert
-        ? (root.barTheme ? root.barTheme.urgent : "#b84d68")
-        : root.originSelected
-            ? (root.barTheme ? root.barTheme.goldLight : "#c1a36a")
-            : (root.barTheme ? root.barTheme.text : "#ffffff")
+            ? (root.barTheme ? root.barTheme.goldLight : "#f0c47a")
+            : "#f2b777"
+    readonly property color metalTone: root.shellAlert
+        ? (root.barTheme ? root.barTheme.urgent : "#a74455")
+        : "#c17b4d"
 
+    property real portalPhase: 0
+    property real breathPhase: 0
+    property real shimmerPhase: 0
 
     implicitWidth: root.barTheme ? root.barTheme.cornerHubButtonSize : 30
     implicitHeight: implicitWidth
@@ -48,11 +43,10 @@ AbstractButton {
     Accessible.name: "Collective Hub"
     checked: root.originSelected
 
-    opacity: root.peerReceded ? 0.70 : 1
-    scale: root.down ? 0.95
-        : root.originSelected ? 0.985 + 0.018 * root.originMorph
-        : root.hovered ? 1.022
-        : 1
+    opacity: root.drawerOpen && !root.originSelected ? 0.70 : 1
+    scale: root.down ? 0.96
+        : root.originSelected ? 0.99 + 0.012 * root.originMorph
+        : root.hovered ? 1.018 : 1
 
     Behavior on opacity {
         NumberAnimation { duration: root.barTheme ? root.barTheme.motion.effects : 140; easing.type: Easing.OutCubic }
@@ -63,100 +57,175 @@ AbstractButton {
 
     background: Item {}
 
+    function alpha(color, amount) {
+        return root.barTheme
+            ? root.barTheme.withAlpha(color, amount)
+            : Qt.rgba(color.r, color.g, color.b, amount)
+    }
+
     contentItem: Item {
         Canvas {
-            id: collectiveAdaptiveReactorCrown
-            width: 40
-            height: 41
-            x: -1
-            y: -2
+            id: portal
+            anchors.fill: parent
             antialiasing: true
 
-            // One final micro-inset gives the native shell frame a clean air gap
-            // while preserving the Hub hit target and frozen bar geometry.
-            // TopLeft anchoring preserves the intended physical edge relationship.
-            readonly property real visualScale: 0.83
-            scale: visualScale
-            transformOrigin: Item.TopLeft
+            // The corner button retains its 30px slot. The seal is deliberately
+            // biased into the frame interior, leaving the upper-left junction clear.
+            readonly property real cx: 10
+            readonly property real cy: 10
+            readonly property real opened: Math.max(0, Math.min(1, root.originMorph))
+            readonly property real charge: stageHold.progress
+            readonly property real hoverLift: root.hovered ? 0.34 : 0
+            readonly property real breath: Math.sin(root.breathPhase)
+            readonly property color hotTone: "#fff0d7"
+            readonly property color voidTone: "#05070b"
 
-            // Composition remains flush to the screen edge but no longer needs to
-            // protrude below the native shell frame or crowd Terminal.
-            readonly property real visualRightEdge: 35.9 * visualScale
-            readonly property real visualRadius: 7
-            readonly property real coreX: 17.3
-            readonly property real coreY: 18.2
+            function contourPath(ctx, x, y, radius, rotation, skew) {
+                const points = []
+                for (let i = 0; i < 8; ++i) {
+                    const angle = (i * 45 + rotation) * Math.PI / 180
+                    const shape = 1
+                        + 0.075 * Math.sin(angle * 2 + 0.62)
+                        + 0.032 * Math.cos(angle * 3 - 0.38)
+                    points.push({
+                        x: x + Math.cos(angle) * radius * shape
+                            + Math.sin(angle) * skew,
+                        y: y + Math.sin(angle) * radius * shape
+                    })
+                }
 
-            function backplatePath(ctx, ox, oy) {
-                const x = ox || 0
-                const y = oy || 0
+                function midpoint(a, b) {
+                    return { x: (a.x + b.x) * 0.5, y: (a.y + b.y) * 0.5 }
+                }
+
                 ctx.beginPath()
-                ctx.moveTo(0.6 + x, 4.0 + y)
-                ctx.lineTo(7.4 + x, 2.2 + y)
-                ctx.lineTo(20.3 + x, 2.4 + y)
-                ctx.lineTo(27.0 + x, 3.8 + y)
-                ctx.lineTo(31.6 + x, 4.8 + y)
-                ctx.quadraticCurveTo(34.4 + x, 5.4 + y, 35.3 + x, 6.8 + y)
-                ctx.quadraticCurveTo(34.0 + x, 8.8 + y, 30.6 + x, 10.2 + y)
-                ctx.quadraticCurveTo(28.6 + x, 13.4 + y, 29.0 + x, 17.8 + y)
-                ctx.quadraticCurveTo(29.4 + x, 20.5 + y, 32.4 + x, 22.5 + y)
-                ctx.lineTo(32.8 + x, 23.4 + y)
-                ctx.quadraticCurveTo(30.1 + x, 25.0 + y, 25.3 + x, 24.1 + y)
-                ctx.quadraticCurveTo(21.0 + x, 25.6 + y, 16.3 + x, 25.5 + y)
-                ctx.quadraticCurveTo(11.6 + x, 25.4 + y, 8.0 + x, 23.6 + y)
-                ctx.lineTo(5.6 + x, 22.7 + y)
-                ctx.lineTo(3.2 + x, 24.2 + y)
-                ctx.lineTo(0.8 + x, 25.0 + y)
-                ctx.lineTo(0.3 + x, 22.4 + y)
-                ctx.lineTo(2.6 + x, 17.0 + y)
-                ctx.lineTo(0.4 + x, 14.0 + y)
-                ctx.lineTo(0.2 + x, 7.2 + y)
-                ctx.closePath()
-            }
-
-            function corePath(ctx, radius) {
-                ctx.beginPath()
-                ctx.arc(coreX, coreY, radius, 0, Math.PI * 2, false)
-                ctx.closePath()
-            }
-
-            function skewCorePath(ctx, radius) {
-                // Deliberately irregular six-facet chamber: the inner core is
-                // engineered rather than radially perfect.
-                const cx = coreX + 0.36
-                const cy = coreY - 0.18
-                const pts = [
-                    [0.02, -1.00], [0.92, -0.42], [0.70, 0.66],
-                    [-0.12, 1.00], [-0.90, 0.40], [-0.70, -0.58]
-                ]
-                ctx.beginPath()
-                for (let i = 0; i < pts.length; ++i) {
-                    const x = cx + pts[i][0] * radius
-                    const y = cy + pts[i][1] * radius
-                    if (i === 0) ctx.moveTo(x, y)
-                    else ctx.lineTo(x, y)
+                const first = midpoint(points[7], points[0])
+                ctx.moveTo(first.x, first.y)
+                for (let i = 0; i < 8; ++i) {
+                    const next = midpoint(points[i], points[(i + 1) % 8])
+                    ctx.quadraticCurveTo(points[i].x, points[i].y, next.x, next.y)
                 }
                 ctx.closePath()
             }
 
-            function drawArc(ctx, startDeg, endDeg, radius, width, color) {
+            function contour(ctx, x, y, radius, rotation, skew, fill, stroke, width) {
+                contourPath(ctx, x, y, radius, rotation, skew)
+                if (fill) {
+                    ctx.fillStyle = fill
+                    ctx.fill()
+                }
+                if (stroke) {
+                    ctx.lineWidth = width || 0.65
+                    ctx.strokeStyle = stroke
+                    ctx.stroke()
+                }
+            }
+
+            function facet(ctx, x1, y1, x2, y2, color, width) {
                 ctx.beginPath()
-                ctx.arc(coreX, coreY, radius,
-                    startDeg * Math.PI / 180,
-                    endDeg * Math.PI / 180,
-                    false)
-                ctx.lineWidth = width
+                ctx.moveTo(x1, y1)
+                ctx.lineTo(x2, y2)
+                ctx.lineWidth = width || 0.55
                 ctx.strokeStyle = color
                 ctx.stroke()
             }
 
-            function vaneCap(ctx, points, fill) {
+            // A true gimbal hoop: sample a circular ring in 3D, tilt its
+            // plane, then precess that plane around the aperture. The depth
+            // coordinate separates the far and near halves for real over/under
+            // crossings instead of drawing a flat ellipse on top of the seal.
+            function orbitalHoop(ctx, phase, radius, tilt, color, amount, width, front) {
+                const points = []
+                const spin = phase
+                const precession = phase
+                const cp = Math.cos(precession)
+                const sp = Math.sin(precession)
+                const cs = Math.cos(spin)
+                const ss = Math.sin(spin)
+                const ct = Math.cos(tilt)
+                const st = Math.sin(tilt)
+
+                for (let i = 0; i <= 120; ++i) {
+                    const angle = i / 120 * Math.PI * 2
+                    const x0 = Math.cos(angle) * radius
+                    const y0 = Math.sin(angle) * radius
+                    const y1 = y0 * ct
+                    const z1 = y0 * st
+                    const x2 = x0 * cp + z1 * sp
+                    const z2 = -x0 * sp + z1 * cp
+                    const x3 = x2 * cs - y1 * ss
+                    const y3 = x2 * ss + y1 * cs
+                    const perspective = 1 / (1 + z2 * 0.018)
+                    points.push({
+                        x: cx + x3 * perspective,
+                        y: cy + y3 * perspective,
+                        front: z2 >= 0
+                    })
+                }
+
+                ctx.save()
+                ctx.lineCap = "round"
+                ctx.lineJoin = "round"
+                ctx.shadowColor = color
+                ctx.shadowBlur = front ? 2.8 : 1.6
+                ctx.strokeStyle = root.alpha(color, amount * (front ? 1 : 0.52))
+                ctx.lineWidth = width + 0.9
+                let drawing = false
                 ctx.beginPath()
-                ctx.moveTo(points[0][0], points[0][1])
-                for (let i = 1; i < points.length; ++i)
-                    ctx.lineTo(points[i][0], points[i][1])
-                ctx.closePath()
-                ctx.fillStyle = fill
+                for (let i = 0; i < points.length; ++i) {
+                    const p = points[i]
+                    if (p.front !== front) {
+                        drawing = false
+                        continue
+                    }
+                    if (!drawing) {
+                        ctx.moveTo(p.x, p.y)
+                        drawing = true
+                    } else {
+                        ctx.lineTo(p.x, p.y)
+                    }
+                }
+                ctx.stroke()
+
+                // A narrow metallic highlight gives each hoop a machined,
+                // rounded cross-section rather than the appearance of a hairline.
+                ctx.shadowBlur = front ? 1.8 : 0.8
+                ctx.strokeStyle = root.alpha(front ? hotTone : color,
+                    amount * (front ? 0.72 : 0.30))
+                ctx.lineWidth = Math.max(0.42, width * 0.34)
+                drawing = false
+                ctx.beginPath()
+                for (let i = 0; i < points.length; ++i) {
+                    const p = points[i]
+                    if (p.front !== front) {
+                        drawing = false
+                        continue
+                    }
+                    if (!drawing) {
+                        ctx.moveTo(p.x, p.y)
+                        drawing = true
+                    } else {
+                        ctx.lineTo(p.x, p.y)
+                    }
+                }
+                ctx.stroke()
+                ctx.restore()
+            }
+
+            function orbitalSpark(ctx, rotation, radiusX, radiusY, angle,
+                                  color, amount, radius, blur) {
+                const localX = Math.cos(angle) * radiusX
+                const localY = Math.sin(angle) * radiusY
+                const x = cx + localX * Math.cos(rotation) - localY * Math.sin(rotation)
+                const y = cy + localX * Math.sin(rotation) + localY * Math.cos(rotation)
+                ctx.save()
+                ctx.beginPath()
+                ctx.arc(x, y, radius, 0, Math.PI * 2)
+                ctx.fillStyle = root.alpha(color, amount)
+                ctx.shadowColor = color
+                ctx.shadowBlur = blur
                 ctx.fill()
+                ctx.restore()
             }
 
             onPaint: {
@@ -165,312 +234,221 @@ AbstractButton {
                 ctx.lineJoin = "round"
                 ctx.lineCap = "round"
 
-                const active = root.originSelected || root.sceneActive
-                const plasma = root.plasmaColor
-                const hot = root.plasmaHot
-                const body = root.barTheme.withAlpha(root.reactorBodyTone,
-                    root.shellAlert ? 0.26 : 0.92)
-                const bodyHi = root.barTheme.withAlpha(root.reactorBodyTone,
-                    root.shellAlert ? 0.34 : 0.82)
-                const rim = root.barTheme.withAlpha(root.reactorHighlightTone,
-                    root.shellAlert ? 0.76 : active ? 0.74 : 0.54)
-                const rimHot = root.barTheme.withAlpha(root.reactorHighlightTone,
-                    root.shellAlert ? 0.92 : active ? 0.92 : 0.72)
+                // Keep the enlarged artwork fully inside its 30px top-left slot.
+                ctx.translate(14.4, 14.4)
+                ctx.scale(1.5, 1.5)
+                ctx.translate(-10, -10)
 
-                backplatePath(ctx, 0.28, 0.30)
-                ctx.fillStyle = `rgba(0, 0, 0, ${active ? 0.48 : 0.40})`
-                ctx.fill()
+                const open = opened
+                const chargeLevel = Math.max(0, Math.min(1, charge))
+                const drift = Math.sin(root.portalPhase) * 1.8
+                const shimmer = 0.5 + 0.5 * Math.sin(root.shimmerPhase)
+                const hover = hoverLift
+                const glow = 0.22 + shimmer * 0.12 + hover * 0.30 + chargeLevel * 0.56
+                const plasma = root.plasmaTone
+                const copper = root.metalTone
+                const chassis = root.chassisTone
+                const innerAlpha = 1 - open * 0.34
+                const cavityScale = 1 + open * 0.25
 
-                backplatePath(ctx, 0, 0)
-                ctx.fillStyle = body
-                ctx.fill()
-
-                // Continuous top crown manifold. This is now a true full-width top
-                // closure: it runs from the physical left corner all the way to
-                // the far-right Terminal side with no remaining hanging ledge.
-                // Canvas y=-2 means its 0.8px top edge is clipped against the
-                // real screen edge, fully masking the underlying shell-frame corner instead of hovering below it.
-                ctx.beginPath()
-                ctx.moveTo(0.0, 0.8)
-                ctx.lineTo(35.2, 0.8)
-                ctx.lineTo(35.2, 7.0)
-                ctx.lineTo(33.8, 8.1)
-                ctx.lineTo(29.5, 8.6)
-                ctx.lineTo(25.1, 8.0)
-                ctx.lineTo(20.5, 6.1)
-                ctx.lineTo(8.1, 4.0)
-                ctx.lineTo(3.4, 5.2)
-                ctx.lineTo(0.0, 6.4)
-                ctx.closePath()
-                ctx.fillStyle = bodyHi
-                ctx.fill()
-                // Corner-origin crown highlight: keep physical contact with the
-                // top-left edge, but lower the visible run by roughly two pixels
-                // so the line reads clearly instead of disappearing into clipping.
-                ctx.beginPath()
-                ctx.moveTo(9.52, 7.84)
-                ctx.quadraticCurveTo(7.92, 6.92, 6.18, 5.24)
-                ctx.quadraticCurveTo(3.92, 3.56, 0.92, 2.72)
-                ctx.quadraticCurveTo(8.84, 3.12, 17.30, 3.28)
-                ctx.quadraticCurveTo(26.82, 3.48, 32.34, 4.24)
-                ctx.quadraticCurveTo(35.04, 4.72, 35.92, 5.90)
-                ctx.quadraticCurveTo(36.16, 6.34, 35.62, 7.08)
-                ctx.lineWidth = active ? 2.00 : root.hovered ? 1.78 : 1.58
-                ctx.strokeStyle = root.barTheme.withAlpha(rimHot, active ? 0.86 : 0.63)
-                ctx.stroke()
-
-                // Screen-edge anchor / collar root.
-                ctx.beginPath()
-                ctx.moveTo(0.4, 8.2)
-                ctx.lineTo(5.3, 6.2)
-                ctx.lineTo(6.9, 10.1)
-                ctx.lineTo(5.8, 18.8)
-                ctx.lineTo(3.0, 23.0)
-                ctx.lineTo(0.8, 24.8)
-                ctx.lineTo(0.3, 22.4)
-                ctx.closePath()
-                ctx.fillStyle = bodyHi
-                ctx.fill()
-
-                // The far-right crown service cap now reaches the top edge too,
-                // eliminating the last hanging segment under Terminal.
-                ctx.beginPath()
-                ctx.moveTo(24.0, 0.8)
-                ctx.lineTo(35.1, 0.8)
-                ctx.lineTo(35.1, 6.9)
-                ctx.lineTo(33.6, 8.0)
-                ctx.lineTo(29.0, 8.7)
-                ctx.lineTo(25.2, 8.3)
-                ctx.lineTo(23.6, 6.8)
-                ctx.lineTo(23.8, 3.5)
-                ctx.closePath()
-                ctx.fillStyle = bodyHi
-                ctx.fill()
-
-                // Terminal-side lower service fill is kept entirely inside the
-                // lower highlight edge so no dark chassis protrudes past it.
-                ctx.beginPath()
-                ctx.moveTo(24.6, 20.8)
-                ctx.lineTo(29.7, 21.3)
-                ctx.lineTo(32.2, 22.4)
-                ctx.lineTo(32.3, 23.2)
-                ctx.lineTo(29.8, 24.3)
-                ctx.lineTo(25.7, 24.4)
-                ctx.lineTo(24.1, 23.1)
-                ctx.closePath()
-                ctx.fillStyle = bodyHi
-                ctx.fill()
-
-                // Split outer collar. Weight is intentionally asymmetric: the
-                // lower-left and upper crown anchors carry more visual mass while
-                // the Terminal-side companion remains finer.
-                drawArc(ctx, 188, 298, 11.4, 2.96, rimHot)
-                drawArc(ctx, 316, 421, 11.4, 2.28, rim)
-                drawArc(ctx, 70, 174, 11.4, 2.66, rimHot)
-
-                // Three containment vanes, still asymmetric but more integrated.
-                drawArc(ctx, 198, 291, 8.62,
-                    active ? 5.95 : root.hovered ? 5.64 : 5.28, bodyHi)
-                drawArc(ctx, 321, 412, 8.58,
-                    active ? 5.82 : root.hovered ? 5.52 : 5.16, bodyHi)
-                drawArc(ctx, 80, 165, 8.35,
-                    active ? 5.42 : root.hovered ? 5.14 : 4.86, bodyHi)
-
-                // Sculpted vane heads.
-                vaneCap(ctx, [[7.0, 20.5], [4.8, 22.6], [6.8, 25.0], [10.0, 24.3], [10.2, 21.8]], bodyHi)
-                vaneCap(ctx, [[18.2, 7.1], [20.6, 4.8], [23.8, 6.3], [22.6, 9.8], [19.4, 10.3]], bodyHi)
-                vaneCap(ctx, [[24.2, 19.8], [28.0, 20.8], [28.8, 23.8], [25.5, 25.2], [23.7, 22.9]], bodyHi)
-
-                // Purposeful manufactured cuts.
-                ctx.beginPath()
-                ctx.moveTo(6.1, 23.7)
-                ctx.lineTo(8.1, 24.4)
-                ctx.moveTo(20.5, 6.2)
-                ctx.lineTo(21.5, 8.2)
-                ctx.moveTo(26.6, 21.7)
-                ctx.lineTo(25.9, 23.8)
-                ctx.lineWidth = 0.74
-                ctx.strokeStyle = root.barTheme.withAlpha(root.reactorVoid, 0.96)
-                ctx.stroke()
-
-                // Top power bus now sits directly under the curved crown seam so
-                // the top-right portion reads as a purposeful continuation.
-                ctx.beginPath()
-                ctx.moveTo(35.6, 4.9)
-                ctx.lineTo(32.0, 4.7)
-                ctx.lineTo(28.1, 6.1)
-                ctx.lineWidth = active ? 2.18 : root.hovered ? 1.94 : 1.72
-                ctx.strokeStyle = root.barTheme.withAlpha(plasma, active ? 0.98 : 0.86)
-                ctx.stroke()
-
-                // Twin lower-left return: a bolder primary sweep drops from the
-                // lower ring into the physical left edge, while a lighter counter-
-                // curve bends upward into the same edge. Together they create a
-                // deliberate forked attachment instead of a single incidental tail.
-                ctx.beginPath()
-                ctx.moveTo(8.42, 23.42)
-                ctx.quadraticCurveTo(5.28, 24.96, 2.70, 24.56)
-                ctx.quadraticCurveTo(0.92, 24.28, 0.08, 22.82)
-                ctx.lineTo(0.08, 21.88)
-                ctx.lineWidth = active ? 2.04 : root.hovered ? 1.82 : 1.60
-                ctx.strokeStyle = root.barTheme.withAlpha(rimHot, active ? 0.84 : 0.66)
-                ctx.stroke()
-
-                // Counter-return mirrors the gesture in the opposite direction,
-                // intentionally lighter so the primary lower sweep keeps hierarchy.
-                ctx.beginPath()
-                ctx.moveTo(7.66, 22.44)
-                ctx.quadraticCurveTo(5.18, 20.96, 2.74, 21.04)
-                ctx.quadraticCurveTo(1.24, 21.10, 0.08, 20.02)
-                ctx.lineTo(0.08, 19.42)
-                ctx.lineWidth = active ? 0.98 : root.hovered ? 0.86 : 0.76
-                ctx.strokeStyle = root.barTheme.withAlpha(rimHot, active ? 0.66 : 0.44)
-                ctx.stroke()
-
-                // Progressive tapered edge-flow: the same accepted deep gesture
-                // now carries more weight near the crest, then hands off through
-                // successively thinner/lighter overlapping segments. The curve
-                // crosses x=0 gradually so clipping reads as a dissolve, not a stop.
-                ctx.beginPath()
-                ctx.moveTo(6.92, 24.02)
-                ctx.bezierCurveTo(5.70, 24.76, 4.72, 26.60, 3.22, 28.10)
-                ctx.bezierCurveTo(2.48, 28.84, 1.92, 29.42, 1.44, 29.98)
-                ctx.lineWidth = active ? 1.64 : root.hovered ? 1.46 : 1.28
-                ctx.strokeStyle = root.barTheme.withAlpha(rimHot, active ? 0.82 : 0.64)
-                ctx.stroke()
-
-                // Mid taper: overlap the primary segment while reducing both
-                // thickness and opacity so the weight recedes toward the edge.
-                ctx.beginPath()
-                ctx.moveTo(3.40, 27.92)
-                ctx.bezierCurveTo(2.54, 28.72, 1.62, 29.72, 0.72, 30.80)
-                ctx.bezierCurveTo(0.34, 31.26, 0.06, 31.68, -0.18, 32.06)
-                ctx.lineWidth = active ? 1.10 : root.hovered ? 0.96 : 0.82
-                ctx.strokeStyle = root.barTheme.withAlpha(rimHot, active ? 0.68 : 0.48)
-                ctx.stroke()
-
-                // Terminal feather: a final very fine continuation keeps the same
-                // tangent through the screen edge and fades almost entirely off-screen.
-                ctx.beginPath()
-                ctx.moveTo(0.82, 30.68)
-                ctx.bezierCurveTo(0.34, 31.28, -0.14, 31.94, -0.48, 32.58)
-                ctx.bezierCurveTo(-0.62, 32.84, -0.74, 33.10, -0.84, 33.36)
-                ctx.lineWidth = active ? 0.62 : root.hovered ? 0.54 : 0.44
-                ctx.strokeStyle = root.barTheme.withAlpha(rimHot, active ? 0.48 : 0.28)
-                ctx.stroke()
-
-                // The separate lower coolant bridge remains retired; the white
-                // bottom-edge highlight below is the actual lower-right edge.
-
-                // Magnetic channels echo the outer weight hierarchy instead of
-                // using three equal hairlines. The lower-left channel is the bold
-                // anchor, the right channel is restrained, and the upper channel
-                // sits between them.
-                drawArc(ctx, 203, 286, 6.35, 1.74,
-                    root.barTheme.withAlpha(plasma, active ? 0.98 : 0.78))
-                drawArc(ctx, 326, 407, 6.30, 1.22,
-                    root.barTheme.withAlpha(plasma, active ? 0.92 : 0.66))
-                drawArc(ctx, 86, 160, 6.15, 1.52,
-                    root.barTheme.withAlpha(plasma, active ? 0.96 : 0.72))
-
-                // Sculpted active core: the halo is thinner and quieter so the
-                // center reads as a shaped object instead of a large luminous dot.
+                // Rear shadow: the aperture appears to sit behind the surface,
+                // not on top of it as a separate badge.
                 ctx.save()
-                ctx.globalAlpha = active ? 0.34 : root.hovered ? 0.29 : 0.24
+                ctx.shadowColor = root.alpha(plasma, 0.24 + glow * 0.42)
+                ctx.shadowBlur = 2.8 + glow * 5.0
+                // Fixed outer machined chassis. The two orbitalHoop assemblies
+                // below are the only rotating exterior rings.
+                contour(ctx, cx, cy, 8.9, -7, 0.45,
+                    root.alpha(chassis, 0.98),
+                    root.alpha(copper, 0.92), 0.92)
+                ctx.restore()
+
+                // Outer bevel: a broad, dark folded lip with a warm machined edge.
+                contour(ctx, cx, cy, 8.25,
+                    -7, 0.45,
+                    root.alpha(copper, 0.15),
+                    root.alpha(hotTone, 0.32 + glow * 0.18), 0.48)
+
+                // Three offset contours create a perspective stack. Their slight
+                // rotation and translation make the opening feel folded through space.
+                contour(ctx, cx + 0.38, cy - 0.32, 7.25 + open * 0.32,
+                    13 + drift * 0.34, 0.8,
+                    root.alpha(chassis, 0.94),
+                    root.alpha(copper, 0.82 * innerAlpha), 0.78)
+
+                contour(ctx, cx - 0.28, cy + 0.42, 6.05 + open * 0.74,
+                    -19 - drift * 0.42, -0.55,
+                    root.alpha(voidTone, 0.92),
+                    root.alpha(plasma, (0.38 + glow * 0.30) * innerAlpha), 0.72)
+
+                // Four folded returns connect the offset layers. They are broad
+                // structural facets, not perimeter traces or decorative dots.
+                const facetAlpha = (0.40 + glow * 0.20) * innerAlpha
+                facet(ctx, 5.1, 4.4, 6.5, 5.3, root.alpha(hotTone, facetAlpha), 0.58)
+                facet(ctx, 15.0, 5.1, 14.2, 6.6, root.alpha(copper, facetAlpha), 0.68)
+                facet(ctx, 14.8, 15.1, 13.2, 14.1, root.alpha(hotTone, facetAlpha), 0.58)
+                facet(ctx, 4.8, 14.8, 5.9, 13.2, root.alpha(copper, facetAlpha), 0.68)
+
+                // Two substantial gimbal hoops rotate in distinct 3D planes.
+                // Their rear arcs sit behind the portal housing; the front arcs
+                // return over it, restoring the original armillary-sphere motion.
+                const orbitA = root.portalPhase
+                const orbitB = -root.portalPhase + 1.35
+                // Counter-rotating plasma and copper hoops form the outer armature.
+                orbitalHoop(ctx, orbitA, 9.25, 0.98, plasma,
+                    0.72 + shimmer * 0.12, 1.05, false)
+                orbitalHoop(ctx, orbitB, 8.75, 0.78, copper,
+                    0.66 + shimmer * 0.12, 0.96, false)
+
+                // The aperture itself expands as the Hub drawer grows, giving the
+                // impression that the panel is opening from a deeper space.
+                ctx.save()
+                ctx.translate(cx - 0.15, cy + 0.12)
+                ctx.rotate((-21 + breath * 2.2 + Math.sin(root.portalPhase) * 1.2) * Math.PI / 180)
+                ctx.scale(cavityScale, cavityScale)
+
+                ctx.beginPath()
+                ctx.ellipse(0, 0, 2.65, 4.15, 0, 0, Math.PI * 2)
+                ctx.fillStyle = root.alpha(voidTone, 0.99)
+                ctx.fill()
+                // Intentionally leave the aperture unoutlined; the inner sparks
+                // provide its depth cue without adding a static oval.
+
+                // Keep the aperture uncluttered: the moving sparks provide
+                // the depth cue without a curved horizon stroke.
+                ctx.save()
                 ctx.shadowColor = plasma
-                ctx.shadowBlur = active ? 10 : 7
-                corePath(ctx, 4.74)
-                ctx.fillStyle = plasma
+                ctx.shadowBlur = 2.0 + glow * 3.8
+
+                const flareX = 0.18 + Math.sin(root.shimmerPhase) * 0.34
+                const flareY = Math.sin(root.shimmerPhase) * 2.05
+                ctx.beginPath()
+                ctx.arc(flareX, flareY, 0.38 + shimmer * 0.20, 0, Math.PI * 2)
+                ctx.fillStyle = root.alpha(hotTone, 0.58 + shimmer * 0.38)
+                ctx.shadowColor = plasma
+                ctx.shadowBlur = 2.0 + shimmer * 3.0
                 ctx.fill()
                 ctx.restore()
 
-                corePath(ctx, 4.74)
-                ctx.fillStyle = root.barTheme.withAlpha(plasma, active ? 0.90 : 0.74)
-                ctx.fill()
+                ctx.restore()
 
-                corePath(ctx, 4.12)
-                ctx.fillStyle = root.reactorVoid
-                ctx.fill()
+                // Near arcs cross over the structural rim, completing the
+                // armillary-sphere illusion with two counter-rotating bands.
+                orbitalHoop(ctx, orbitA, 9.25, 0.98, plasma,
+                    0.86 + shimmer * 0.10, 1.05, true)
+                orbitalHoop(ctx, orbitB, 8.75, 0.78, copper,
+                    0.78 + shimmer * 0.10, 0.96, true)
 
-                // Two unequal sectors preserve motion around the core while leaving
-                // a broad dark moat between ring and center glyph.
-                drawArc(ctx, -72, 14, 3.42, active ? 1.18 : 1.06, rimHot)
-                drawArc(ctx, 150, 232, 3.52, active ? 1.22 : 1.10, rimHot)
+                // Keep the two roaming sparks on their own faster inner paths;
+                // they remain visible inside the portal while the outer bands orbit.
+                const sparkA = root.portalPhase * 3 + 0.35
+                const sparkB = -root.portalPhase * 3 + 2.1
+                orbitalSpark(ctx, orbitA, 2.15, 3.15, sparkA - 0.34,
+                    plasma, 0.30, 0.22, 1.6)
+                orbitalSpark(ctx, orbitA, 2.15, 3.15, sparkA,
+                    hotTone, 0.96, 0.48 + shimmer * 0.12, 3.6 + shimmer * 2.2)
+                orbitalSpark(ctx, orbitB, 1.85, 2.85, sparkB - 0.28,
+                    copper, 0.34, 0.20, 1.4)
+                orbitalSpark(ctx, orbitB, 1.85, 2.85, sparkB,
+                    hotTone, 0.86, 0.38 + shimmer * 0.10, 3.0 + shimmer * 1.8)
 
-                // Two shortened injectors point toward the center without touching it.
-                const injectors = [
-                    [-98, 4.02, 3.10],
-                    [142, 4.08, 3.02]
-                ]
-                ctx.beginPath()
-                for (const spec of injectors) {
-                    const a = spec[0] * Math.PI / 180
-                    ctx.moveTo(coreX + Math.cos(a) * spec[1], coreY + Math.sin(a) * spec[1])
-                    ctx.lineTo(coreX + Math.cos(a) * spec[2], coreY + Math.sin(a) * spec[2])
+                // A thin outer energy arc responds to hover and long-hold.
+                // It stays inside the seal and never runs along the Living Frame.
+                if (hover > 0 || chargeLevel > 0 || open > 0.02) {
+                    ctx.save()
+                    ctx.beginPath()
+                    ctx.arc(cx, cy, 9.15, -2.35,
+                        -2.35 + Math.PI * (0.28 + 1.72 * chargeLevel + 0.22 * hover),
+                        false)
+                    ctx.lineWidth = 0.78 + chargeLevel * 0.85
+                    ctx.strokeStyle = root.alpha(hotTone,
+                        0.34 + hover * 0.42 + chargeLevel * 0.48)
+                    ctx.shadowColor = plasma
+                    ctx.shadowBlur = 2.0 + glow * 4.0
+                    ctx.stroke()
+                    ctx.restore()
                 }
-                ctx.lineWidth = active ? 0.82 : 0.72
-                ctx.strokeStyle = root.barTheme.withAlpha(hot, active ? 0.76 : 0.54)
-                ctx.stroke()
 
-                // Compact angular core glyph: white while closed, gold with the
-                // rest of the crest while Hub-selected. A dark diagonal incision
-                // gives the facet an identifiable shape at true bar scale.
-                skewCorePath(ctx, 2.02)
-                ctx.fillStyle = root.barTheme.withAlpha(root.coreAccentTone, active ? 1.0 : 0.98)
-                ctx.fill()
+                // Long-hold progress is a continuous sweep around the portal lip.
+                if (chargeLevel > 0) {
+                    ctx.beginPath()
+                    ctx.arc(cx, cy, 8.72, -Math.PI / 2,
+                        -Math.PI / 2 + Math.PI * 2 * chargeLevel, false)
+                    ctx.lineWidth = 1.12 + chargeLevel * 0.48
+                    ctx.strokeStyle = root.alpha(hotTone, 0.94)
+                    ctx.shadowColor = plasma
+                    ctx.shadowBlur = 3.0 + chargeLevel * 5.5
+                    ctx.stroke()
+                    ctx.shadowBlur = 0
+                }
 
-                ctx.beginPath()
-                ctx.moveTo(coreX - 0.82, coreY + 0.54)
-                ctx.quadraticCurveTo(coreX - 0.06, coreY + 0.10, coreX + 0.90, coreY - 0.54)
-                ctx.lineWidth = 0.56
-                ctx.strokeStyle = root.barTheme.withAlpha(root.reactorVoid, 0.96)
-                ctx.stroke()
-
-                // Character detail: small service-status cuts in the upper manifold.
-                ctx.beginPath()
-                ctx.moveTo(31.1, 5.9)
-                ctx.lineTo(32.5, 5.5)
-                ctx.moveTo(29.9, 7.9)
-                ctx.lineTo(31.2, 7.6)
-                ctx.lineWidth = 0.94
-                ctx.strokeStyle = root.barTheme.withAlpha(hot, active ? 0.84 : 0.60)
-                ctx.stroke()
-                // The previous detached shoulder-return accent is retired so
-                // no highlight now runs back into empty space on the right.
-
-                // White lower-right edge highlight. After the 0.83 visual inset
-                // this highlight remains entirely inside the native shell frame,
-                // so it no longer doubles as or competes with frame geometry.
-                ctx.beginPath()
-                ctx.moveTo(32.8, 23.35)
-                ctx.quadraticCurveTo(30.4, 24.95, 27.2, 24.90)
-                ctx.quadraticCurveTo(26.1, 24.72, 25.3, 24.10)
-                ctx.lineWidth = active ? 1.86 : root.hovered ? 1.64 : 1.46
-                ctx.strokeStyle = root.barTheme.withAlpha(rimHot, active ? 0.78 : 0.58)
-                ctx.stroke()
-
-                // No bespoke frame continuation: the visual crest now fits inside
-                // the existing shell footprint, so the native frame owns enclosure.
+                // The central void brightens and deepens slightly as the drawer opens.
+                if (open > 0.01) {
+                    ctx.beginPath()
+                    ctx.arc(cx, cy, 1.15 + open * 0.55, 0, Math.PI * 2)
+                    ctx.fillStyle = root.alpha(plasma, 0.16 + open * 0.18)
+                    ctx.fill()
+                }
             }
 
             Connections {
                 target: root
-                function onHoveredChanged() { collectiveAdaptiveReactorCrown.requestPaint() }
-                function onCheckedChanged() { collectiveAdaptiveReactorCrown.requestPaint() }
-                function onShellAlertChanged() { collectiveAdaptiveReactorCrown.requestPaint() }
-                function onSceneModeChanged() { collectiveAdaptiveReactorCrown.requestPaint() }
-                function onOriginMorphChanged() { collectiveAdaptiveReactorCrown.requestPaint() }
+                function onHoveredChanged() { portal.requestPaint() }
+                function onCheckedChanged() { portal.requestPaint() }
+                function onOriginMorphChanged() { portal.requestPaint() }
+                function onShellAlertChanged() { portal.requestPaint() }
+                function onPlasmaToneChanged() { portal.requestPaint() }
+                function onPortalPhaseChanged() { portal.requestPaint() }
+                function onBreathPhaseChanged() { portal.requestPaint() }
+                function onShimmerPhaseChanged() { portal.requestPaint() }
+            }
+
+            Connections {
+                target: stageHold
+                function onProgressChanged() { portal.requestPaint() }
             }
 
             Connections {
                 target: root.barTheme
                 ignoreUnknownSignals: true
-                function onWallpaperHubMaterialChanged() { collectiveAdaptiveReactorCrown.requestPaint() }
-                function onGoldLightChanged() { collectiveAdaptiveReactorCrown.requestPaint() }
-                function onUrgentChanged() { collectiveAdaptiveReactorCrown.requestPaint() }
-                function onTextChanged() { collectiveAdaptiveReactorCrown.requestPaint() }
+                function onWallpaperHubMaterialChanged() { portal.requestPaint() }
+                function onGoldLightChanged() { portal.requestPaint() }
+                function onUrgentChanged() { portal.requestPaint() }
             }
         }
+    }
+
+    NumberAnimation {
+        id: portalDrift
+        target: root
+        property: "portalPhase"
+        from: 0
+        to: 6.28318530718
+        duration: 18000
+        loops: Animation.Infinite
+        running: root.visible && root.motionEnabled
+    }
+
+    NumberAnimation {
+        id: portalShimmer
+        target: root
+        property: "shimmerPhase"
+        from: 0
+        to: 6.28318530718
+        duration: 3200
+        loops: Animation.Infinite
+        running: root.visible && root.motionEnabled
+    }
+
+    NumberAnimation {
+        id: portalBreath
+        target: root
+        property: "breathPhase"
+        from: 0
+        to: 6.28318530718
+        duration: 4400
+        loops: Animation.Infinite
+        running: root.visible && root.motionEnabled
     }
 
     HoldIndicator {
@@ -478,7 +456,7 @@ AbstractButton {
         anchors.fill: parent
         z: 120
         theme: root.barTheme
-        visualRadius: 7
+        visualRadius: 8
         onTriggered: if (root.barTheme) root.barTheme.openStage("home", "hub", ({}))
     }
 
