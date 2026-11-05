@@ -5,6 +5,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import subprocess
 import tarfile
 
 import pytest
@@ -74,6 +75,112 @@ def setup_target(tmp_path: Path) -> tuple[Path, Path, Path]:
     payload = make_payload(tmp_path / "runtime.tar.gz")
     transactions = tmp_path / "transactions"
     return target, payload, transactions
+
+
+
+def make_git_checkout(tmp_path: Path) -> tuple[Path, Path]:
+    source = tmp_path / "checkout"
+    source.mkdir()
+    def git(*args: str) -> str:
+        result = subprocess.run(["git", "-C", str(source), *args], check=True,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        return result.stdout.strip()
+
+    git("init")
+    git("config", "user.email", "tests@example.invalid")
+    git("config", "user.name", "Collective tests")
+    (source / "plugin").mkdir()
+    (source / "plugin" / "source.cpp").write_text("native source\\n")
+    artifacts = [
+        "Collective/Media/libcollective_mediaplugin.so",
+        "Collective/Media/qmldir",
+        "Collective/Media/collective_media.qmltypes",
+        "Collective/lib/libcollective_media.so",
+        "Caelestia/Blobs/libcollective_blobsplugin.so",
+        "Caelestia/Blobs/qmldir",
+        "Caelestia/Blobs/collective_blobs.qmltypes",
+        "Caelestia/lib/libcollective_blobs.so",
+    ]
+    artifact_hashes = {}
+    for relative in artifacts:
+        path = source / "qml" / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        data = ("artifact:" + relative).encode()
+        path.write_bytes(data)
+        artifact_hashes[relative] = hashlib.sha256(data).hexdigest()
+    git("add", "plugin", "qml")
+    git("commit", "-m", "native baseline")
+    native_commit = git("rev-parse", "HEAD")
+    (source / "shell.qml").write_text("import QtQuick\\n")
+    (source / "Bar.qml").write_text("Item {}\\n")
+    (source / "collective-release.json").write_text(json.dumps({
+        "version": "4.17.4",
+        "nativeModules": {"blobs": "Caelestia.Blobs", "media": "Collective.Media"},
+    }))
+    (source / "native-build-manifest.json").write_text(json.dumps({
+        "sourceCommit": native_commit,
+        "releaseVersion": "4.17.4",
+        "architecture": "x86_64",
+        "nativeModules": {"blobs": "Caelestia.Blobs", "media": "Collective.Media"},
+        "artifacts": artifact_hashes,
+    }))
+    (source / "scripts").mkdir()
+    (source / "scripts" / "runtime.py").write_text("print('runtime')\\n")
+    (source / "collective-deploy.json").write_text(json.dumps({
+        "schema": 1,
+        "paths": ["Bar.qml", "shell.qml", "collective-release.json", "qml"],
+        "scripts": ["scripts/runtime.py"],
+        "generated": ["native-build-manifest.json"],
+    }))
+    git("add", ".")
+    git("commit", "-m", "runtime fixture")
+    target = tmp_path / "installed"
+    target.mkdir()
+    (target / "native-build-manifest.json").write_bytes((source / "native-build-manifest.json").read_bytes())
+    return source, target
+
+
+def test_working_tree_payload_includes_dirty_runtime_and_unique_identity(tmp_path: Path) -> None:
+    source, target = make_git_checkout(tmp_path)
+    (source / "shell.qml").write_text("modified shell\\n")
+    manifest, files = deploy.working_tree_payload(source, target)
+
+    assert manifest["workingTreeDirty"] is True
+    assert files["shell.qml"] == b"modified shell\\n"
+    assert manifest["sourceCommit"] != manifest["nativeBuildSourceCommit"]
+    assert "-wt-" in manifest["releaseId"]
+    assert manifest["workingTreeDigest"][:12] in manifest["releaseId"]
+
+
+def test_working_tree_deployment_refuses_native_source_changes(tmp_path: Path) -> None:
+    source, target = make_git_checkout(tmp_path)
+    (source / "plugin" / "source.cpp").write_text("changed native source\\n")
+    with pytest.raises(SystemExit, match="native plugin sources differ"):
+        deploy.working_tree_payload(source, target)
+
+
+def test_working_tree_deployment_requires_installed_native_manifest(tmp_path: Path) -> None:
+    source, target = make_git_checkout(tmp_path)
+    (target / "native-build-manifest.json").unlink()
+    with pytest.raises(SystemExit, match="installed native-build-manifest.json"):
+        deploy.working_tree_payload(source, target)
+
+
+def test_working_tree_install_and_rollback_use_existing_transaction_engine(tmp_path: Path) -> None:
+    source, target = make_git_checkout(tmp_path)
+    (source / "shell.qml").write_text("deployed shell\\n")
+    payload = deploy.working_tree_payload(source, target)
+    transactions = tmp_path / "transactions"
+
+    transaction_dir = deploy.install(payload, target, transactions)
+    assert (target / "shell.qml").read_text() == "deployed shell\\n"
+    transaction = json.loads((transaction_dir / "transaction.json").read_text())
+    assert transaction["state"] == "installed"
+    assert transaction["payloadSha256"]
+
+    deploy.rollback(transaction_dir, target)
+    assert not (target / "shell.qml").exists()
+    assert (target / "native-build-manifest.json").is_file()
 
 
 def test_check_is_read_only_and_reports_predecessor(tmp_path: Path, capsys) -> None:
