@@ -51,21 +51,36 @@ def load_allowlist(path: Path) -> tuple[list[str], list[str], list[str]]:
         fail("deployment allowlist contains duplicate paths")
     return groups[0], groups[1], groups[2]
 
+def source_path_without_symlinks(source_root: Path, relative: str) -> Path:
+    """Return a source path only when every component below the root is non-symlink."""
+    current = source_root
+    for part in PurePosixPath(relative).parts:
+        current = current / part
+        try:
+            info = current.lstat()
+        except FileNotFoundError:
+            return current
+        if stat.S_ISLNK(info.st_mode):
+            fail(f"deployment path contains a symlink component: {relative}")
+    return current
+
+
 def collect_runtime_files(source_root: Path, allowlist_path: Path) -> tuple[list[dict], dict[str, bytes]]:
     paths, scripts, generated = load_allowlist(allowlist_path)
     selected: set[str] = set()
     for entry in paths + scripts + generated:
         relative = safe_relative(entry).as_posix()
-        candidate = source_root / relative
-        if not candidate.exists() or candidate.is_symlink():
-            fail(f"required deployment path is missing or is a symlink: {relative}")
+        candidate = source_path_without_symlinks(source_root, relative)
+        if not candidate.exists():
+            fail(f"required deployment path is missing: {relative}")
         info = candidate.lstat()
         if stat.S_ISREG(info.st_mode):
             selected.add(relative)
         elif stat.S_ISDIR(info.st_mode):
             for child in sorted(candidate.rglob("*")):
-                child_info = child.lstat()
                 child_rel = child.relative_to(source_root).as_posix()
+                child = source_path_without_symlinks(source_root, child_rel)
+                child_info = child.lstat()
                 if stat.S_ISDIR(child_info.st_mode):
                     continue
                 if not stat.S_ISREG(child_info.st_mode):
@@ -75,7 +90,7 @@ def collect_runtime_files(source_root: Path, allowlist_path: Path) -> tuple[list
             fail(f"deployment path is not a regular file or directory: {relative}")
     entries, files = [], {}
     for relative in sorted(selected):
-        path = source_root / relative
+        path = source_path_without_symlinks(source_root, relative)
         info = path.lstat()
         if not stat.S_ISREG(info.st_mode):
             fail(f"runtime payload entry is not a regular file: {relative}")
