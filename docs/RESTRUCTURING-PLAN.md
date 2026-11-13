@@ -15,7 +15,7 @@ The `work/compositor-restructure-integration` implementation was superseded by t
 
 ## Decision update — 2026-11-04
 
-**Hyprland is the only supported compositor backend.** Halley support is being removed alongside the already-retired Niri, River, Scroll, and Triad integrations. Labwc and other compositor backends are unsupported. This source cleanup preserves shared workspace/window contracts, Stage functionality, screenshot focus handoff, and the Hyprland grim/slurp capture path. Historical release records remain unchanged.
+**Hyprland is the only supported compositor backend.** Halley support was removed alongside the already-retired Niri, River, Scroll, and Triad integrations. Labwc and other compositor backends are unsupported. This source cleanup preserves shared workspace/window contracts, Stage functionality, screenshot focus handoff, and the Hyprland grim/slurp capture path. Historical release records remain unchanged.
 
 The Hyprland-only retirement is complete and merged (PR #4). Hyprland is the only supported compositor; Halley and the previously retired backends are out of scope. The current 4.17.4 baseline is deployed; no retired backend is being reintroduced.
 
@@ -78,17 +78,11 @@ The current backend scope is Hyprland only. Retired compositor adapters, helpers
 
 **Baseline issue:** `shell.qml` forced a machine-specific QML import path, and QML services resolved helper scripts from `~/.config/quickshell/collective/scripts/`. A checkout could therefore load modules or scripts from the live installation.
 
-**Implemented on `work/restructure-audit` (validation pending):**
-- `shell.qml` now uses `DefaultEnv` for the import-path fallback, so an explicit candidate environment can override it without changing the normal installed invocation.
-- Repository-owned helper scripts in Quick Settings, system stats, Hyprland, and Wallpaper Picker resolve from `Quickshell.shellDir`.
-- `scripts/launch-candidate.sh` launches the checked-out root with `qs -p`, selects only that checkout's `qml/` directory for QML imports, and initializes per-checkout settings and writable cache directories.
-- `Settings.qml` and wallpaper palette/poster caching honor the candidate-specific settings/cache environment variables.
-- `tests/test_candidate_paths.py` and `release-audit.py` now enforce these path contracts.
-- `scripts/package-release.py` now requires a clean Git tree, runs the Python suite and both release audits, packages the exact `HEAD` with `git archive`, and reports the commit plus SHA-256 digest.
+**Status: merged and deployed:** the path/state isolation implementation is in the current `main` baseline at `65c2c09` and was included in the 4.17.4 live deployment recorded in the Workboard. Its candidate-path tests and release checks were included in the completed validation history.
 
-This is path/state isolation, not a system sandbox: external Waypaper state/synchronization, compositor IPC, and actual system-control actions remain real integrations.
+**Implemented behavior:** `shell.qml` uses `DefaultEnv` for the import-path fallback; repository-owned helper scripts resolve from `Quickshell.shellDir`; `scripts/launch-candidate.sh` launches the checked-out root with `qs -p`, selects that checkout's `qml/` directory, and initializes per-checkout settings and writable cache directories. Wallpaper palette/poster caching honors candidate-specific settings/cache environment variables. `scripts/package-release.py` packages the exact clean, validated Git `HEAD` and reports its commit and SHA-256 digest.
 
-**Remaining work:** run the new tests, both release checks, and packaging flow locally; verify candidate imports/helper process paths on the desktop after stopping the live shell. Deployment into the live install and rollback automation still need a separate reviewed implementation.
+This is path/state isolation, not a system sandbox: external Waypaper state/synchronization, compositor IPC, and actual system-control actions remain real integrations. The direct working-tree deployment transaction is separately documented in the current architecture reference.
 
 **Acceptance:** automated tests prove candidate import, helper, settings, and writable-cache paths; runtime logs/process arguments confirm module and child-process origins; the default installed invocation remains unchanged. Do not describe this as a full sandbox or deploy until the exact branch commit passes local and live validation.
 
@@ -144,6 +138,17 @@ This is path/state isolation, not a system sandbox: external Waypaper state/sync
 
 **Risk:** high for settings precedence and DND persistence. Keep the candidate isolated until focused and full tests pass.
 
+### P2 — Reduce Dock catalogue and window lookup work
+
+**Observed structure:** components/Dock.qml constructs the visible app model from pinned applications and windows on the current output. The previous implementation repeatedly searched the catalogue by ID/alias and filtered/re-resolved the window list for each displayed app.
+
+**Current candidate:** work/quickshell-maintenance-review builds catalogue-by-ID and catalogue-by-normalized-identity maps, plus per-output window groups by identity and resolved application ID. Existing lookup functions retain their call surface, and unknown/transient app grouping and pinned order remain represented. A source-level regression guard checks that the old repeated scans are no longer used.
+
+**Still unverified:** execute the UI/source tests and compare equivalent before/after runtime workloads. Do not claim measured performance improvement based on source structure alone.
+
+**Acceptance:** preserve alias resolution, first-match catalogue precedence, pinned ordering, unknown-app grouping, output filtering, focus and launch behavior; show a repeatable reduction in lookup work without input/render regressions.
+
+**Risk:** medium. Identity collisions and QML binding invalidation must be checked before merge.
 ### Retired — Halley state acquisition
 
 **Historical observation:** the retired `halley-state.py` helper built snapshots every 700 ms using separate `halleyctl` queries.
