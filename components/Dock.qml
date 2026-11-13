@@ -52,18 +52,67 @@ PanelWindow {
     readonly property var groupedCatalogue: root.selectedCategory === "All"
         ? root.catalogue
         : root.catalogue.filter(app => Array.isArray(app.categories) && app.categories.indexOf(root.selectedCategory) >= 0)
+    // Build identity indexes only when catalogue data changes, rather than
+    // scanning every desktop entry for each window during visibleApps updates.
+    readonly property var catalogueById: {
+        const result = Object.create(null)
+        for (const app of root.catalogue) {
+            if (app && app.id !== undefined)
+                result[String(app.id)] = app
+        }
+        return result
+    }
+    readonly property var catalogueByIdentity: {
+        const result = Object.create(null)
+        for (const app of root.catalogue) {
+            if (!app || !Array.isArray(app.aliases))
+                continue
+            for (const alias of app.aliases) {
+                const identity = root.normalizeIdentity(alias)
+                if (identity && result[identity] === undefined)
+                    result[identity] = app
+            }
+        }
+        return result
+    }
     readonly property var windowsOnScreen: {
         if (!root.compositor || !Array.isArray(root.compositor.windows))
             return []
         return root.compositor.windows.filter(win => win
             && (!root.screenName || !win.output || String(win.output) === root.screenName))
     }
+    // Group the current output's windows once. App lookup and group retrieval
+    // below are then constant-time during dock model construction.
+    readonly property var windowsByIdentity: {
+        const result = Object.create(null)
+        for (const win of root.windowsOnScreen) {
+            const identity = root.normalizeIdentity(win.app_id)
+            if (!identity)
+                continue
+            if (!result[identity])
+                result[identity] = []
+            result[identity].push(win)
+        }
+        return result
+    }
+    readonly property var windowsByAppId: {
+        const result = Object.create(null)
+        for (const win of root.windowsOnScreen) {
+            const app = root.catalogueByIdentity[root.normalizeIdentity(win.app_id)]
+            if (!app)
+                continue
+            if (!result[app.id])
+                result[app.id] = []
+            result[app.id].push(win)
+        }
+        return result
+    }
     readonly property var visibleApps: {
         const result = []
         const used = {}
         const pins = Array.isArray(root.pinnedIds) ? root.pinnedIds : []
         for (let i = 0; i < pins.length; ++i) {
-            const app = root.catalogue.find(item => item && item.id === pins[i])
+            const app = root.catalogueById[String(pins[i])]
             if (!app)
                 continue
             const matches = root.windowsForApp(app)
@@ -135,24 +184,18 @@ PanelWindow {
         if (!win)
             return null
         const identity = root.normalizeIdentity(win.app_id || "")
-        if (!identity)
-            return null
-        return root.catalogue.find(app => Array.isArray(app.aliases)
-            && app.aliases.some(alias => root.normalizeIdentity(alias) === identity)) || null
+        return identity ? (root.catalogueByIdentity[identity] || null) : null
     }
 
     function windowsForApp(app) {
         if (!app)
             return []
-        return root.windowsOnScreen.filter(win => {
-            const resolved = root.appForWindow(win)
-            return resolved && resolved.id === app.id
-        })
+        return root.windowsByAppId[app.id] || []
     }
 
     function windowsForAppId(appId) {
         const identity = root.normalizeIdentity(appId)
-        return root.windowsOnScreen.filter(win => root.normalizeIdentity(win.app_id) === identity)
+        return identity ? (root.windowsByIdentity[identity] || []) : []
     }
 
     function activateApp(app) {
