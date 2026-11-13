@@ -117,7 +117,7 @@ def test_sustained_events_trigger_snapshots_within_maximum_latency(capsys):
     bridge = load_bridge()
     clock = FakeClock()
     notifications = ScheduledNotifications(clock, [
-        (time, event()) for time in [i / 50 for i in range(16)]
+        (time, event()) for time in [i / 50 for i in range(17)]
     ] + [(0.350, ended())])
     backend = FakeBackend()
 
