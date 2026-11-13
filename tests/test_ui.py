@@ -351,6 +351,24 @@ class UI(unittest.TestCase):
         self.assertEqual(watcher_states.count(False), 1)
         self.assertTrue(self.js("monitorSettings.globalSettingsOwner === settings"))
 
+    def test_monitor_settings_inherit_global_values_and_override_locally(self):
+        global_files = self.view.rootObject().findChildren(QObject, "globalSettingsFile")
+        global_file = next(item for item in global_files if bool(item.property("watchChanges")))
+        monitor_files = self.view.rootObject().findChildren(QObject, "monitorSettingsFile")
+        monitor_file = next(item for item in monitor_files if "DP-2" in str(item.property("path")))
+
+        global_file.setProperty("stored", json.dumps({"interface": {"scene": "gaming"}}))
+        monitor_file.setProperty("stored", "{}")
+        self.js("settings.reloadSettings()")
+        QTest.qWait(10)
+        self.assertEqual(self.js("settings.sceneMode"), "gaming")
+        self.assertEqual(self.js("monitorSettings.sceneMode"), "gaming")
+
+        monitor_file.setProperty("stored", json.dumps({"interface": {"scene": "media"}}))
+        self.js("monitorSettings.reloadSettings()")
+        self.assertEqual(self.js("settings.sceneMode"), "gaming")
+        self.assertEqual(self.js("monitorSettings.sceneMode"), "media")
+
     def test_all_drawers_and_small_output(self):
         for kind in ['hub', 'storage', 'system', 'audio', 'media', 'profile', 'calendar', 'connectivity', 'lab']:
             self.js('drawer.open("' + kind + '", null)')
