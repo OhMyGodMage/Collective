@@ -56,6 +56,20 @@ StartupWMClass=ExampleClass
         self.assertIn("example", items[0]["aliases"])
         self.assertEqual(items[0]["categories"], ["Utility", "System"])
 
+    def test_firefox_display_name_matches_when_executable_is_a_wrapper(self) -> None:
+        self.write("org.mozilla.firefox.desktop", """[Desktop Entry]
+Type=Application
+Name=Firefox
+Exec=flatpak run org.mozilla.firefox %u
+TryExec=flatpak
+Categories=Network;WebBrowser;
+""")
+        item = dock_apps.catalogue()[0]
+        self.assertEqual(item["id"], "org.mozilla.firefox.desktop")
+        self.assertIn("firefox", item["aliases"])
+        self.assertIn("org.mozilla.firefox", item["aliases"])
+        self.assertIn("flatpak", item["aliases"])
+
     def test_hidden_nodisplay_and_desktop_visibility_are_filtered(self) -> None:
         self.write("hidden.desktop", "[Desktop Entry]\nType=Application\nName=Hidden\nHidden=true\n")
         self.write("nodisplay.desktop", "[Desktop Entry]\nType=Application\nName=No Display\nNoDisplay=true\n")
