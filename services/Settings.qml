@@ -548,6 +548,7 @@ Scope {
 
     FileView {
         id: monitorSettingsFile
+        objectName: "monitorSettingsFile"
         path: root.monitorSettingsPath.length > 0 ? root.monitorSettingsPath : "/dev/null"
         printErrors: false
         watchChanges: true
