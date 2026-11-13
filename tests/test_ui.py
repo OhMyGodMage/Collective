@@ -344,11 +344,12 @@ class UI(unittest.TestCase):
         self.assertEqual(errors, [])
 
     def test_monitor_settings_reuse_the_single_global_file_watcher(self):
-        files = self.view.rootObject().findChildren(QObject, "globalSettingsFile")
-        self.assertEqual(len(files), 2)
-        watcher_states = [bool(item.property("watchChanges")) for item in files]
-        self.assertEqual(watcher_states.count(True), 1)
-        self.assertEqual(watcher_states.count(False), 1)
+        global_files = self.view.rootObject().findChildren(QObject, "globalSettingsFile")
+        shared_files = self.view.rootObject().findChildren(QObject, "sharedGlobalSettingsFile")
+        self.assertEqual(len(global_files), 1)
+        self.assertEqual(len(shared_files), 1)
+        self.assertTrue(bool(global_files[0].property("watchChanges")))
+        self.assertFalse(bool(shared_files[0].property("watchChanges")))
         self.assertTrue(self.js("monitorSettings.globalSettingsOwner === settings"))
 
     def test_monitor_settings_inherit_global_values_and_override_locally(self):
