@@ -118,6 +118,17 @@ class LivingFrameZoneTests(unittest.TestCase):
         self.assertIn('["media", "audio"]', bar)
         self.assertIn("onActiveDrawerKindChanged:", bar)
 
+    def test_window_actions_dismiss_hovered_zone_until_pointer_leaves(self):
+        bar = (ROOT / "Bar.qml").read_text()
+        self.assertIn("property string dismissedZone", bar)
+        self.assertIn("if (selected === root.dismissedZone)", bar)
+        self.assertIn("function dismissModuleZone(zone)", bar)
+        self.assertIn("function dismissHoveredModuleZone()", bar)
+        self.assertIn("onWindowOpenedEvent(id, appId, title)", bar)
+        self.assertIn("onWindowFocusEvent(id, appId, title)", bar)
+        self.assertIn('root.dismissModuleZone("right")', bar)
+        self.assertIn("function toggleFullMixer()", bar)
+
     def test_zone_hover_timers_are_not_restarted_for_every_pointer_motion(self):
         bar = (ROOT / "Bar.qml").read_text()
         self.assertIn("!leftZoneReveal.running) leftZoneReveal.start()", bar)
