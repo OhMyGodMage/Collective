@@ -178,6 +178,11 @@ Item {
     property var recordedCommands: Quickshell.commands
     Rectangle { anchors.fill: parent; color: "#242630" }
     Settings { id: settings; objectName: "settings" }
+    Settings {
+        id: monitorSettings; objectName: "monitorSettings"
+        globalSettingsOwner: settings
+        screenName: "DP-2"
+    }
     QtObject {
         id: stats; objectName: "stats"
         property real cpuUsage: 19
@@ -321,7 +326,7 @@ class UI(unittest.TestCase):
         self.view.show()
         QTest.qWait(30)
         self.engine = self.view.engine()
-        for name in ['drawer', 'settings', 'bar', 'stats', 'profileSwitcher', 'audioPanel', 'audioOutput', 'audioInput', 'systemCpuCard', 'systemRamCard', 'systemGpuCard', 'systemVramCard', 'collectiveRuntime', 'compositorState', 'windowContext', 'configurationLab', 'workspaceRail', 'workspaceEnhancer', 'globalSettingsFile']:
+        for name in ['drawer', 'settings', 'bar', 'stats', 'profileSwitcher', 'audioPanel', 'audioOutput', 'audioInput', 'systemCpuCard', 'systemRamCard', 'systemGpuCard', 'systemVramCard', 'collectiveRuntime', 'compositorState', 'windowContext', 'configurationLab', 'workspaceRail', 'workspaceEnhancer', 'globalSettingsFile', 'monitorSettings']:
             obj = self.view.rootObject().findChild(QObject, name)
             self.assertIsNotNone(obj, name)
             self.engine.globalObject().setProperty(name, self.engine.newQObject(obj))
@@ -337,6 +342,14 @@ class UI(unittest.TestCase):
         self.view.deleteLater()
         QTest.qWait(10)
         self.assertEqual(errors, [])
+
+    def test_monitor_settings_reuse_the_single_global_file_watcher(self):
+        files = self.view.rootObject().findChildren(QObject, "globalSettingsFile")
+        self.assertEqual(len(files), 2)
+        watcher_states = [bool(item.property("watchChanges")) for item in files]
+        self.assertEqual(watcher_states.count(True), 1)
+        self.assertEqual(watcher_states.count(False), 1)
+        self.assertTrue(self.js("monitorSettings.globalSettingsOwner === settings"))
 
     def test_all_drawers_and_small_output(self):
         for kind in ['hub', 'storage', 'system', 'audio', 'media', 'profile', 'calendar', 'connectivity', 'lab']:
