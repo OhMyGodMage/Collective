@@ -473,7 +473,7 @@ Scope {
 
     FileView {
         id: globalSettingsFile
-        objectName: "globalSettingsFile"
+        objectName: root.globalSettingsOwner ? "sharedGlobalSettingsFile" : "globalSettingsFile"
         atomicWrites: true
         path: root.globalSettingsOwner ? "/dev/null" : root.settingsRoot + "/bar.json"
         printErrors: false
