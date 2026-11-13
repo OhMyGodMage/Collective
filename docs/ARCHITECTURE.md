@@ -99,6 +99,7 @@ Retiring one should remove only its registration, adapter/helper code, backend-s
 10. **Unused-looking files:** `components/FrameWindow.qml` and `components/LauncherHandle.qml` should be checked against all static/dynamic loading, settings, release, packaging, and runtime references before classifying as removable.
 11. **Documentation synchronization:** README, architecture reference, restructuring plan, release checks, and tests must change together when source contracts or workflow behavior change.
 12. **Deployment boundary:** merged PR #6 added direct working-tree deployment through the transaction/backup/atomic-replacement/rollback engine. The 4.17.4 deployment at `65c2c09` is recorded as SHA256-verified and runtime-started in the Workboard. Keep future deployment/restart operations separately approved; packaging alone never alters the live shell.
+13. **Dock lookup cost:** the review candidate replaces repeated catalogue scans and per-app window filtering with catalogue identity maps and pre-grouped per-output windows. This reduces repeated lookup work structurally; equivalent runtime benchmarking is still required before claiming a measured performance gain.
 
 ## 6. Rendering and interaction contracts
 
