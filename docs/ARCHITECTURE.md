@@ -1,6 +1,6 @@
 # Collective Architecture Reference
 
-**Snapshot:** Collective 4.17.4, baseline source tree at `df2294fdd93d419b66bb3e3835f4fdee7e328c7e`  
+**Snapshot:** Collective 4.17.4, `main` baseline at `65c2c09bdd78b7a857956631cbb2ec2b18014c45`. The unmerged review candidate is tracked separately on `work/quickshell-maintenance-review`.  
 **Purpose:** A practical map of the current implementation and the boundaries the restructuring work is intended to strengthen. Sections marked *target* describe a planned contract, not a claim that the refactor is complete.
 
 ## 1. Process and QML topology
@@ -21,7 +21,7 @@
 
 **Per-output scope**
 
-Each output has its own settings resolver, reservation `PanelWindow`, `ShellSurface`, `StageSurface`, and `WallpaperPickerOverlay`. That layout means visual/input surfaces are per output while certain services are shared.
+Each output has its own settings resolver, reservation `PanelWindow`, `ShellSurface`, `StageSurface`, `Dock`, and `WallpaperPickerOverlay`. Visual/input surfaces remain per output while global settings persistence and other shared services have one owner.
 
 The reservation window is separate from the full-screen shell surface: it owns the configured exclusive zone but has an empty mask. `ShellSurface` owns the visible SDF shell, modal input mask, top drawer and Search; Stage has a sibling full-output overlay.
 
@@ -31,6 +31,7 @@ The reservation window is separate from the full-screen shell surface: it owns t
 - `components/ShellSurface.qml` owns the visual enclosure/material fields, dynamic input Region, modal keyboard focus, screenshot shortcut handoff, and shell morph opacity used during Stage transitions.
 - `components/PopoutHost.qml` owns drawer geometry and open/switch/close animations. Its content tree currently instantiates Hub, Lab, power profile, system, storage, calendar, media, connectivity, window, and audio panels; visibility/enabled state selects the active panel.
 - `components/SearchDrawer.qml` owns Search UI and request lifecycle.
+- `components/Dock.qml` owns the per-output pinned/running app dock, app-group shelf, focus/launch actions, and pin ordering.
 - `components/StageSurface.qml` and `components/stage/` own Stage presentation and experiences. Keep persistent playback/render surfaces alive according to their documented ownership rules, even when the visible Stage closes.
 - `components/WallpaperPickerOverlay.qml` is a separate output-aware overlay with lazy/revealed gallery behavior.
 
@@ -38,14 +39,14 @@ The reservation window is separate from the full-screen shell surface: it owns t
 
 | Component | Current responsibility | Audit questions |
 |---|---|---|
-| `services/Settings.qml` | Settings defaults, schema handling, persistence, monitor overrides, watched file reload | Each instance watches global settings; can global parsing/persistence have one owner without changing precedence or cross-output propagation? |
+| `services/Settings.qml` | Global settings persistence plus per-output resolved settings and monitor overrides | Candidate branch uses one watched global file owner; per-output instances consume shared global data and watch only their own monitor override. Validate propagation and precedence before merge. |
 | `services/SystemStats.qml` | Shared CPU/GPU/memory/storage and power-profile display values | Measure probe duration and cadence; retain overlap guards and sensor fallbacks. |
 | `services/QuickSettingsState.qml` | Optional dynamic Networking/Bluetooth adapters, brightness/VPN commands and deadlines | Are optional imports isolated? Are helper calls bounded and triggered only when needed? |
 | `services/SceneController.qml` | Scene persistence transaction and SwayNC DND synchronization | It is created per Bar; determine which state/actions are global and which feedback needs output context before consolidating. |
 | `services/NotificationBridge.qml` | Event-driven notification bridge | Preserve listener/retry/shutdown lifecycle. |
 | `services/WallpaperPalette.qml` | Event-driven wallpaper state/config watching, cached quantization, palette contract | Preserve cache reuse/passive mode; measure per-output duplication before changing ownership. |
 | `services/SnapshotCompositorState.qml` | Shared bridge process, snapshot application, event-driven lifecycle, delayed restart | Preserve normalized-state transitions and clean process reaping. |
-| `scripts/compositor-state-bridge.py` | Hyprland event-driven snapshot bridge | Coalesce event bursts without adding idle polling or dropping the latest state. |
+| `scripts/compositor-state-bridge.py` | Hyprland event-driven snapshot bridge | Main retains the 45 ms trailing quiet window; the review candidate adds a 250 ms maximum batch latency. Validate under sustained events without adding idle polling. |
 
 ## 3. Current compositor facade
 
@@ -57,7 +58,7 @@ The reservation window is separate from the full-screen shell surface: it owns t
 
 The facade exposes normalized workspaces/contexts and windows, focus identity/title, workspace helpers, action methods, and capability booleans for selected window operations. Hyprland addresses and other large window IDs are carried as `var` where necessary to avoid a signed 32-bit QML `int` limit.
 
-**Important distinction:** the interface is only partly neutral today. Some consumers still receive the facade through a legacy property named `niri`, and some shared fields retain historical names. These are compatibility identifiers, not active Niri integration. They are intentionally outside this backend-retirement batch.
+**Legacy naming note:** Earlier architecture notes described consumers receiving the facade through a property named `niri`. The focused review found no such references in the current facade, ShellSurface, StageSurface, StageController, Bar, workspace modules, PopoutHost, WindowPanel, or ConfigurationLab. GitHub code search also returned no matches but marked its result incomplete. No API rename is justified or included in this batch; reopen only if an exact current reference is found.
 
 ## 4. Target adapter contract
 
@@ -87,17 +88,17 @@ Retiring one should remove only its registration, adapter/helper code, backend-s
 
 ## 5. Known coupling and restructuring targets
 
-1. **Candidate source root (implementation added; validation pending):** `shell.qml` now uses `DefaultEnv` for its compatibility fallback, helper references use `Quickshell.shellDir`, and `scripts/launch-candidate.sh` chooses the checkout’s `qml/` directory. Candidate settings and writable palette/poster caches use per-checkout paths. The installed Waypaper state/sync integration and system/compositor commands remain real, so this is path/state isolation rather than an OS sandbox. Verify with the candidate-path tests and a desktop smoke test before deployment.
-2. **Historical `niri` property name:** still used as a shared facade property in some consumers. It is not an active Niri backend. Rename the facade property only in a separate coordinated API migration with compatibility tests.
+1. **Candidate source root (merged and deployed):** checkout-aware imports/helpers and per-checkout writable settings/cache paths are in `main` at `65c2c09`. The 4.17.4 deployment and 114-file SHA256 verification are recorded in the Workboard. This is path/state isolation, not an OS sandbox; external Waypaper state/sync and system/compositor commands remain real.
+2. **Historical `niri` property name:** no references were found in the focused current QML review; repository code search was incomplete. Do not rename speculatively. Reopen only on an exact current-source match.
 3. **Backend name lists:** screenshot support and release checks separately enumerate backends. Replace duplicated lists with capability-aware routing/central metadata, backed by tests.
 4. **Geometry names:** `ShellSurface.qml` comments and property names derive from legacy border/strut values. Preserve accepted visuals but express shared design dimensions as neutral tokens or an optional geometry profile.
 5. **Hidden panels:** all ten `PopoutHost` panels are declared at once. Test a loader/activation strategy, accounting for player pinning, stream trackers, operations, panel state, and first-open latency.
-6. **Duplicate settings file observers:** the root global settings instance plus each screen settings instance loads/watches the global settings file. Instrument reload counts before centralizing ownership.
-8. **Event debounce:** the generic bridge's current fixed sleep occurs after each event. Replace with a bounded quiet-window debounce and deterministic tests.
+6. **Duplicate settings file observers:** the review candidate gives the global `bar.json` watcher to the root owner; per-output Settings instances read its published data and retain their own monitor override watcher. Focused QML tests cover one global watcher, propagation, and monitor precedence; execution is still pending.
+8. **Event debounce:** main already uses a 45 ms trailing quiet-window debounce and deterministic tests. The review candidate adds a 250 ms maximum latency and sustained-event coverage; tests and runtime validation remain pending.
 9. **Release-audit rigidity:** source-text assertions protect many valuable feature contracts, but several encode exact names/strings/backend sets. Replace each brittle guard with an explicit contract/invariant test before removing the source-shape assertion.
 10. **Unused-looking files:** `components/FrameWindow.qml` and `components/LauncherHandle.qml` should be checked against all static/dynamic loading, settings, release, packaging, and runtime references before classifying as removable.
 11. **Documentation synchronization:** README, architecture reference, restructuring plan, release checks, and tests must change together when source contracts or workflow behavior change.
-12. **Deployment boundary:** `scripts/package-release.py` now builds a deterministic archive from a clean, validated Git `HEAD`. A reviewed deployment transaction, live-install backup/rollback, and recovery proof are still separate required work; packaging must not automatically alter the installed shell.
+12. **Deployment boundary:** merged PR #6 added direct working-tree deployment through the transaction/backup/atomic-replacement/rollback engine. The 4.17.4 deployment at `65c2c09` is recorded as SHA256-verified and runtime-started in the Workboard. Keep future deployment/restart operations separately approved; packaging alone never alters the live shell.
 
 ## 6. Rendering and interaction contracts
 
