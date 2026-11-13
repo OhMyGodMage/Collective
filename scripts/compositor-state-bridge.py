@@ -26,6 +26,7 @@ from typing import Any, Callable, Iterable
 COMMAND_TIMEOUT = 2.5
 RECONNECT_SECONDS = 1.0
 EVENT_DEBOUNCE_SECONDS = 0.045
+MAX_EVENT_LATENCY_SECONDS = 0.250
 ACTIVE_CHILD: subprocess.Popen[str] | None = None
 ACTIVE_SOCKET: socket.socket | None = None
 
@@ -437,12 +438,15 @@ def consume_event_notifications(
     previous: str,
     notifications: queue.Queue[tuple[str, Any]],
     quiet_window: float = EVENT_DEBOUNCE_SECONDS,
+    max_latency: float = MAX_EVENT_LATENCY_SECONDS,
     monotonic: Callable[[], float] = time.monotonic,
 ) -> str:
-    """Refresh after a quiet window, merging event bursts without idle polling."""
+    """Coalesce event bursts while bounding the delay before a snapshot."""
     pending = False
-    deadline: float | None = None
+    quiet_deadline: float | None = None
+    max_deadline: float | None = None
     while True:
+        deadline = min(quiet_deadline, max_deadline) if pending else None
         timeout = None if deadline is None else max(0.0, deadline - monotonic())
         try:
             kind, detail = notifications.get(timeout=timeout)
@@ -450,13 +454,25 @@ def consume_event_notifications(
             if pending:
                 previous = emit_snapshot(backend, previous)
                 pending = False
-                deadline = None
+                quiet_deadline = None
+                max_deadline = None
             continue
 
         if kind == "event":
-            pending = True
-            event_time = detail if isinstance(detail, (int, float)) else monotonic()
-            deadline = float(event_time) + max(0.0, quiet_window)
+            now = monotonic()
+            # A notification can arrive at the same instant as the maximum
+            # deadline. Flush the old batch before treating it as a new one.
+            if pending and max_deadline is not None and now >= max_deadline:
+                previous = emit_snapshot(backend, previous)
+                pending = False
+                quiet_deadline = None
+                max_deadline = None
+
+            event_time = detail if isinstance(detail, (int, float)) else now
+            if not pending:
+                pending = True
+                max_deadline = float(event_time) + max(0.0, max_latency)
+            quiet_deadline = float(event_time) + max(0.0, quiet_window)
             continue
 
         # A disconnected/failed stream cannot deliver more events. Flush its
