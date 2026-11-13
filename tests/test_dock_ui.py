@@ -35,6 +35,15 @@ class DockIntegrationTests(unittest.TestCase):
         self.assertIn('writeGlobalSettings("dock", {pinned:', dock)
         self.assertIn("root.movePin(modelData.id, target.modelData.id)", dock)
 
+    def test_dock_builds_catalogue_and_window_indexes(self):
+        dock = (ROOT / "components/Dock.qml").read_text()
+        self.assertIn("property var catalogueById", dock)
+        self.assertIn("property var catalogueByIdentity", dock)
+        self.assertIn("property var windowsByIdentity", dock)
+        self.assertIn("property var windowsByAppId", dock)
+        self.assertNotIn("root.catalogue.find(item => item && item.id === pins[i])", dock)
+        self.assertNotIn("root.windowsOnScreen.filter(win => {", dock)
+
     def test_hover_magnification_and_category_groups_are_present(self):
         dock = (ROOT / "components/Dock.qml").read_text()
         self.assertIn("property real influence:", dock)
