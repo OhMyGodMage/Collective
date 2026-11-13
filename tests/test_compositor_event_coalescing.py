@@ -113,6 +113,26 @@ def test_later_event_after_quiet_window_causes_a_new_snapshot(capsys):
     capsys.readouterr()
 
 
+def test_sustained_events_trigger_snapshots_within_maximum_latency(capsys):
+    bridge = load_bridge()
+    clock = FakeClock()
+    notifications = ScheduledNotifications(clock, [
+        (time, event()) for time in [i / 50 for i in range(16)]
+    ] + [(0.350, ended())])
+    backend = FakeBackend()
+
+    bridge.consume_event_notifications(
+        backend, "", notifications,
+        quiet_window=0.050, max_latency=0.100,
+        monotonic=clock.monotonic,
+    )
+
+    # Continuous events cannot keep extending a single trailing debounce forever.
+    assert backend.snapshot_calls == 4
+    assert clock.now == pytest.approx(0.350)
+    capsys.readouterr()
+
+
 def test_idle_event_stream_does_not_poll_snapshots(capsys):
     bridge = load_bridge()
     clock = FakeClock()
