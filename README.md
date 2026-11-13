@@ -2,7 +2,7 @@
 
 Collective is a Quickshell-based desktop shell and interaction environment. This repository snapshot is **Collective 4.17.4** and includes the panel/modules, searchable shell UI, drawers, Stage experiences, settings/services, compositor adapters, Python helpers, tests, and native Qt Quick modules.
 
-The current `main` baseline is in stable maintenance. Targeted reliability, settings-lifecycle, and Dock improvements are developed in isolated candidates and are not considered merged, released, or deployed until their validation gates pass.
+The current `main` baseline is in stable maintenance. Targeted reliability, settings-lifecycle, and Dock improvements are developed on an isolated candidate branch and are not considered merged, released, or deployed until their validation gates pass.
 
 > **Development status:** Hyprland is the only supported compositor backend. Other compositor integrations have been retired or are unsupported. Support is capability-based; adapter presence does not imply every feature has been runtime-tested.
 
