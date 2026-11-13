@@ -2,7 +2,7 @@
 
 Collective is a Quickshell-based desktop shell and interaction environment. This repository snapshot is **Collective 4.17.4** and includes the panel/modules, searchable shell UI, drawers, Stage experiences, settings/services, compositor adapters, Python helpers, tests, and native Qt Quick modules.
 
-The project is in an optimization and restructuring pass focused on performance, readable boundaries, reliable candidate testing, and making compositor experiments reversible without sacrificing the features of a retained backend.
+The current `main` baseline is in stable maintenance. Targeted reliability, settings-lifecycle, and Dock improvements are developed in isolated candidates and are not considered merged, released, or deployed until their validation gates pass.
 
 > **Development status:** Hyprland is the only supported compositor backend. Other compositor integrations have been retired or are unsupported. Support is capability-based; adapter presence does not imply every feature has been runtime-tested.
 
@@ -21,6 +21,7 @@ The project is in an optimization and restructuring pass focused on performance,
 - Stage with workspace/window-oriented experiences and persistent media playback.
 - MPRIS-aware media presentation, playback controls, adaptive artwork, and wallpaper-aware shell materials.
 - Settings with global defaults and per-monitor overrides.
+- Adaptive bottom Dock for pinned and running applications, with app groups, pin reordering, and edge-reveal auto-hide.
 - Native Qt Quick components for the SDF blob material and embedded media rendering.
 - Compositor-aware state/action support through a shared facade and backend implementations.
 - Screenshot routing for supported compositor paths and optional compositor-specific tools.
@@ -34,6 +35,7 @@ Feature availability depends on compositor capabilities and installed system uti
 | Composition root | `shell.qml` | Shared services, IPC handlers, and per-output setup |
 | Bar and modules | `Bar.qml`, `modules/` | Visible modules, theme tokens, and entry points |
 | Shell surfaces | `components/ShellSurface.qml`, `components/PopoutHost.qml`, `components/SearchDrawer.qml` | Full-output material/input surface, drawer choreography, and Search |
+| Dock | `components/Dock.qml` | Per-output pinned/running application dock, app groups, focus and launch interactions |
 | Stage | `components/StageSurface.qml`, `components/stage/`, `services/StageController.qml` | Stage rendering, experiences, and lifecycle |
 | Compositor facade/adapters | `services/CompositorState.qml`, `services/*State.qml` | Normalized compositor state, operations, and capability reporting |
 | Shared state/services | `services/` | Settings, statistics, notifications, media, networking, and policy |
