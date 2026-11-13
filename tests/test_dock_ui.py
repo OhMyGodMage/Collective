@@ -44,6 +44,13 @@ class DockIntegrationTests(unittest.TestCase):
         self.assertNotIn("root.catalogue.find(item => item && item.id === pins[i])", dock)
         self.assertNotIn("root.windowsOnScreen.filter(win => {", dock)
 
+    def test_app_menu_is_left_aligned_with_a_nine_dot_grid_and_right_divider(self):
+        dock = (ROOT / "components/Dock.qml").read_text()
+        self.assertLess(dock.index("id: appMenuButton"), dock.index("id: appRepeater"))
+        self.assertIn("model: 9", dock)
+        self.assertIn("anchors.right: parent.right", dock)
+        self.assertNotIn('text: "⌄"', dock)
+
     def test_hover_magnification_and_category_groups_are_present(self):
         dock = (ROOT / "components/Dock.qml").read_text()
         self.assertIn("property real influence:", dock)
