@@ -1,21 +1,23 @@
 # Collective Quickshell Optimization and Restructuring Plan
 
-**Status:** Candidate path/state isolation and Git-pinned packaging implemented; Hyprland-only compositor retirement in progress on `work/hyprland-only-compositor`; validation pending
-**Baseline:** `main` at `df2294fdd93d419b66bb3e3835f4fdee7e328c7e` (`Collective 4.17.4 audit snapshot`)  
-**Branches:** `work/restructure-audit` (validated base) and `work/event-burst-coalescing` (event-coalescing candidate)
+**Status (2026-11-13):** `main` at `65c2c09bdd78b7a857956631cbb2ec2b18014c45` is the stable 4.17.4 baseline, deployed and runtime-started on 2026-11-05. The isolated `work/quickshell-maintenance-review` candidate contains event max-latency, shared settings-owner, and Dock lookup changes; tests/runtime validation are pending. Nothing on this candidate is merged, released, or deployed.
+**Baseline:** `main` at `65c2c09bdd78b7a857956631cbb2ec2b18014c45`  
+**Active candidate branch:** `work/quickshell-maintenance-review` (based directly on the current main baseline)
+
+The ranked audit notes below retain historical findings. Treat older branch names, validation-pending statements, and baseline metrics as historical unless explicitly reconciled in this current-status section.
 **Live installation:** `~/.config/quickshell/collective` — do not edit as part of audit/candidate development
 
 ## Superseded decision — 2026-11-02
 
 This earlier decision described a transitional Halley + Hyprland support set. It is superseded by the 2026-11-04 decision below; retain this paragraph only as planning history.
 
-The implementation is on `work/compositor-restructure-integration`. It is not merged or deployed, and automated validation of this branch is still pending. The live Quickshell installation remains untouched.
+The `work/compositor-restructure-integration` implementation was superseded by the later Hyprland-only integration and is historical. The current supported source is `main` at `65c2c09`; the 4.17.4 deployment is recorded in the Workboard.
 
 ## Decision update — 2026-11-04
 
 **Hyprland is the only supported compositor backend.** Halley support is being removed alongside the already-retired Niri, River, Scroll, and Triad integrations. Labwc and other compositor backends are unsupported. This source cleanup preserves shared workspace/window contracts, Stage functionality, screenshot focus handoff, and the Hyprland grim/slurp capture path. Historical release records remain unchanged.
 
-The retirement is being performed on `work/hyprland-only-compositor`. It is a source-only candidate until tests, release audits, packaging checks, and isolated Hyprland smoke tests pass. The live installation remains untouched.
+The Hyprland-only retirement is complete and merged (PR #4). Hyprland is the only supported compositor; Halley and the previously retired backends are out of scope. The current 4.17.4 baseline is deployed; no retired backend is being reintroduced.
 
 ## Goals
 
@@ -41,7 +43,7 @@ The current backend scope is Hyprland only. Retired compositor adapters, helpers
 - Idle runtime sample: `qs -c collective` (PID 1768) started at roughly 364 MiB RSS and ended around 354 MiB RSS over the sample; `halley-state.py` (PID 1924) was about 16.5 MiB RSS. The initial `ps` CPU values were 0.3% and 0.0%. The `top` output showed system-wide CPU, not a reliable per-process CPU profile, so no strong CPU conclusion can be drawn from it.
 - Only the Halley state helper appeared beside Quickshell in that process sample. This is a starting observation, not a full renderer or interaction profile.
 - 2026-10-14 Hyprland idle sample (60 seconds): the live `compositor-state-bridge.py hyprland` helper persisted at **21,764 KiB RSS (~21.3 MiB)**, with `ps` reporting **0.0% CPU** in the sampled rows. CPU was rounded and the command did not count snapshots or measure event-to-update latency; treat this as an idle process/memory observation, not a before/after performance result.
-- `README.md` is materially stale: it describes “Collective Bar v1”, `~/.config/quickshell/collective-bar/`, the first Waybar replacement, and Niri-centric behavior rather than the current 4.17.4 implementation.
+- Historical audit observation, superseded: an earlier README described Collective Bar v1 and obsolete paths. The current README describes 4.17.4; this candidate adds the Dock feature and architecture-map entry.
 
 ## Architecture map
 
@@ -55,7 +57,7 @@ The current backend scope is Hyprland only. Retired compositor adapters, helpers
 
 ### Shared services and external work
 
-- `Settings.qml` reads global settings and per-monitor overrides. It creates a watched global `FileView` and a watched monitor file in every `Settings` instance; the root composition has one global instance plus per-screen instances. Measure and review duplicated watching/reload behavior before centralizing it.
+- `Settings.qml` main baseline creates a watched global `FileView` in each instance. The review candidate assigns the global watcher to the root Settings owner and makes per-output instances consume its published global data while retaining per-monitor override watchers. Tests cover watcher count, global propagation, and override precedence; execution is pending.
 - `SystemStats.qml` is shared, with repeating system probes configured from settings and a separate five-second power-profile probe.
 - `QuickSettingsState.qml` dynamically creates network/Bluetooth adapters, and issues bounded brightness/VPN helper calls on request.
 - `SceneController.qml` is created inside each `Bar`; it owns DND/scene transactions and uses separate processes for state/action requests.
@@ -67,7 +69,7 @@ The current backend scope is Hyprland only. Retired compositor adapters, helpers
 
 - `CompositorState.qml` exposes one supported backend: Hyprland, through `HyprlandState.qml` and `SnapshotCompositorState.qml`.
 - `scripts/compositor-state-bridge.py` provides the Hyprland event-driven snapshot bridge. Preserve its event lifecycle and reconnect behavior.
-- Some shared-facing properties retain the historical name `niri`; these are compatibility identifiers, not active Niri integrations. Renaming those properties is a separate coordinated API migration.
+- Earlier notes described historical `niri`-named facade properties. The focused current-source review found no such references in key QML consumers; GitHub code search returned no matches but was incomplete. No rename is included without an exact remaining source reference.
 - `stage-screenshot.py` supports Hyprland region capture through `grim` and `slurp`. Keep screenshot focus handoff and Stage capture intact.
 
 ## Ranked workstreams
@@ -106,15 +108,13 @@ This is path/state isolation, not a system sandbox: external Waypaper state/sync
 
 **Observed issue:** the original bridge slept 45 ms after each event and queried a full snapshot after each sleep, which did not consolidate an event burst.
 
-**Implementation on `work/event-burst-coalescing` (validation pending):**
-- Native event iteration runs on a dedicated reader thread and signals through a bounded one-marker queue, so event bursts do not accumulate an unbounded queue of redundant notifications. The marker retains the latest event timestamp even when the queue is full, preventing queue pressure from ending the quiet window prematurely.
-- Snapshot refresh uses a trailing 45 ms quiet window. Events within the window reset the deadline; a later event causes a later snapshot. Idle remains blocked on the queue rather than polling.
-- A pending change is flushed when a stream ends or errors, the active subprocess/socket has an explicit shutdown path, and each reconnect starts with a fresh authoritative snapshot.
-- `tests/test_compositor_event_coalescing.py` covers burst collapse, later independent events, idle behavior, disconnect flushing, and fresh state acquisition after reconnect using a fake clock for deterministic debounce tests.
+**Main implementation (merged):** native event iteration runs on a dedicated reader thread and signals through a bounded one-marker queue. Snapshot refresh uses a trailing 45 ms quiet window; idle remains blocked on the queue. Pending changes flush on stream end/error, shutdown is explicit, and reconnect starts with a fresh authoritative snapshot. The existing tests cover burst collapse, independent events, idle behavior, disconnect flushing, and reconnect state acquisition.
 
-**Remaining work:** run the focused and full Python tests, both release audits, and the release packager on the candidate branch; then compare an interactive Hyprland burst and validate shutdown/reconnect behavior at runtime. The implementation is not yet deployed and no performance improvement is claimed until comparable measurements exist.
+**Current candidate on `work/quickshell-maintenance-review`:** adds a 250 ms maximum batch latency alongside the 45 ms quiet window, so a continuous event stream cannot postpone snapshots indefinitely. A deterministic sustained-event test exercises the maximum-latency boundary. The branch has not yet had its focused/full tests or runtime validation executed.
 
-**Acceptance:** deterministic tests prove many events inside the debounce window produce one snapshot, a later event produces a new snapshot, events are not lost after reconnect, and idle state does not poll. Measure Hyprland responsiveness and helper CPU before/after.
+**Remaining work:** run focused and full Python tests, both release audits, and the release packager; then compare an interactive Hyprland event stream and validate shutdown/reconnect behavior. No performance improvement is claimed without comparable measurements.
+
+**Acceptance:** deterministic tests prove burst collapse, later independent events, bounded snapshot latency under sustained events, disconnect flushing, reconnect state acquisition, and no idle polling. Measure Hyprland responsiveness and helper CPU before/after.
 
 **Risk:** medium/high because focus/window/title updates are user-visible. Extend tests before changing the stream loop.
 
@@ -134,13 +134,15 @@ This is path/state isolation, not a system sandbox: external Waypaper state/sync
 
 ### P2 — Reduce duplicated settings and scene work
 
-**Observed issue:** each per-screen `Settings` object watches global settings as well as its own monitor override. Each `Bar` owns a `SceneController` with DND state and initial refresh. Passive wallpaper palette instances are also created per output.
+**Observed issue:** each per-screen `Settings` object in the main baseline watches global settings as well as its own monitor override. Each `Bar` owns a `SceneController` with DND state and initial refresh. Passive wallpaper palette instances are also created per output.
 
-**Work:** measure duplicate file reloads, D-Bus/process calls, and palette extraction paths. Consider a single persisted global-settings owner plus read-only per-screen resolved settings, with monitor override resolution isolated. Keep OSD placement and monitor-specific visuals per screen. Do not globalize `SceneController` until its transaction and feedback semantics are separately specified.
+**Current candidate:** one root Settings instance owns and watches the global `bar.json`; per-output Settings instances consume the owner's published global data and keep only their own monitor override watcher. Global writes are delegated to the owner, and write state/completion is forwarded to consumers. The candidate adds QML regression coverage for one global watcher, cross-output global propagation, and monitor override precedence.
 
-**Acceptance:** global changes and external file edits propagate to every screen once, per-monitor overrides remain isolated, saves are atomic, DND/scene transactions remain consistent, and a two-output test shows no duplicate probes/reloads beyond deliberate per-output work.
+**Still unverified:** execute the QML test harness and full suite; verify external file reload and atomic writes; measure actual watcher/reload counts on a two-output runtime. Do not globalize `SceneController` or wallpaper palette consumers in this change.
 
-**Risk:** high for settings precedence and DND persistence. First instrument and test; then refactor.
+**Acceptance:** global changes propagate to every screen, per-monitor overrides remain isolated, saves remain atomic, and no duplicate global watchers remain. DND/scene behavior is unchanged.
+
+**Risk:** high for settings precedence and DND persistence. Keep the candidate isolated until focused and full tests pass.
 
 ### Retired — Halley state acquisition
 
@@ -199,8 +201,8 @@ Every affected change should declare which checks it needs.
 
 ## Immediate next actions
 
-1. Run the full test suite, both release audits, and `python scripts/package-release.py` on the updated branch. The packager repeats those checks before writing an archive.
-2. If checks pass, launch the candidate with the live shell stopped and verify QML imports, helper process paths, settings isolation, and clean shutdown; do not merge or deploy yet.
-3. Design and validate a separate installation/rollback transaction that consumes a pinned artifact without altering the live installation during candidate development.
-4. Capture a process-specific idle baseline plus one interactive workflow baseline.
-5. Validate the event-burst coalescer candidate (focused tests, full suite, both audits, packaging), then perform candidate-only runtime smoke tests and a comparable interactive measurement. Keep hidden-panel lazy-loading as a separate experiment.
+1. Run the focused event-bridge tests and the QML UI test harness, including the new settings-owner and monitor-precedence cases.
+2. Run the complete Python suite, `scripts/release-audit.py`, `scripts/stage-release-audit.py`, and `scripts/package-release.py` on the isolated candidate.
+3. Review Dock identity collisions, pinned ordering, unknown-app grouping, and output filtering; perform a comparable runtime benchmark before claiming a performance gain.
+4. Run a candidate-only Hyprland smoke test covering protected Stage, Music, adaptive artwork, transparency, screenshot handoff, Hub long-hold, Dock, and settings reload/save behavior. Do not alter the live installation or restart the live shell.
+5. Review the complete diff and create a draft PR. Merge, release, deploy, or restart only after separate explicit approval.
