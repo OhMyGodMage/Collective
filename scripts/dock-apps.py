@@ -75,7 +75,10 @@ def parse_entry(path: Path, applications: Path) -> dict[str, Any] | None:
     aliases = {
         identifier.removesuffix(".desktop").lower(),
         path.stem.lower(),
+        entry.get("Name", "").strip().lower(),
+        entry.get("GenericName", "").strip().lower(),
         entry.get("StartupWMClass", "").strip().lower(),
+        entry.get("TryExec", "").strip().lower(),
     }
     executable = entry.get("Exec", "").strip().split(maxsplit=1)
     if executable:
