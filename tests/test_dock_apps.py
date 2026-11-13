@@ -61,7 +61,6 @@ StartupWMClass=ExampleClass
 Type=Application
 Name=Firefox
 Exec=flatpak run org.mozilla.firefox %u
-TryExec=flatpak
 Categories=Network;WebBrowser;
 """)
         item = dock_apps.catalogue()[0]
