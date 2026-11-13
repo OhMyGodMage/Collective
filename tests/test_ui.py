@@ -369,6 +369,17 @@ class UI(unittest.TestCase):
         self.assertEqual(self.js("settings.sceneMode"), "gaming")
         self.assertEqual(self.js("monitorSettings.sceneMode"), "media")
 
+    def test_per_output_settings_writes_delegate_to_global_owner(self):
+        global_files = self.view.rootObject().findChildren(QObject, "globalSettingsFile")
+        global_file = next(item for item in global_files if bool(item.property("watchChanges")))
+        global_file.setProperty("stored", "{}")
+
+        self.js('monitorSettings.writeGlobalSetting("stage", "enabled", false)')
+        stored = json.loads(global_file.property("stored"))
+        self.assertIs(stored["stage"]["enabled"], False)
+        self.assertFalse(self.js("settings.settingsWriting || monitorSettings.settingsWriting"))
+        self.assertEqual(self.js("monitorSettings.settingsWriteError"), "")
+
     def test_all_drawers_and_small_output(self):
         for kind in ['hub', 'storage', 'system', 'audio', 'media', 'profile', 'calendar', 'connectivity', 'lab']:
             self.js('drawer.open("' + kind + '", null)')
