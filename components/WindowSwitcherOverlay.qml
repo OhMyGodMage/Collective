@@ -26,6 +26,9 @@ PanelWindow {
         ? root.theme.drawer.muted : "#b9afc5"
     readonly property string fontFamily: root.theme && root.theme.drawer
         ? root.theme.drawer.labelFont : "sans-serif"
+    readonly property bool reducedMotion: String(Quickshell.env("COLLECTIVE_REDUCED_MOTION") || "") === "1"
+        || !!(root.theme && root.theme.quietMotion)
+    property real revealProgress: 0
     readonly property real cardWidth: Math.min(760, Math.max(390, root.width * 0.46))
     readonly property real cardHeight: Math.min(470, Math.max(300, root.height * 0.47))
 
@@ -116,6 +119,7 @@ PanelWindow {
         anchors.topMargin: Math.max(28, root.height * 0.055)
         spacing: 7
         z: 5
+        opacity: root.revealProgress
 
         Text {
             text: "COLLECTIVE  /  WINDOW CONTROL"
@@ -168,15 +172,15 @@ PanelWindow {
             width: root.cardWidth
             height: root.cardHeight
             x: root.width / 2 - width / 2 + slot * width * 0.58
-            y: root.height * 0.45 - height / 2 + depth * 24
+            y: root.height * 0.45 - height / 2 + depth * 24 + (1 - root.revealProgress) * 22
             scale: selected ? 1 : depth === 1 ? 0.88 : depth === 2 ? 0.76 : 0.66
-            opacity: selected ? 1 : depth === 1 ? 0.78 : depth === 2 ? 0.48 : 0.22
+            opacity: (selected ? 1 : depth === 1 ? 0.78 : depth === 2 ? 0.48 : 0.22) * root.revealProgress
             visible: depth <= 3
             z: 100 - depth
-            Behavior on x { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on y { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutBack } }
-            Behavior on opacity { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+            Behavior on x { NumberAnimation { duration: root.reducedMotion ? 1 : 300; easing.type: Easing.OutCubic } }
+            Behavior on y { NumberAnimation { duration: root.reducedMotion ? 1 : 300; easing.type: Easing.OutCubic } }
+            Behavior on scale { NumberAnimation { duration: root.reducedMotion ? 1 : 320; easing.type: Easing.OutBack } }
+            Behavior on opacity { NumberAnimation { duration: root.reducedMotion ? 1 : 240; easing.type: Easing.OutCubic } }
 
             Rectangle {
                 anchors.fill: parent
@@ -360,6 +364,7 @@ PanelWindow {
         anchors.verticalCenter: parent.verticalCenter
         spacing: 10
         visible: root.windows.length === 0
+        opacity: root.revealProgress
         z: 10
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
@@ -383,6 +388,7 @@ PanelWindow {
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 78
         spacing: 9
+        opacity: root.revealProgress
         z: 20
 
         Repeater {
@@ -435,6 +441,7 @@ PanelWindow {
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 28
         spacing: 22
+        opacity: root.revealProgress
         z: 20
 
         Repeater {
@@ -465,8 +472,26 @@ PanelWindow {
         }
     }
 
+    NumberAnimation {
+        id: entranceAnimation
+        target: root
+        property: "revealProgress"
+        from: 0
+        to: 1
+        duration: root.reducedMotion ? 1 : 340
+        easing.type: Easing.OutCubic
+    }
+
     onVisibleChanged: {
-        if (root.visible)
-            Qt.callLater(() => keyboardTarget.forceActiveFocus())
+        if (root.visible) {
+            root.revealProgress = 0
+            Qt.callLater(() => {
+                keyboardTarget.forceActiveFocus()
+                entranceAnimation.restart()
+            })
+        } else {
+            entranceAnimation.stop()
+            root.revealProgress = 0
+        }
     }
 }
