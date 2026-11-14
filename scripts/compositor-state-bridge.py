@@ -382,16 +382,17 @@ def _notify_backend_event(
     notifications: queue.Queue[tuple[str, Any]],
     monotonic: Callable[[], float] = time.monotonic,
 ) -> None:
-    """Signal an event, retaining the newest timestamp if the queue is full."""
-    marker = ("event", monotonic())
+    """Signal an event, retaining the batch's first and latest timestamps."""
+    now = monotonic()
+    marker = ("event", (now, now))
     try:
         notifications.put_nowait(marker)
         return
     except queue.Full:
         pass
 
-    # Replace a stale event marker with this event's timestamp. Keeping only
-    # the first marker can end the quiet window too early during a fast burst.
+    # Keep the first timestamp for the maximum-latency deadline while moving
+    # the latest timestamp forward for the trailing quiet-window deadline.
     try:
         queued = notifications.get_nowait()
     except queue.Empty:
@@ -404,8 +405,17 @@ def _notify_backend_event(
         except queue.Full:
             pass
         return
+
+    first_event_time = now
+    if queued is not None:
+        detail = queued[1]
+        if isinstance(detail, (tuple, list)) and len(detail) == 2:
+            first_event_time = float(detail[0])
+        elif isinstance(detail, (int, float)):
+            # Accept markers produced by an older reader during a transition.
+            first_event_time = float(detail)
     try:
-        notifications.put_nowait(marker)
+        notifications.put_nowait(("event", (first_event_time, now)))
     except queue.Full:
         # The consumer can race this replacement; another event will retry.
         pass
@@ -468,11 +478,17 @@ def consume_event_notifications(
                 quiet_deadline = None
                 max_deadline = None
 
-            event_time = detail if isinstance(detail, (int, float)) else now
+            if isinstance(detail, (tuple, list)) and len(detail) == 2:
+                first_event_time, latest_event_time = map(float, detail)
+            elif isinstance(detail, (int, float)):
+                # Accept scalar markers from existing callers and older tests.
+                first_event_time = latest_event_time = float(detail)
+            else:
+                first_event_time = latest_event_time = now
             if not pending:
                 pending = True
-                max_deadline = float(event_time) + max(0.0, max_latency)
-            quiet_deadline = float(event_time) + max(0.0, quiet_window)
+                max_deadline = first_event_time + max(0.0, max_latency)
+            quiet_deadline = latest_event_time + max(0.0, quiet_window)
             continue
 
         # A disconnected/failed stream cannot deliver more events. Flush its

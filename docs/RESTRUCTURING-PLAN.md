@@ -1,6 +1,6 @@
 # Collective Quickshell Optimization and Restructuring Plan
 
-**Status (2026-11-13):** `main` at `65c2c09bdd78b7a857956631cbb2ec2b18014c45` is the stable 4.17.4 baseline, deployed and runtime-started on 2026-11-05. The isolated `work/quickshell-maintenance-review` candidate contains event max-latency, shared settings-owner, and Dock lookup changes; tests/runtime validation are pending. Nothing on this candidate is merged, released, or deployed.
+**Status (2026-11-14):** `main` at `65c2c09bdd78b7a857956631cbb2ec2b18014c45` remains the stable 4.17.4 baseline, deployed and runtime-started on 2026-11-05. Draft PR #7 (`work/quickshell-maintenance-review`) contains event coalescing, shared settings ownership, Dock lookup/UX, power-profile labels, and module-group dismissal changes. A prior candidate run reported 339 passed/1 skipped, QML lint/format and diff checks passed, and manual candidate checks covered Dock, Power Profile, and module-group dismissal. Those checks included a separate uncommitted `components/SearchDrawer.qml` adjustment and predate the queue-pressure correction; they are not clean exact-head validation. No configured CI/status checks exist. Release audits, packaging, formal Hyprland smoke/benchmark, and a clean exact-head validation remain outstanding. The PR is draft and nothing on this candidate is merged, released, deployed, or installed.
 **Baseline:** `main` at `65c2c09bdd78b7a857956631cbb2ec2b18014c45`  
 **Active candidate branch:** `work/quickshell-maintenance-review` (based directly on the current main baseline)
 
@@ -104,9 +104,11 @@ This is path/state isolation, not a system sandbox: external Waypaper state/sync
 
 **Main implementation (merged):** native event iteration runs on a dedicated reader thread and signals through a bounded one-marker queue. Snapshot refresh uses a trailing 45 ms quiet window; idle remains blocked on the queue. Pending changes flush on stream end/error, shutdown is explicit, and reconnect starts with a fresh authoritative snapshot. The existing tests cover burst collapse, independent events, idle behavior, disconnect flushing, and reconnect state acquisition.
 
-**Current candidate on `work/quickshell-maintenance-review`:** adds a 250 ms maximum batch latency alongside the 45 ms quiet window, so a continuous event stream cannot postpone snapshots indefinitely. A deterministic sustained-event test exercises the maximum-latency boundary. The branch has not yet had its focused/full tests or runtime validation executed.
+**Current candidate on `work/quickshell-maintenance-review`:** adds a 250 ms maximum batch latency alongside the 45 ms quiet window. The bounded queue marker retains the first event timestamp for the maximum-latency deadline and the latest timestamp for the quiet-window deadline. A queue-pressure regression test covers repeated marker replacement while the consumer is delayed. This correction is newly committed; clean exact-head tests and runtime validation have not yet been run.
 
-**Remaining work:** run focused and full Python tests, both release audits, and the release packager; then compare an interactive Hyprland event stream and validate shutdown/reconnect behavior. No performance improvement is claimed without comparable measurements.
+**Validation already observed (before the queue-pressure correction):** the candidate reported 339 passed/1 skipped, QML lint/format and diff checks passed, and user runtime checks covered Dock, Power Profile, Search interaction with a local-only SearchDrawer adjustment, and module-group dismissal. The suite/lint included that uncommitted SearchDrawer change, so these results do not constitute clean validation of the PR head. No configured CI/status checks exist.
+
+**Remaining work:** run focused/full tests and both release audits plus the release packager from a clean exact-head checkout; then compare an interactive Hyprland event stream and validate shutdown/reconnect behavior. No performance improvement is claimed without comparable measurements.
 
 **Acceptance:** deterministic tests prove burst collapse, later independent events, bounded snapshot latency under sustained events, disconnect flushing, reconnect state acquisition, and no idle polling. Measure Hyprland responsiveness and helper CPU before/after.
 
@@ -132,7 +134,7 @@ This is path/state isolation, not a system sandbox: external Waypaper state/sync
 
 **Current candidate:** one root Settings instance owns and watches the global `bar.json`; per-output Settings instances consume the owner's published global data and keep only their own monitor override watcher. Global writes are delegated to the owner, and write state/completion is forwarded to consumers. The candidate adds QML regression coverage for one global watcher, cross-output global propagation, and monitor override precedence.
 
-**Still unverified:** execute the QML test harness and full suite; verify external file reload and atomic writes; measure actual watcher/reload counts on a two-output runtime. Do not globalize `SceneController` or wallpaper palette consumers in this change.
+**Validation status:** the reported candidate suite (339 passed/1 skipped) includes QML regression coverage for watcher ownership, propagation, and monitor precedence. That run included the separate local-only SearchDrawer adjustment and predates the latest queue-pressure correction. External file reload, atomic writes, and actual watcher/reload counts on a two-output runtime remain unverified. Do not globalize `SceneController` or wallpaper palette consumers in this change.
 
 **Acceptance:** global changes propagate to every screen, per-monitor overrides remain isolated, saves remain atomic, and no duplicate global watchers remain. DND/scene behavior is unchanged.
 
@@ -144,7 +146,7 @@ This is path/state isolation, not a system sandbox: external Waypaper state/sync
 
 **Current candidate:** work/quickshell-maintenance-review builds catalogue-by-ID and catalogue-by-normalized-identity maps, plus per-output window groups by identity and resolved application ID. Existing lookup functions retain their call surface, and unknown/transient app grouping and pinned order remain represented. A source-level regression guard checks that the old repeated scans are no longer used.
 
-**Still unverified:** execute the UI/source tests and compare equivalent before/after runtime workloads. Do not claim measured performance improvement based on source structure alone.
+**Validation status:** the reported candidate suite includes Dock UI/source tests, and manual candidate runtime checks covered Dock behavior. Those checks predate the latest queue-pressure correction and were performed with a separate local-only SearchDrawer adjustment present. Equivalent before/after runtime workloads remain unmeasured; do not claim a measured performance improvement based on source structure alone.
 
 **Acceptance:** preserve alias resolution, first-match catalogue precedence, pinned ordering, unknown-app grouping, output filtering, focus and launch behavior; show a repeatable reduction in lookup work without input/render regressions.
 
@@ -202,12 +204,12 @@ Every affected change should declare which checks it needs.
 1. Baseline repository and commit established.
 2. User approved the general optimization/restructuring pass, compositor modularity, and documentation consistency checks.
 3. User clarified the intended outcome is to be able to try compositors and remove them later with minimal cleanup **without reducing the functionality of retained or experimental backends**.
-4. Event-burst coalescing source and deterministic tests were added on `work/event-burst-coalescing`, based on validated commit `7e8276f0ec6764696d192a7361c7b6fd000ecf51`. The new candidate has not been validated or deployed; `main` and the live install remain untouched by this workstream.
+4. Event-burst coalescing source and deterministic tests were added on `work/event-burst-coalescing`, based on commit `7e8276f0ec6764696d192a7361c7b6fd000ecf51`. The maintenance candidate extends this with bounded maximum-latency coalescing; a queue-pressure correction is now part of draft PR #7. The candidate remains unmerged, unreleased, undeployed, and uninstalled; `main` and the live install remain untouched.
 
 ## Immediate next actions
 
-1. Run the focused event-bridge tests and the QML UI test harness, including the new settings-owner and monitor-precedence cases.
-2. Run the complete Python suite, `scripts/release-audit.py`, `scripts/stage-release-audit.py`, and `scripts/package-release.py` on the isolated candidate.
+1. Recreate or fetch a clean checkout of the exact PR head and run focused event-bridge tests, the complete Python suite, and the QML UI/source tests. Do not include the local-only SearchDrawer adjustment.
+2. Run `scripts/release-audit.py`, `scripts/stage-release-audit.py`, and `scripts/package-release.py` against that exact clean head.
 3. Review Dock identity collisions, pinned ordering, unknown-app grouping, and output filtering; perform a comparable runtime benchmark before claiming a performance gain.
 4. Run a candidate-only Hyprland smoke test covering protected Stage, Music, adaptive artwork, transparency, screenshot handoff, Hub long-hold, Dock, and settings reload/save behavior. Do not alter the live installation or restart the live shell.
-5. Review the complete diff and create a draft PR. Merge, release, deploy, or restart only after separate explicit approval.
+5. Resolve review findings and obtain separate approval before marking PR #7 ready, merging, releasing, deploying, or restarting.
