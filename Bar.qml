@@ -235,12 +235,17 @@ Item {
     }
 
     onActiveDrawerKindChanged: {
-        if (leftZonePinned) { leftZoneClose.stop(); leftZoneRevealed = true }
-        else if (!leftZonePointerInside && leftZoneRevealed) leftZoneClose.restart()
-        if (centerZonePinned) { centerZoneClose.stop(); centerZoneRevealed = true }
-        else if (!centerZonePointerInside && centerZoneRevealed) centerZoneClose.restart()
-        if (rightZonePinned) { rightZoneClose.stop(); rightZoneRevealed = true }
-        else if (!rightZonePointerInside && rightZoneRevealed) rightZoneClose.restart()
+        // Wait for derived pinned properties to reflect the new drawer state.
+        Qt.callLater(() => {
+            if (leftZonePinned) { leftZoneClose.stop(); leftZoneRevealed = true }
+            else if (!leftZonePointerInside && leftZoneRevealed) leftZoneClose.restart()
+
+            if (centerZonePinned) { centerZoneClose.stop(); centerZoneRevealed = true }
+            else if (!centerZonePointerInside && centerZoneRevealed) centerZoneClose.restart()
+
+            if (rightZonePinned) { rightZoneClose.stop(); rightZoneRevealed = true }
+            else if (!rightZonePointerInside && rightZoneRevealed) rightZoneClose.restart()
+        })
     }
 
     // Context OSD state is owned by the bar so modules can publish transient
