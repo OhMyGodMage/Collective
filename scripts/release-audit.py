@@ -217,7 +217,7 @@ if audit_version == "4.16.20":
     if 'id: hubFrameTracer' in (ROOT / "components/LivingFrame.qml").read_text():
         raise SystemExit("v4.16.20 revived the retired fake Hub frame tracer")
 
-if manifest_current.get("version") == "4.16.21":
+if audit_version == "4.16.21":
     for fragment in [
         "v4.16.22 Collective Highlight-Bounded Crown Button",
         "Exact shell-frame continuation",
@@ -245,7 +245,7 @@ if manifest_current.get("version") == "4.16.21":
         if retired in corner:
             raise SystemExit(f"v4.16.21 retained retired Hub wrap contract: {retired}")
 
-if manifest_current.get("version") == "4.16.22":
+if audit_version == "4.16.22":
     for fragment in [
         "v4.16.22 Collective Highlight-Bounded Crown Button",
         "Highlight-bounded shell-frame continuation",
@@ -266,7 +266,7 @@ if manifest_current.get("version") == "4.16.22":
     if "root.barTheme.border, root.barTheme.frameOutlineOpacity" in corner:
         raise SystemExit("v4.16.22 frame continuation still uses raw border color")
 
-if manifest_current.get("version") == "4.16.23":
+if audit_version == "4.16.23":
     for fragment in [
         "v4.16.23 Collective Shell-Fitted Crown Button",
         "readonly property real visualScale: 0.92",
@@ -295,7 +295,7 @@ if manifest_current.get("version") == "4.16.23":
         if retired in bar_current:
             raise SystemExit(f"v4.16.23 retained retired Bar frame bridge: {retired}")
 
-if manifest_current.get("version") == "4.16.24":
+if audit_version == "4.16.24":
     for fragment in [
         "v4.16.24 Collective Frame-Clear Crown Button",
         "readonly property real visualScale: 0.89",
@@ -319,7 +319,7 @@ if manifest_current.get("version") == "4.16.24":
         if retired in corner:
             raise SystemExit(f"v4.16.24 retained old frame-rubbing geometry: {retired}")
 
-if manifest_current.get("version") == "4.16.25":
+if audit_version == "4.16.25":
     for fragment in [
         "v4.16.25 Collective Twin-Return Crown Button",
         "readonly property real visualScale: 0.86",
@@ -347,7 +347,7 @@ if manifest_current.get("version") == "4.16.25":
         if retired in corner:
             raise SystemExit(f"v4.16.25 retained old frame-rubbing or single-return geometry: {retired}")
 
-if manifest_current.get("version") == "4.16.26":
+if audit_version == "4.16.26":
     for fragment in [
         "v4.16.26 Collective Triple-Return Active-Core Crown Button",
         "readonly property real visualScale: 0.83",
@@ -378,7 +378,7 @@ if manifest_current.get("version") == "4.16.26":
         if retired in corner:
             raise SystemExit(f"v4.16.26 retained old frame-rubbing/dangling geometry: {retired}")
 
-if manifest_current.get("version") == "4.16.27":
+if audit_version == "4.16.27":
     for fragment in [
         "v4.16.27 Collective Steep-Return Clean-Core Crown Button",
         "readonly property real visualScale: 0.83",
@@ -411,7 +411,7 @@ if manifest_current.get("version") == "4.16.27":
         if fragment not in bar_current:
             raise SystemExit(f"v4.16.27 tightened Hub/module spacing missing: {fragment}")
 
-if manifest_current.get("version") == "4.16.28":
+if audit_version == "4.16.28":
     for fragment in [
         "v4.16.28 Collective Natural-Return White-Core Crown Button",
         "readonly property real visualScale: 0.83",
@@ -446,7 +446,7 @@ if manifest_current.get("version") == "4.16.28":
         if fragment not in bar_current:
             raise SystemExit(f"v4.16.28 zero-gap Hub/module spacing missing: {fragment}")
 
-if manifest_current.get("version") == "4.16.30":
+if audit_version == "4.16.30":
     for fragment in [
         "v4.16.30 Collective Edge-Run Bold Crown Button",
         "readonly property real visualScale: 0.83",
@@ -474,7 +474,7 @@ if manifest_current.get("version") == "4.16.30":
         if fragment not in bar_current:
             raise SystemExit(f"v4.16.30 zero-gap Hub/module spacing missing: {fragment}")
 
-if manifest_current.get("version") == "4.16.31":
+if audit_version == "4.16.31":
     for fragment in [
         "v4.16.33 Collective Progressive-Taper Crown Button",
         "readonly property real visualScale: 0.83",
@@ -510,7 +510,7 @@ if manifest_current.get("version") == "4.16.31":
         if fragment not in bar_current:
             raise SystemExit(f"v4.16.31 zero-gap Hub/module spacing missing: {fragment}")
 
-if manifest_current.get("version") == "4.16.32":
+if audit_version == "4.16.32":
     for fragment in [
         "v4.16.32 Collective Tapered Edge-Flow Crown Button",
         "readonly property real visualScale: 0.83",
@@ -540,7 +540,7 @@ if manifest_current.get("version") == "4.16.32":
         if fragment not in bar_current:
             raise SystemExit(f"v4.16.32 optical-tuck Hub/module spacing missing: {fragment}")
 
-if manifest_current.get("version") == "4.16.33":
+if audit_version == "4.16.33":
     for fragment in [
         "v4.16.33 Collective Progressive-Taper Crown Button",
         "readonly property real visualScale: 0.83",
@@ -573,7 +573,7 @@ if manifest_current.get("version") == "4.16.33":
         if fragment not in bar_current:
             raise SystemExit(f"v4.16.33 optical-tuck Hub/module spacing missing: {fragment}")
 
-if manifest_current.get("version") in {"4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}:
+if audit_version in {"4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}:
     features_current = manifest_current.get("features", {})
     for feature in [
         "collectiveCrestHub", "penguinHubRetired", "targetedCompactModuleWidths",
@@ -604,15 +604,15 @@ if manifest_current.get("version") in {"4.16.15", "4.16.16", "4.16.17", "4.16.18
         "hubTriReactorBottomEdgeHighlight", "hubTriReactorCornerSeamCleanup",
     ]:
         if features_current.get(feature) != 1:
-            raise SystemExit(f"{manifest_current.get("version")} crown feature missing: {feature}")
-    if manifest_current.get("version") == "4.16.16":
+            raise SystemExit(f"{audit_version} crown feature missing: {feature}")
+    if audit_version == "4.16.16":
         for feature in [
             "collectiveCrownFrameContinuity", "hubTriReactorFrameContourEcho",
             "hubTriReactorTopSeamSmoothing",
         ]:
             if features_current.get(feature) != 1:
                 raise SystemExit(f"v4.16.16 frame-continuity feature missing: {feature}")
-    if manifest_current.get("version") == "4.16.17":
+    if audit_version == "4.16.17":
         for feature in [
             "collectiveCrownToplineRefinement", "hubTriReactorUnifiedTopHighlight",
             "hubTriReactorFrameContourEchoRetired",
@@ -625,14 +625,14 @@ if manifest_current.get("version") in {"4.16.15", "4.16.16", "4.16.17", "4.16.18
         ]:
             if features_current.get(retired, 0) != 0:
                 raise SystemExit(f"v4.16.17 retained retired frame-continuity feature: {retired}")
-    if manifest_current.get("version") == "4.16.18":
+    if audit_version == "4.16.18":
         for feature in [
             "collectiveCrownTopHookContinuity", "hubTriReactorRingTopConnector",
             "hubTriReactorCurvedTopRightHighlight",
         ]:
             if features_current.get(feature) != 1:
                 raise SystemExit(f"v4.16.18 highlight-hook feature missing: {feature}")
-    if manifest_current.get("version") == "4.16.19":
+    if audit_version == "4.16.19":
         for feature in [
             "collectiveCrownTopHookContinuity", "hubTriReactorRingTopConnector",
             "hubTriReactorCurvedTopRightHighlight",
@@ -641,7 +641,7 @@ if manifest_current.get("version") in {"4.16.15", "4.16.16", "4.16.17", "4.16.18
         ]:
             if features_current.get(feature) != 1:
                 raise SystemExit(f"v4.16.19 corner-origin feature missing: {feature}")
-    if manifest_current.get("version") == "4.16.20":
+    if audit_version == "4.16.20":
         for feature in [
             "collectiveCrownTopHookContinuity", "hubTriReactorRingTopConnector",
             "hubTriReactorCurvedTopRightHighlight",
@@ -653,7 +653,7 @@ if manifest_current.get("version") in {"4.16.15", "4.16.16", "4.16.17", "4.16.18
         ]:
             if features_current.get(feature) != 1:
                 raise SystemExit(f"v4.16.20 frame-wrap feature missing: {feature}")
-    if manifest_current.get("version") == "4.16.21":
+    if audit_version == "4.16.21":
         for feature in [
             "collectiveCrownTopHookContinuity", "hubTriReactorRingTopConnector",
             "hubTriReactorCurvedTopRightHighlight",
@@ -671,7 +671,7 @@ if manifest_current.get("version") in {"4.16.15", "4.16.16", "4.16.17", "4.16.18
         ]:
             if features_current.get(retired, 0) != 0:
                 raise SystemExit(f"v4.16.21 retained retired SDF-wrap feature: {retired}")
-    if manifest_current.get("version") == "4.16.22":
+    if audit_version == "4.16.22":
         for feature in [
             "collectiveCrownTopHookContinuity", "hubTriReactorRingTopConnector",
             "hubTriReactorCurvedTopRightHighlight",
@@ -693,7 +693,7 @@ if manifest_current.get("version") in {"4.16.15", "4.16.16", "4.16.17", "4.16.18
         ]:
             if features_current.get(retired, 0) != 0:
                 raise SystemExit(f"v4.16.22 retained retired frame-wrap feature: {retired}")
-    if manifest_current.get("version") == "4.16.23":
+    if audit_version == "4.16.23":
         for feature in [
             "collectiveCrownTopHookContinuity", "hubTriReactorRingTopConnector",
             "hubTriReactorCurvedTopRightHighlight",
@@ -717,7 +717,7 @@ if manifest_current.get("version") in {"4.16.15", "4.16.16", "4.16.17", "4.16.18
         ]:
             if features_current.get(retired, 0) != 0:
                 raise SystemExit(f"v4.16.23 retained retired frame feature: {retired}")
-    if manifest_current.get("version") == "4.16.24":
+    if audit_version == "4.16.24":
         for feature in [
             "collectiveShellFittedCrown", "hubVisualScaleInset",
             "hubBottomLeftReturnHook", "hubNativeFrameEnclosure",
@@ -726,7 +726,7 @@ if manifest_current.get("version") in {"4.16.15", "4.16.16", "4.16.17", "4.16.18
         ]:
             if features_current.get(feature) != 1:
                 raise SystemExit(f"v4.16.24 frame-clear feature missing: {feature}")
-    if manifest_current.get("version") == "4.16.25":
+    if audit_version == "4.16.25":
         for feature in [
             "collectiveShellFittedCrown", "hubVisualScaleInset",
             "hubBottomLeftReturnHook", "hubNativeFrameEnclosure",
@@ -737,7 +737,7 @@ if manifest_current.get("version") in {"4.16.15", "4.16.16", "4.16.17", "4.16.18
         ]:
             if features_current.get(feature) != 1:
                 raise SystemExit(f"v4.16.25 twin-return feature missing: {feature}")
-    if manifest_current.get("version") == "4.16.26":
+    if audit_version == "4.16.26":
         for feature in [
             "collectiveTwinReturnCrown", "hubVisualScaleInsetV3",
             "hubBottomLeftCounterReturn", "hubBottomLeftPrimaryReturnBold",
@@ -747,7 +747,7 @@ if manifest_current.get("version") in {"4.16.15", "4.16.16", "4.16.17", "4.16.18
         ]:
             if features_current.get(feature) != 1:
                 raise SystemExit(f"v4.16.26 active-core refinement feature missing: {feature}")
-    if manifest_current.get("version") == "4.16.27":
+    if audit_version == "4.16.27":
         for feature in [
             "collectiveTripleReturnActiveCoreCrown", "hubVisualScaleInsetV4",
             "hubBottomLeftDownwardReturn", "hubActiveGoldStateRestored",
@@ -758,7 +758,7 @@ if manifest_current.get("version") in {"4.16.15", "4.16.16", "4.16.17", "4.16.18
         ]:
             if features_current.get(feature) != 1:
                 raise SystemExit(f"v4.16.27 clean-core refinement feature missing: {feature}")
-    if manifest_current.get("version") == "4.16.28":
+    if audit_version == "4.16.28":
         for feature in [
             "collectiveSteepReturnCleanCoreCrown",
             "hubBottomLeftDownwardReturnSteepened", "hubCoreDecluttered",
@@ -769,7 +769,7 @@ if manifest_current.get("version") in {"4.16.15", "4.16.16", "4.16.17", "4.16.18
         ]:
             if features_current.get(feature) != 1:
                 raise SystemExit(f"v4.16.28 white-core refinement feature missing: {feature}")
-    if manifest_current.get("version") == "4.16.29":
+    if audit_version == "4.16.29":
         for feature in [
             "collectiveNaturalReturnWhiteCoreCrown",
             "hubBottomLeftDownwardReturnSmoothed", "hubCoreWhiteCenter",
@@ -781,7 +781,7 @@ if manifest_current.get("version") in {"4.16.15", "4.16.16", "4.16.17", "4.16.18
         ]:
             if features_current.get(feature) != 1:
                 raise SystemExit(f"v4.16.29 sculpted active-core feature missing: {feature}")
-    if manifest_current.get("version") == "4.16.30":
+    if audit_version == "4.16.30":
         for feature in [
             "collectiveNaturalReturnWhiteCoreCrown",
             "hubBottomLeftDownwardReturnSmoothed", "hubCoreWhiteCenter",
@@ -795,7 +795,7 @@ if manifest_current.get("version") in {"4.16.15", "4.16.16", "4.16.17", "4.16.18
         ]:
             if features_current.get(feature) != 1:
                 raise SystemExit(f"v4.16.30 edge-run bold feature missing: {feature}")
-    if manifest_current.get("version") == "4.16.31":
+    if audit_version == "4.16.31":
         for feature in [
             "collectiveNaturalReturnWhiteCoreCrown",
             "hubBottomLeftDownwardReturnSmoothed", "hubCoreWhiteCenter",
@@ -810,7 +810,7 @@ if manifest_current.get("version") in {"4.16.15", "4.16.16", "4.16.17", "4.16.18
         ]:
             if features_current.get(feature) != 1:
                 raise SystemExit(f"v4.16.31 flow-balanced feature missing: {feature}")
-    if manifest_current.get("version") == "4.16.32":
+    if audit_version == "4.16.32":
         for feature in [
             "collectiveFlowBalancedCrown", "hubBottomLeftEdgeRunCurved",
             "hubHighlightWeightBalancedV3", "collectiveTaperedEdgeFlowCrown",
@@ -819,7 +819,7 @@ if manifest_current.get("version") in {"4.16.15", "4.16.16", "4.16.17", "4.16.18
         ]:
             if features_current.get(feature) != 1:
                 raise SystemExit(f"v4.16.32 tapered edge-flow feature missing: {feature}")
-    if manifest_current.get("version") == "4.16.33":
+    if audit_version == "4.16.33":
         for feature in [
             "collectiveTaperedEdgeFlowCrown", "hubBottomLeftEdgeRunTapered",
             "hubBottomLeftEdgeRunTerminalFade", "hubLeftModuleOpticalTuck",
