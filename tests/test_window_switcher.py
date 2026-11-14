@@ -80,3 +80,19 @@ def test_window_switcher_yields_existing_shell_surfaces_and_dock():
     assert "if (root.windowSwitcherActive) {" in surface
     assert "topDrawer.closeHost()" in surface
     assert "searchDrawer.closeDrawer()" in surface
+
+
+
+def test_release_manifest_registers_the_switcher_capabilities():
+    import json
+
+    manifest = json.loads((ROOT / "collective-release.json").read_text(encoding="utf-8"))
+    features = manifest["features"]
+    for key in (
+        "windowSwitcherOverview",
+        "windowSwitcherFocusHistory",
+        "windowSwitcherSpatialCards",
+        "windowSwitcherWorkspaceRail",
+        "windowSwitcherExclusiveKeyboard",
+    ):
+        assert features.get(key) == 1, key
