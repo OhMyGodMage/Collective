@@ -85,8 +85,14 @@ ShellRoot {
         target: Quickshell
         function onScreensChanged() {
             if (stageControllerObject.visible && !stageControllerObject.outputExists(stageControllerObject.outputName)) stageControllerObject.close()
-            const switcherOutputExists = Quickshell.screens.some(screen =>
-                screen && String(screen.name || "") === windowSwitcherController.targetScreenName)
+            let switcherOutputExists = false
+            for (let i = 0; i < Quickshell.screens.length; ++i) {
+                const screen = Quickshell.screens[i]
+                if (screen && String(screen.name || "") === windowSwitcherController.targetScreenName) {
+                    switcherOutputExists = true
+                    break
+                }
+            }
             if (windowSwitcherController.open && !switcherOutputExists)
                 windowSwitcherController.close()
         }
