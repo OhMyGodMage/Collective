@@ -235,6 +235,13 @@ Item {
     }
 
     onActiveDrawerKindChanged: {
+        if (!root.activeDrawerKind) {
+            if (zonePointer.hovered)
+                root.updateZoneHover(zonePointer.point.position.x, zonePointer.point.position.y)
+            else
+                root.updateZoneHover(-1, -1)
+        }
+
         if (leftZonePinned) { leftZoneClose.stop(); leftZoneRevealed = true }
         else if (!leftZonePointerInside && leftZoneRevealed) leftZoneClose.restart()
         if (centerZonePinned) { centerZoneClose.stop(); centerZoneRevealed = true }
