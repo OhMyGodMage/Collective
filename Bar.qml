@@ -56,6 +56,9 @@ Item {
     property bool leftZonePointerInside: false
     property bool centerZonePointerInside: false
     property bool rightZonePointerInside: false
+    // A dismissed zone stays closed while the pointer remains over it. This
+    // prevents a window launch/focus action from immediately re-triggering hover.
+    property string dismissedZone: ""
 
     readonly property string activeDrawerKind: root.popoutHost && root.popoutHost.windowVisible
         ? String(root.popoutHost.activeKind || "") : ""
@@ -103,6 +106,16 @@ Item {
                 selected = "right"
         }
 
+        if (root.dismissedZone.length > 0) {
+            if (selected === root.dismissedZone) {
+                setZonePointer("left", false)
+                setZonePointer("center", false)
+                setZonePointer("right", false)
+                return
+            }
+            root.dismissedZone = ""
+        }
+
         // Compact outputs can place zone bounds close together. Reveal only the
         // nearest zone when bounds overlap, rather than exposing two clusters.
         setZonePointer("left", selected === "left")
@@ -139,6 +152,43 @@ Item {
                 if (rightZoneRevealed && !rightZonePinned && !rightZoneClose.running) rightZoneClose.start()
             }
         }
+    }
+
+
+    function dismissModuleZone(zone) {
+        root.dismissedZone = zone
+        if (zone === "left") {
+            leftZonePointerInside = false
+            leftZoneReveal.stop()
+            leftZoneClose.stop()
+            leftZoneRevealed = false
+        } else if (zone === "center") {
+            centerZonePointerInside = false
+            centerZoneReveal.stop()
+            centerZoneClose.stop()
+            centerZoneRevealed = false
+        } else if (zone === "right") {
+            rightZonePointerInside = false
+            rightZoneReveal.stop()
+            rightZoneClose.stop()
+            rightZoneRevealed = false
+        }
+    }
+
+    function dismissHoveredModuleZone() {
+        if (leftZonePointerInside || leftZoneRevealed) {
+            if (!root.leftZonePinned) root.dismissModuleZone("left")
+        } else if (centerZonePointerInside || centerZoneRevealed) {
+            if (!root.centerZonePinned) root.dismissModuleZone("center")
+        } else if (rightZonePointerInside || rightZoneRevealed) {
+            if (!root.rightZonePinned) root.dismissModuleZone("right")
+        }
+    }
+
+    Connections {
+        target: root.compositor
+        function onWindowOpenedEvent(id, appId, title) { root.dismissHoveredModuleZone() }
+        function onWindowFocusEvent(id, appId, title) { root.dismissHoveredModuleZone() }
     }
 
     HoverHandler {
@@ -185,12 +235,17 @@ Item {
     }
 
     onActiveDrawerKindChanged: {
-        if (leftZonePinned) { leftZoneClose.stop(); leftZoneRevealed = true }
-        else if (!leftZonePointerInside && leftZoneRevealed) leftZoneClose.restart()
-        if (centerZonePinned) { centerZoneClose.stop(); centerZoneRevealed = true }
-        else if (!centerZonePointerInside && centerZoneRevealed) centerZoneClose.restart()
-        if (rightZonePinned) { rightZoneClose.stop(); rightZoneRevealed = true }
-        else if (!rightZonePointerInside && rightZoneRevealed) rightZoneClose.restart()
+        // Wait for derived pinned properties to reflect the new drawer state.
+        Qt.callLater(() => {
+            if (leftZonePinned) { leftZoneClose.stop(); leftZoneRevealed = true }
+            else if (!leftZonePointerInside && leftZoneRevealed) leftZoneClose.restart()
+
+            if (centerZonePinned) { centerZoneClose.stop(); centerZoneRevealed = true }
+            else if (!centerZonePointerInside && centerZoneRevealed) centerZoneClose.restart()
+
+            if (rightZonePinned) { rightZoneClose.stop(); rightZoneRevealed = true }
+            else if (!rightZonePointerInside && rightZoneRevealed) rightZoneClose.restart()
+        })
     }
 
     // Context OSD state is owned by the bar so modules can publish transient
@@ -392,6 +447,7 @@ Item {
     }
 
     function toggleFullMixer() {
+        root.dismissModuleZone("right")
         if (root.popoutHost)
             root.popoutHost.closeHost()
         const win = root.fullMixerWindow()

@@ -102,6 +102,7 @@ ShellRoot {
 
             Settings {
                 id: screenSettings
+                globalSettingsOwner: globalSettings
                 screenName: screenScope.modelData ? screenScope.modelData.name : ""
                 useMonitorOverride: true
             }

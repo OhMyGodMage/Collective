@@ -11,6 +11,9 @@ Scope {
     // The global bar.json is always loaded first and remains the fallback.
     property string screenName: ""
     property bool useMonitorOverride: true
+    // Per-output instances reuse the shell's single global settings owner.
+    property var globalSettingsOwner: null
+    property var globalSettingsData: null
     // Candidate launches can use a seeded, per-checkout settings directory.
     readonly property string settingsRoot: {
         const override = Quickshell.env("COLLECTIVE_SETTINGS_DIR")
@@ -386,19 +389,25 @@ Scope {
         }
     }
 
-    property string settingsWriteError: ""
-    property bool settingsWriting: false
+    property string localSettingsWriteError: ""
+    property bool localSettingsWriting: false
+    readonly property string settingsWriteError: root.globalSettingsOwner
+        ? root.globalSettingsOwner.settingsWriteError : root.localSettingsWriteError
+    readonly property bool settingsWriting: root.globalSettingsOwner
+        ? root.globalSettingsOwner.settingsWriting : root.localSettingsWriting
     property string writingSection: ""
     property var writingValues: ({})
     signal settingsWriteFinished(string section, bool success)
 
     function writeGlobalSettings(section, values) {
+        if (root.globalSettingsOwner)
+            return root.globalSettingsOwner.writeGlobalSettings(section, values)
         if (root.settingsWriting) {
-            root.settingsWriteError = "A settings write is already in progress"
+            root.localSettingsWriteError = "A settings write is already in progress"
             return false
         }
         if (!globalSettingsFile.loaded) {
-            root.settingsWriteError = "Settings file is not loaded"
+            root.localSettingsWriteError = "Settings file is not loaded"
             return false
         }
 
@@ -408,7 +417,7 @@ Scope {
             try {
                 data = JSON.parse(raw)
             } catch (e) {
-                root.settingsWriteError = "Settings JSON is invalid"
+                root.localSettingsWriteError = "Settings JSON is invalid"
                 return false
             }
         }
@@ -417,10 +426,10 @@ Scope {
             data[section] = {}
         for (const key in values)
             data[section][key] = values[key]
-        root.settingsWriteError = ""
+        root.localSettingsWriteError = ""
         root.writingSection = section
         root.writingValues = Object.assign({}, values)
-        root.settingsWriting = true
+        root.localSettingsWriting = true
         globalSettingsFile.setText(JSON.stringify(data, null, 2) + "\n")
         return true
     }
@@ -448,7 +457,11 @@ Scope {
     function reloadSettings() {
         root.resetDefaults()
 
-        const globalData = root.parseView(globalSettingsFile, root.settingsRoot + "/bar.json")
+        const globalData = root.globalSettingsOwner
+            ? root.globalSettingsOwner.globalSettingsData
+            : root.parseView(globalSettingsFile, root.settingsRoot + "/bar.json")
+        if (!root.globalSettingsOwner)
+            root.globalSettingsData = globalData
         root.applyObject(globalData)
 
         if (root.useMonitorOverride && root.screenName.length > 0) {
@@ -460,11 +473,11 @@ Scope {
 
     FileView {
         id: globalSettingsFile
-        objectName: "globalSettingsFile"
+        objectName: root.globalSettingsOwner ? "sharedGlobalSettingsFile" : "globalSettingsFile"
         atomicWrites: true
-        path: root.settingsRoot + "/bar.json"
+        path: root.globalSettingsOwner ? "/dev/null" : root.settingsRoot + "/bar.json"
         printErrors: false
-        watchChanges: true
+        watchChanges: !root.globalSettingsOwner
         blockLoading: true
 
         onLoaded: root.reloadSettings()
@@ -508,23 +521,34 @@ Scope {
             } else if (section === "dock" && Array.isArray(root.writingValues.pinned)) {
                 root.dockPinnedApps = root.writingValues.pinned.slice(0, 48)
             }
-            root.settingsWriting = false
+            root.localSettingsWriting = false
             root.writingSection = ""
-            root.settingsWriteError = ""
+            root.localSettingsWriteError = ""
+            root.globalSettingsData = root.parseView(globalSettingsFile, root.settingsRoot + "/bar.json")
             root.settingsWriteFinished(section, true)
         }
         onSaveFailed: error => {
             const section = root.writingSection
-            root.settingsWriting = false
+            root.localSettingsWriting = false
             root.writingSection = ""
-            root.settingsWriteError = "Could not save Collective settings"
+            root.localSettingsWriteError = "Could not save Collective settings"
             root.settingsWriteFinished(section, false)
             console.warn("collective: settings write failed:", error)
         }
     }
 
+    Connections {
+        target: root.globalSettingsOwner
+        ignoreUnknownSignals: true
+        function onGlobalSettingsDataChanged() { root.reloadSettings() }
+        function onSettingsWriteFinished(section, success) {
+            root.settingsWriteFinished(section, success)
+        }
+    }
+
     FileView {
         id: monitorSettingsFile
+        objectName: "monitorSettingsFile"
         path: root.monitorSettingsPath.length > 0 ? root.monitorSettingsPath : "/dev/null"
         printErrors: false
         watchChanges: true

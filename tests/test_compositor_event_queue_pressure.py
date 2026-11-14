@@ -16,11 +16,11 @@ def load_bridge():
     return module
 
 
-def test_full_queue_keeps_the_latest_event_timestamp(monkeypatch):
+def test_full_queue_preserves_first_and_latest_event_timestamps(monkeypatch):
     bridge = load_bridge()
     notifications = queue.Queue(maxsize=1)
     notifications.put_nowait(("event", 1.0))
     bridge._notify_backend_event(notifications, monotonic=lambda: 2.0)
 
     assert notifications.qsize() == 1
-    assert notifications.get_nowait() == ("event", 2.0)
+    assert notifications.get_nowait() == ("event", (1.0, 2.0))

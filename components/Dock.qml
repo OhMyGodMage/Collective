@@ -52,18 +52,67 @@ PanelWindow {
     readonly property var groupedCatalogue: root.selectedCategory === "All"
         ? root.catalogue
         : root.catalogue.filter(app => Array.isArray(app.categories) && app.categories.indexOf(root.selectedCategory) >= 0)
+    // Build identity indexes only when catalogue data changes, rather than
+    // scanning every desktop entry for each window during visibleApps updates.
+    readonly property var catalogueById: {
+        const result = Object.create(null)
+        for (const app of root.catalogue) {
+            if (app && app.id !== undefined)
+                result[String(app.id)] = app
+        }
+        return result
+    }
+    readonly property var catalogueByIdentity: {
+        const result = Object.create(null)
+        for (const app of root.catalogue) {
+            if (!app || !Array.isArray(app.aliases))
+                continue
+            for (const alias of app.aliases) {
+                const identity = root.normalizeIdentity(alias)
+                if (identity && result[identity] === undefined)
+                    result[identity] = app
+            }
+        }
+        return result
+    }
     readonly property var windowsOnScreen: {
         if (!root.compositor || !Array.isArray(root.compositor.windows))
             return []
         return root.compositor.windows.filter(win => win
             && (!root.screenName || !win.output || String(win.output) === root.screenName))
     }
+    // Group the current output's windows once. App lookup and group retrieval
+    // below are then constant-time during dock model construction.
+    readonly property var windowsByIdentity: {
+        const result = Object.create(null)
+        for (const win of root.windowsOnScreen) {
+            const identity = root.normalizeIdentity(win.app_id)
+            if (!identity)
+                continue
+            if (!result[identity])
+                result[identity] = []
+            result[identity].push(win)
+        }
+        return result
+    }
+    readonly property var windowsByAppId: {
+        const result = Object.create(null)
+        for (const win of root.windowsOnScreen) {
+            const app = root.catalogueByIdentity[root.normalizeIdentity(win.app_id)]
+            if (!app)
+                continue
+            if (!result[app.id])
+                result[app.id] = []
+            result[app.id].push(win)
+        }
+        return result
+    }
     readonly property var visibleApps: {
         const result = []
         const used = {}
         const pins = Array.isArray(root.pinnedIds) ? root.pinnedIds : []
         for (let i = 0; i < pins.length; ++i) {
-            const app = root.catalogue.find(item => item && item.id === pins[i])
+            const app = root.catalogueById[String(pins[i])]
             if (!app)
                 continue
             const matches = root.windowsForApp(app)
@@ -135,24 +184,18 @@ PanelWindow {
         if (!win)
             return null
         const identity = root.normalizeIdentity(win.app_id || "")
-        if (!identity)
-            return null
-        return root.catalogue.find(app => Array.isArray(app.aliases)
-            && app.aliases.some(alias => root.normalizeIdentity(alias) === identity)) || null
+        return identity ? (root.catalogueByIdentity[identity] || null) : null
     }
 
     function windowsForApp(app) {
         if (!app)
             return []
-        return root.windowsOnScreen.filter(win => {
-            const resolved = root.appForWindow(win)
-            return resolved && resolved.id === app.id
-        })
+        return root.windowsByAppId[app.id] || []
     }
 
     function windowsForAppId(appId) {
         const identity = root.normalizeIdentity(appId)
-        return root.windowsOnScreen.filter(win => root.normalizeIdentity(win.app_id) === identity)
+        return identity ? (root.windowsByIdentity[identity] || []) : []
     }
 
     function activateApp(app) {
@@ -364,6 +407,50 @@ PanelWindow {
             spacing: 0
             Behavior on x { NumberAnimation { duration: root.motionSpatial; easing.type: Easing.OutCubic } }
 
+            Item {
+                id: appMenuButton
+                width: 40
+                height: dockRow.height
+
+                Grid {
+                    anchors.centerIn: parent
+                    columns: 3
+                    spacing: 3
+                    Repeater {
+                        model: 9
+                        delegate: Rectangle {
+                            width: 3
+                            height: 3
+                            radius: 1.5
+                            color: root.foreground
+                            opacity: 0.88
+                        }
+                    }
+                }
+
+                Rectangle {
+                    anchors.right: parent.right
+                    anchors.rightMargin: 3
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 1
+                    height: 38
+                    color: Qt.rgba(root.glassEdge.r, root.glassEdge.g, root.glassEdge.b, 0.22)
+                }
+
+                TapHandler {
+                    acceptedButtons: Qt.LeftButton
+                    onTapped: {
+                        root.groupsOpen = !root.groupsOpen
+                        if (root.groupsOpen) {
+                            root.selectedCategory = "All"
+                            root.reveal()
+                        } else {
+                            hideTimer.restart()
+                        }
+                    }
+                }
+            }
+
             Repeater {
                 id: appRepeater
                 model: root.visibleApps
@@ -372,7 +459,8 @@ PanelWindow {
                     id: appDelegate
                     required property int index
                     required property var modelData
-                    property real distance: Math.abs((dockRow.x + appDelegate.x + appDelegate.width / 2) - root.pointerX)
+                    // Use the unexpanded pitch center: reading width here feeds the hover-driven width binding back into itself.
+                    property real distance: Math.abs((dockRow.x + appDelegate.x + root.basePitch / 2) - root.pointerX)
                     property real influence: root.pointerInside
                         ? Math.exp(-Math.pow(distance / 62, 2)) : 0
                     property real iconScale: 1 + 0.68 * influence
@@ -481,40 +569,6 @@ PanelWindow {
                 }
             }
 
-            Item {
-                width: 40
-                height: dockRow.height
-
-                Rectangle {
-                    anchors.left: parent.left
-                    anchors.leftMargin: 3
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 1
-                    height: 38
-                    color: Qt.rgba(root.glassEdge.r, root.glassEdge.g, root.glassEdge.b, 0.22)
-                }
-
-                Text {
-                    anchors.centerIn: parent
-                    text: "⌄"
-                    color: root.foreground
-                    font.pixelSize: 18
-                    opacity: 0.88
-                }
-
-                TapHandler {
-                    acceptedButtons: Qt.LeftButton
-                    onTapped: {
-                        root.groupsOpen = !root.groupsOpen
-                        if (root.groupsOpen) {
-                            root.selectedCategory = "All"
-                            root.reveal()
-                        }
-                        else
-                            hideTimer.restart()
-                    }
-                }
-            }
         }
 
         // The expandable application shelf is a compact grid, independent of

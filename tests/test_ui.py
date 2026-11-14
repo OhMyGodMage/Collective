@@ -178,6 +178,11 @@ Item {
     property var recordedCommands: Quickshell.commands
     Rectangle { anchors.fill: parent; color: "#242630" }
     Settings { id: settings; objectName: "settings" }
+    Settings {
+        id: monitorSettings; objectName: "monitorSettings"
+        globalSettingsOwner: settings
+        screenName: "DP-2"
+    }
     QtObject {
         id: stats; objectName: "stats"
         property real cpuUsage: 19
@@ -321,7 +326,7 @@ class UI(unittest.TestCase):
         self.view.show()
         QTest.qWait(30)
         self.engine = self.view.engine()
-        for name in ['drawer', 'settings', 'bar', 'stats', 'profileSwitcher', 'audioPanel', 'audioOutput', 'audioInput', 'systemCpuCard', 'systemRamCard', 'systemGpuCard', 'systemVramCard', 'collectiveRuntime', 'compositorState', 'windowContext', 'configurationLab', 'workspaceRail', 'workspaceEnhancer', 'globalSettingsFile']:
+        for name in ['drawer', 'settings', 'bar', 'stats', 'profileSwitcher', 'audioPanel', 'audioOutput', 'audioInput', 'systemCpuCard', 'systemRamCard', 'systemGpuCard', 'systemVramCard', 'collectiveRuntime', 'compositorState', 'windowContext', 'configurationLab', 'workspaceRail', 'workspaceEnhancer', 'globalSettingsFile', 'monitorSettings']:
             obj = self.view.rootObject().findChild(QObject, name)
             self.assertIsNotNone(obj, name)
             self.engine.globalObject().setProperty(name, self.engine.newQObject(obj))
@@ -337,6 +342,44 @@ class UI(unittest.TestCase):
         self.view.deleteLater()
         QTest.qWait(10)
         self.assertEqual(errors, [])
+
+    def test_monitor_settings_reuse_the_single_global_file_watcher(self):
+        global_files = self.view.rootObject().findChildren(QObject, "globalSettingsFile")
+        shared_files = self.view.rootObject().findChildren(QObject, "sharedGlobalSettingsFile")
+        self.assertEqual(len(global_files), 1)
+        self.assertEqual(len(shared_files), 1)
+        self.assertTrue(bool(global_files[0].property("watchChanges")))
+        self.assertFalse(bool(shared_files[0].property("watchChanges")))
+        self.assertTrue(self.js("monitorSettings.globalSettingsOwner === settings"))
+
+    def test_monitor_settings_inherit_global_values_and_override_locally(self):
+        global_files = self.view.rootObject().findChildren(QObject, "globalSettingsFile")
+        global_file = next(item for item in global_files if bool(item.property("watchChanges")))
+        monitor_files = self.view.rootObject().findChildren(QObject, "monitorSettingsFile")
+        monitor_file = next(item for item in monitor_files if "DP-2" in str(item.property("path")))
+
+        global_file.setProperty("stored", json.dumps({"interface": {"scene": "gaming"}}))
+        monitor_file.setProperty("stored", "{}")
+        self.js("settings.reloadSettings()")
+        QTest.qWait(10)
+        self.assertEqual(self.js("settings.sceneMode"), "gaming")
+        self.assertEqual(self.js("monitorSettings.sceneMode"), "gaming")
+
+        monitor_file.setProperty("stored", json.dumps({"interface": {"scene": "media"}}))
+        self.js("monitorSettings.reloadSettings()")
+        self.assertEqual(self.js("settings.sceneMode"), "gaming")
+        self.assertEqual(self.js("monitorSettings.sceneMode"), "media")
+
+    def test_per_output_settings_writes_delegate_to_global_owner(self):
+        global_files = self.view.rootObject().findChildren(QObject, "globalSettingsFile")
+        global_file = next(item for item in global_files if bool(item.property("watchChanges")))
+        global_file.setProperty("stored", "{}")
+
+        self.js('monitorSettings.writeGlobalSetting("stage", "enabled", false)')
+        stored = json.loads(global_file.property("stored"))
+        self.assertIs(stored["stage"]["enabled"], False)
+        self.assertFalse(self.js("settings.settingsWriting || monitorSettings.settingsWriting"))
+        self.assertEqual(self.js("monitorSettings.settingsWriteError"), "")
 
     def test_all_drawers_and_small_output(self):
         for kind in ['hub', 'storage', 'system', 'audio', 'media', 'profile', 'calendar', 'connectivity', 'lab']:

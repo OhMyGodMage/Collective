@@ -42,11 +42,16 @@ def test_repo_owned_runtime_helpers_resolve_from_active_shell_root() -> None:
 
 def test_candidate_settings_and_wallpaper_cache_support_overrides() -> None:
     settings = (ROOT / "services/Settings.qml").read_text(encoding="utf-8")
+    shell = (ROOT / "shell.qml").read_text(encoding="utf-8")
     palette = (ROOT / "services/WallpaperPalette.qml").read_text(encoding="utf-8")
     indexer = (ROOT / "scripts/wallpaper-index.py").read_text(encoding="utf-8")
 
     assert 'Quickshell.env("COLLECTIVE_SETTINGS_DIR")' in settings
-    assert 'path: root.settingsRoot + "/bar.json"' in settings
+    assert 'path: root.globalSettingsOwner ? "/dev/null" : root.settingsRoot + "/bar.json"' in settings
+    assert 'watchChanges: !root.globalSettingsOwner' in settings
+    assert 'path: root.monitorSettingsPath.length > 0 ? root.monitorSettingsPath : "/dev/null"' in settings
+    assert 'id: globalSettings\n        useMonitorOverride: false' in shell
+    assert 'globalSettingsOwner: globalSettings' in shell
     assert 'Quickshell.env("COLLECTIVE_SETTINGS_DIR")' in palette
     assert 'Quickshell.env("COLLECTIVE_CACHE_DIR")' in palette
     assert 'os.environ.get("COLLECTIVE_CACHE_DIR", "")' in indexer

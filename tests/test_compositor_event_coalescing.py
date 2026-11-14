@@ -113,6 +113,71 @@ def test_later_event_after_quiet_window_causes_a_new_snapshot(capsys):
     capsys.readouterr()
 
 
+def test_sustained_events_trigger_snapshots_within_maximum_latency(capsys):
+    bridge = load_bridge()
+    clock = FakeClock()
+    notifications = ScheduledNotifications(clock, [
+        (time, event()) for time in [i / 50 for i in range(17)]
+    ] + [(0.350, ended())])
+    backend = FakeBackend()
+
+    bridge.consume_event_notifications(
+        backend, "", notifications,
+        quiet_window=0.050, max_latency=0.100,
+        monotonic=clock.monotonic,
+    )
+
+    # Continuous events cannot keep extending a single trailing debounce forever.
+    assert backend.snapshot_calls == 4
+    assert clock.now == pytest.approx(0.350)
+    capsys.readouterr()
+
+
+def test_queue_pressure_preserves_batch_start_for_maximum_latency(capsys):
+    bridge = load_bridge()
+    clock = FakeClock()
+    bounded = queue.Queue(maxsize=1)
+
+    # Simulate the reader replacing its queued marker while the consumer is
+    # delayed by other work. The queue stays bounded at one event marker.
+    for timestamp in (0.000, 0.020, 0.040, 0.060):
+        clock.now = timestamp
+        bridge._notify_backend_event(bounded, monotonic=clock.monotonic)
+        assert bounded.qsize() <= 1
+
+    marker = bounded.get_nowait()
+    assert marker == ("event", (0.000, 0.060))
+
+    # The consumer resumes at 200 ms, after the 100 ms maximum deadline.
+    # It must flush at its first opportunity instead of restarting the
+    # maximum-latency clock from the most recent queued event.
+    clock.now = 0.200
+    notifications = ScheduledNotifications(clock, [
+        (0.200, marker),
+        (0.300, ended()),
+    ])
+
+    class TimedBackend(FakeBackend):
+        def __init__(self):
+            super().__init__()
+            self.snapshot_times = []
+
+        def snapshot(self):
+            self.snapshot_times.append(clock.now)
+            return super().snapshot()
+
+    backend = TimedBackend()
+    bridge.consume_event_notifications(
+        backend, "", notifications,
+        quiet_window=0.050, max_latency=0.100,
+        monotonic=clock.monotonic,
+    )
+
+    assert backend.snapshot_calls == 1
+    assert backend.snapshot_times == [pytest.approx(0.200)]
+    capsys.readouterr()
+
+
 def test_idle_event_stream_does_not_poll_snapshots(capsys):
     bridge = load_bridge()
     clock = FakeClock()

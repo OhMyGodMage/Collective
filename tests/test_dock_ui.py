@@ -35,6 +35,22 @@ class DockIntegrationTests(unittest.TestCase):
         self.assertIn('writeGlobalSettings("dock", {pinned:', dock)
         self.assertIn("root.movePin(modelData.id, target.modelData.id)", dock)
 
+    def test_dock_builds_catalogue_and_window_indexes(self):
+        dock = (ROOT / "components/Dock.qml").read_text()
+        self.assertIn("property var catalogueById", dock)
+        self.assertIn("property var catalogueByIdentity", dock)
+        self.assertIn("property var windowsByIdentity", dock)
+        self.assertIn("property var windowsByAppId", dock)
+        self.assertNotIn("root.catalogue.find(item => item && item.id === pins[i])", dock)
+        self.assertNotIn("root.windowsOnScreen.filter(win => {", dock)
+
+    def test_app_menu_is_left_aligned_with_a_nine_dot_grid_and_right_divider(self):
+        dock = (ROOT / "components/Dock.qml").read_text()
+        self.assertLess(dock.index("id: appMenuButton"), dock.index("id: appRepeater"))
+        self.assertIn("model: 9", dock)
+        self.assertIn("anchors.right: parent.right", dock)
+        self.assertNotIn('text: "⌄"', dock)
+
     def test_hover_magnification_and_category_groups_are_present(self):
         dock = (ROOT / "components/Dock.qml").read_text()
         self.assertIn("property real influence:", dock)
@@ -42,6 +58,11 @@ class DockIntegrationTests(unittest.TestCase):
         self.assertIn("root.groupedCatalogue", dock)
         self.assertIn("root.selectedCategory", dock)
         self.assertIn("DragHandler", dock)
+
+    def test_hover_distance_uses_stable_center_without_width_feedback(self):
+        dock = (ROOT / "components/Dock.qml").read_text()
+        self.assertIn("dockRow.x + appDelegate.x + root.basePitch / 2", dock)
+        self.assertNotIn("appDelegate.width / 2) - root.pointerX", dock)
 
 
 if __name__ == "__main__":
