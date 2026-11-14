@@ -27,9 +27,9 @@ DrawerPage {
             spacing: root.theme.drawer.smallGap
             Repeater {
                 model: [
-                    {key: "power-saver", label: "Power saver", icon: root.theme.drawer.icons.saver},
-                    {key: "balanced", label: "Balanced", icon: root.theme.drawer.icons.balanced},
-                    {key: "performance", label: "Performance", icon: root.theme.drawer.icons.performance}
+                    {key: "power-saver", label: "Desktop", icon: root.theme.drawer.icons.saver},
+                    {key: "balanced", label: "Gaming", icon: root.theme.drawer.icons.balanced},
+                    {key: "performance", label: "Benchmark", icon: root.theme.drawer.icons.performance}
                 ]
                 delegate: ActionTile {
                     required property var modelData
