@@ -16,6 +16,7 @@ def test_window_switcher_controller_uses_bounded_event_driven_focus_history():
         "function rememberWindow(id)",
         "function recordFocus(id)",
         "function seedHistory()",
+        "root.focusHistory.filter(key => live.indexOf(key) >= 0)",
         "function pruneHistory()",
         "function relativeSlot(id)",
         "function cycle(delta)",
