@@ -59,6 +59,11 @@ class DockIntegrationTests(unittest.TestCase):
         self.assertIn("root.selectedCategory", dock)
         self.assertIn("DragHandler", dock)
 
+    def test_hover_distance_uses_stable_center_without_width_feedback(self):
+        dock = (ROOT / "components/Dock.qml").read_text()
+        self.assertIn("dockRow.x + appDelegate.x + root.basePitch / 2", dock)
+        self.assertNotIn("appDelegate.width / 2) - root.pointerX", dock)
+
 
 if __name__ == "__main__":
     unittest.main()
