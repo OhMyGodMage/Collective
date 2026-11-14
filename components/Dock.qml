@@ -36,7 +36,7 @@ PanelWindow {
     readonly property bool autoHidden: hideTimerTriggered
     property bool hideTimerTriggered: false
     readonly property real dockWidth: Math.max(108, Math.min(root.width - 32,
-        64 + root.visibleApps.length * (root.basePitch + (root.pointerInside ? 12 : 0))))
+        104 + root.visibleApps.length * (root.basePitch + (root.pointerInside ? 12 : 0))))
     readonly property real dockX: (root.width - root.dockWidth) / 2
     readonly property real popoutWidth: Math.min(root.width - 32, Math.max(340, Math.min(620, root.catalogue.length * 52)))
     readonly property real popoutX: (root.width - root.popoutWidth) / 2
@@ -547,7 +547,7 @@ PanelWindow {
 
                 Rectangle {
                     anchors.left: parent.left
-                    anchors.rightMargin: 3
+                    anchors.leftMargin: 3
                     anchors.verticalCenter: parent.verticalCenter
                     width: 1
                     height: 38

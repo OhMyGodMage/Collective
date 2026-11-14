@@ -49,6 +49,7 @@ class DockIntegrationTests(unittest.TestCase):
         self.assertGreater(dock.index("id: appMenuButton"), dock.index("id: appRepeater"))
         self.assertIn("model: 9", dock)
         self.assertIn("anchors.left: parent.left", dock)
+        self.assertIn("anchors.leftMargin: 3", dock)
         self.assertNotIn('text: "⌄"', dock)
 
     def test_hover_magnification_and_category_groups_are_present(self):
