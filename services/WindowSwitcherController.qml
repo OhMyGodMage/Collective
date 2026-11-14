@@ -82,7 +82,8 @@ QtObject {
             ? String(screens[0].name || "") : "")
         root.seedHistory()
         const focused = root.compositor ? Number(root.compositor.focusedWindowId) : -1
-        root.selectedWindowId = focused >= 0 ? focused
+        const focusedWindow = root.orderedWindows.find(win => Number(win.id) === focused) || null
+        root.selectedWindowId = focusedWindow ? focusedWindow.id
             : (root.orderedWindows.length > 0 ? root.orderedWindows[0].id : -1)
         if (root.stageController && root.stageController.visible)
             root.stageController.close()
