@@ -27,6 +27,7 @@ PanelWindow {
     // Stage lives in a sibling full-output overlay, but ShellSurface still needs
     // its modal lifetime so bar/search do not reappear mid-close animation.
     property bool stageOverlayActive: false
+    property bool windowSwitcherActive: false
     property real stageTransitionProgress: 0
     readonly property bool stageOwnsInput: root.stageOverlayActive
         || (!!stageController && stageController.outputName === screenName && stageController.visible)
@@ -38,10 +39,12 @@ PanelWindow {
     readonly property bool shellScreenshotSupported:
         !!root.compositor && root.compositor.supportsScreenshotBridge === true
     readonly property bool modalShellOwnsKeyboard:
-        (topDrawer.windowVisible || searchDrawer.open) && !root.stageOwnsInput
+        (topDrawer.windowVisible || searchDrawer.open) && !root.stageOwnsInput && !root.windowSwitcherActive
     property bool screenshotBridgeActive: false
 
     readonly property real shellMorphOpacity: {
+        if (root.windowSwitcherActive)
+            return 0
         if (!root.stageOwnsInput)
             return 1
         const p = Math.max(0, Math.min(1, Number(root.stageTransitionProgress || 0)))
@@ -122,10 +125,10 @@ PanelWindow {
 
     // Match the existing modal drawer policy: while Search is open, clicks outside
     // its visible shape are delivered to this shell surface rather than the client.
-    readonly property bool shellOutsideClickModal: topDrawer.windowVisible || searchDrawer.windowVisible
+    readonly property bool shellOutsideClickModal: topDrawer.windowVisible || searchDrawer.windowVisible || root.windowSwitcherActive
     // The independent Dock surface yields while any shell-owned modal surface
     // or Stage is active, preventing overlapping pointer/keyboard ownership.
-    readonly property bool dockSuppressed: root.stageOwnsInput || searchDrawer.windowVisible || topDrawer.windowVisible
+    readonly property bool dockSuppressed: root.stageOwnsInput || root.windowSwitcherActive || searchDrawer.windowVisible || topDrawer.windowVisible
 
     mask: Region {
         id: interactiveRegions
@@ -509,7 +512,7 @@ PanelWindow {
     MouseArea {
         id: drawerDismissArea
         anchors.fill: parent
-        enabled: topDrawer.windowVisible && !root.stageOwnsInput
+        enabled: topDrawer.windowVisible && !root.stageOwnsInput && !root.windowSwitcherActive
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
 
         onPressed: event => {
@@ -525,7 +528,7 @@ PanelWindow {
 
     Collective.Bar {
         id: bar
-        enabled: !root.stageOwnsInput
+        enabled: !root.stageOwnsInput && !root.windowSwitcherActive
         opacity: root.shellMorphOpacity
         x: 0
         y: 0
@@ -572,7 +575,7 @@ PanelWindow {
         id: searchOutsideDismiss
         anchors.fill: parent
         z: -1
-        visible: searchDrawer.windowVisible && !topDrawer.windowVisible && !root.stageOwnsInput
+        visible: searchDrawer.windowVisible && !topDrawer.windowVisible && !root.stageOwnsInput && !root.windowSwitcherActive
         enabled: visible
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
         onClicked: searchDrawer.closeDrawer()
@@ -580,11 +583,18 @@ PanelWindow {
 
     SearchDrawer {
         id: searchDrawer
-        enabled: !root.stageOwnsInput
+        enabled: !root.stageOwnsInput && !root.windowSwitcherActive
         opacity: root.shellMorphOpacity
         theme: bar
         topDrawer: topDrawer
         deformationMatrix: searchBlob.deformMatrix
+    }
+
+    onWindowSwitcherActiveChanged: {
+        if (root.windowSwitcherActive) {
+            topDrawer.closeHost()
+            searchDrawer.closeDrawer()
+        }
     }
 
     Connections {
