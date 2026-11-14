@@ -7,6 +7,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(sys.argv[1] if len(sys.argv) > 1 else Path(__file__).resolve().parents[1]).resolve()
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from versioning import is_valid_version
 
 def contains_identity_token(source: str, token: str) -> bool:
     """Match QML id tokens exactly; text markers remain ordinary substrings."""
@@ -179,9 +181,13 @@ if "onWallpaperHubMaterialChanged" not in corner:
     raise SystemExit("v4.16.23 live wallpaper body-palette invalidation is missing")
 
 manifest_current = json.loads((ROOT / "collective-release.json").read_text())
+release_version = manifest_current.get("version", "")
+audit_version = manifest_current.get("auditBaseline", release_version)
+if not is_valid_version(release_version) or not is_valid_version(audit_version):
+    raise SystemExit("release version or auditBaseline is not valid SemVer")
 bar_current = (ROOT / "Bar.qml").read_text()
 surface_current = (ROOT / "components/ShellSurface.qml").read_text()
-if manifest_current.get("version") == "4.16.20":
+if audit_version == "4.16.20":
     for fragment in [
         "readonly property real frameWrapUpperX: -1.0",
         "readonly property real frameWrapLowerWidth: 27.5",

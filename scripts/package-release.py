@@ -14,6 +14,8 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from versioning import is_valid_version
 NATIVE_PATHS = (
     Path("Collective/Media/libcollective_mediaplugin.so"),
     Path("Collective/Media/qmldir"),
@@ -103,7 +105,7 @@ def main() -> int:
     except (OSError, json.JSONDecodeError) as error:
         raise SystemExit(f"cannot read collective-release.json: {error}") from error
     version = str(manifest.get("version", "")).strip()
-    if not version or not re.fullmatch(r"[0-9A-Za-z][0-9A-Za-z.+-]*", version):
+    if not is_valid_version(version):
         raise SystemExit(f"invalid release version in collective-release.json: {version!r}")
 
     commit = git("rev-parse", "HEAD")

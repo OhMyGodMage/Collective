@@ -1,5 +1,6 @@
 {
-  "version": "4.17.4",
+  "version": "0.1.0",
+  "auditBaseline": "4.17.4",
   "architecture": 2,
   "stage": {
     "kind": "qml-domain",

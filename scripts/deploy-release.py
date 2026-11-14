@@ -17,6 +17,7 @@ import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from deploy_payload import collect_payload as collect_runtime_payload, sha256_file
+from versioning import is_valid_version
 
 
 def fail(message: str) -> None:
@@ -128,7 +129,7 @@ def load_payload(path: Path | tuple[dict, dict[str, bytes]]) -> tuple[dict, dict
         expected_id = f"collective-{release_version}-{source_commit[:12]}"
         working_digest = manifest.get("workingTreeDigest")
         expected_release_id = expected_id if working_digest is None else expected_id + "-wt-" + str(working_digest)
-        if (not re.fullmatch(r"[A-Za-z0-9.+-]+", release_version)
+        if (not is_valid_version(release_version)
                 or not re.fullmatch(r"[0-9a-f]{40}", source_commit)
                 or (working_digest is not None and not re.fullmatch(r"[0-9a-f]{64}", str(working_digest)))
                 or manifest.get("architecture") != "x86_64"

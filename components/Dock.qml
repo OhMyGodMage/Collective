@@ -407,50 +407,6 @@ PanelWindow {
             spacing: 0
             Behavior on x { NumberAnimation { duration: root.motionSpatial; easing.type: Easing.OutCubic } }
 
-            Item {
-                id: appMenuButton
-                width: 40
-                height: dockRow.height
-
-                Grid {
-                    anchors.centerIn: parent
-                    columns: 3
-                    spacing: 3
-                    Repeater {
-                        model: 9
-                        delegate: Rectangle {
-                            width: 3
-                            height: 3
-                            radius: 1.5
-                            color: root.foreground
-                            opacity: 0.88
-                        }
-                    }
-                }
-
-                Rectangle {
-                    anchors.right: parent.right
-                    anchors.rightMargin: 3
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 1
-                    height: 38
-                    color: Qt.rgba(root.glassEdge.r, root.glassEdge.g, root.glassEdge.b, 0.22)
-                }
-
-                TapHandler {
-                    acceptedButtons: Qt.LeftButton
-                    onTapped: {
-                        root.groupsOpen = !root.groupsOpen
-                        if (root.groupsOpen) {
-                            root.selectedCategory = "All"
-                            root.reveal()
-                        } else {
-                            hideTimer.restart()
-                        }
-                    }
-                }
-            }
-
             Repeater {
                 id: appRepeater
                 model: root.visibleApps
@@ -568,6 +524,51 @@ PanelWindow {
                     }
                 }
             }
+            Item {
+                id: appMenuButton
+                width: 40
+                height: dockRow.height
+
+                Grid {
+                    anchors.centerIn: parent
+                    columns: 3
+                    spacing: 3
+                    Repeater {
+                        model: 9
+                        delegate: Rectangle {
+                            width: 3
+                            height: 3
+                            radius: 1.5
+                            color: root.foreground
+                            opacity: 0.88
+                        }
+                    }
+                }
+
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.rightMargin: 3
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 1
+                    height: 38
+                    color: Qt.rgba(root.glassEdge.r, root.glassEdge.g, root.glassEdge.b, 0.22)
+                }
+
+                TapHandler {
+                    acceptedButtons: Qt.LeftButton
+                    onTapped: {
+                        root.groupsOpen = !root.groupsOpen
+                        if (root.groupsOpen) {
+                            root.selectedCategory = "All"
+                            root.reveal()
+                        } else {
+                            hideTimer.restart()
+                        }
+                    }
+                }
+            }
+
+
 
         }
 

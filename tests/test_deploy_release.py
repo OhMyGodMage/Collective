@@ -40,8 +40,8 @@ def make_payload(path: Path) -> Path:
     ]
     manifest = {
         "schema": 1,
-        "releaseId": "collective-4.17.5-" + "b" * 12,
-        "releaseVersion": "4.17.5",
+        "releaseId": "collective-0.1.0-" + "b" * 12,
+        "releaseVersion": "0.1.0",
         "sourceCommit": "b" * 40,
         "architecture": "x86_64",
         "sourceArchiveSha256": "c" * 64,
@@ -189,7 +189,7 @@ def test_check_is_read_only_and_reports_predecessor(tmp_path: Path, capsys) -> N
 
     manifest, files, created, state, predecessor = deploy.check(payload, target, transactions)
 
-    assert manifest["releaseVersion"] == "4.17.5"
+    assert manifest["releaseVersion"] == "0.1.0"
     assert set(files) == {"shell.qml", "components/NewComponent.qml"}
     assert created == ["components"]
     assert predecessor.startswith("unmanaged-")
