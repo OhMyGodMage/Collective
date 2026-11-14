@@ -54,6 +54,19 @@ ShellRoot {
     // resolution otherwise lets `stageController: stageController` self-bind,
     // leaving the surface disconnected from the real controller.
     StageController { id: stageControllerObject; compositor: compositorState; settings: globalSettings; notificationSource: notificationBridge }
+
+    WindowSwitcherController {
+        id: windowSwitcherController
+        compositor: compositorState
+        stageController: stageControllerObject
+        wallpaperPicker: wallpaperPickerController
+    }
+    IpcHandler {
+        target: "window-switcher"
+        function toggle() { windowSwitcherController.toggle() }
+        function open() { windowSwitcherController.openOverview() }
+        function close() { windowSwitcherController.close() }
+    }
     IpcHandler {
         target: "stage"
         function toggle() {
@@ -113,6 +126,8 @@ ShellRoot {
                 compositor: compositorState
                 stageController: stageControllerObject
                 stageOverlayActive: stageSurface.stageOwnsInput
+                windowSwitcherActive: windowSwitcherController.open
+                    && windowSwitcherController.targetScreenName === String(screenScope.modelData ? screenScope.modelData.name || "" : "")
                 stageTransitionProgress: stageSurface.transitionProgress
                 stats: systemStats
                 quickSettings: quickSettingsState
@@ -127,6 +142,8 @@ ShellRoot {
                 theme: shellSurface.stageTheme
                 screenName: screenScope.modelData ? String(screenScope.modelData.name || "") : ""
                 suppressed: shellSurface.dockSuppressed
+                    || (windowSwitcherController.open
+                        && windowSwitcherController.targetScreenName === String(screenScope.modelData ? screenScope.modelData.name || "" : ""))
                     || (wallpaperPickerController.open
                         && wallpaperPickerController.targetScreenName === String(screenScope.modelData ? screenScope.modelData.name || "" : ""))
             }
@@ -144,6 +161,12 @@ ShellRoot {
                 screenTarget: screenScope.modelData
                 screenName: screenScope.modelData ? String(screenScope.modelData.name || "") : ""
                 controller: wallpaperPickerController
+                theme: shellSurface.stageTheme
+            }
+            WindowSwitcherOverlay {
+                screenTarget: screenScope.modelData
+                screenName: screenScope.modelData ? String(screenScope.modelData.name || "") : ""
+                controller: windowSwitcherController
                 theme: shellSurface.stageTheme
             }
         }
