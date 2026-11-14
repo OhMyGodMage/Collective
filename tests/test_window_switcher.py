@@ -24,6 +24,7 @@ def test_window_switcher_controller_uses_bounded_event_driven_focus_history():
         "onWindowOpenedEvent",
         "onWindowClosedEvent",
         "onWindowFocusEvent",
+        "onWorkspaceActivatedEvent",
         ".slice(0, 64)",
     ):
         assert marker in controller, marker
