@@ -14,8 +14,9 @@ Capsule {
     property bool profileObserved: false
 
     function profileLabel(profile) {
-        return profile === "performance" ? "Performance"
-            : profile === "power-saver" ? "Power saver" : "Balanced"
+        return profile === "power-saver" ? "Desktop"
+            : profile === "balanced" ? "Gaming"
+            : profile === "performance" ? "Benchmark" : "Unknown"
     }
 
     function moduleCenterX() {
@@ -74,10 +75,10 @@ Capsule {
     drawerKind: "profile"
     maximumWidth: 154
     text: profileIcon(stats.powerProfile) + (root.contextVisible
-        ? "  " + (stats.powerProfile === "power-saver" ? "Power saver"
-            : stats.powerProfile === "performance" ? "Performance" : "Balanced")
+        ? "  " + root.profileLabel(stats.powerProfile)
         : "")
-    tooltipText: "Power profile: " + stats.powerProfile + "\nClick to choose · scroll to cycle"
+    tooltipText: "Power profile: " + root.profileLabel(stats.powerProfile)
+        + "\nClick to choose · scroll to cycle"
 
     // Gold distinguishes the selected power profile from the white module glyphs.
     active: true
