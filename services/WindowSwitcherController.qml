@@ -171,5 +171,13 @@ QtObject {
         function onWindowFocusEvent(id, appId, title) {
             root.recordFocus(id)
         }
+
+        function onWorkspaceActivatedEvent(id, output, index, focused) {
+            if (!root.open || String(output || "") !== root.targetScreenName)
+                return
+            const rows = root.orderedWindows.filter(win => Number(win.workspace_id) === Number(id))
+            const next = rows.find(win => win.is_focused) || rows[0] || null
+            root.selectedWindowId = next ? next.id : -1
+        }
     }
 }
