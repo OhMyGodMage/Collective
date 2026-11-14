@@ -29,6 +29,7 @@ def test_window_switcher_controller_uses_bounded_event_driven_focus_history():
         ".slice(0, 64)",
     ):
         assert marker in controller, marker
+    assert "import Quickshell" in controller
     assert "Timer {" not in controller
     assert "setInterval(" not in controller
 
@@ -52,6 +53,9 @@ def test_window_switcher_overlay_is_exclusive_and_supports_requested_controls():
         "Behavior on x",
         "Behavior on y",
         "Behavior on scale",
+        "readonly property bool reducedMotion:",
+        "NumberAnimation {",
+        "root.revealProgress",
         "FOCUS TARGET",
         "RECENT WINDOW",
         "No open windows",
