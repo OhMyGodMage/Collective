@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 
 // Event-driven window-switcher state. The compositor snapshot remains the
 // authority for window/workspace data; this controller owns only navigation.
