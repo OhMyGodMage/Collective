@@ -167,7 +167,7 @@ PanelWindow {
             }
             width: root.cardWidth
             height: root.cardHeight
-            x: root.width / 2 - width / 2 + slot * width * 0.78
+            x: root.width / 2 - width / 2 + slot * width * 0.58
             y: root.height * 0.45 - height / 2 + depth * 24
             scale: selected ? 1 : depth === 1 ? 0.88 : depth === 2 ? 0.76 : 0.66
             opacity: selected ? 1 : depth === 1 ? 0.78 : depth === 2 ? 0.48 : 0.22
