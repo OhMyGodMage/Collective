@@ -396,6 +396,11 @@
     "stageStatusHeaderAdaptiveWidth": 1,
     "stageMediaTakeoverReturnPageRestored": 1,
     "stageMediaSessionOriginTracking": 1,
-    "wallpaperPickerTiffSupport": 1
+    "wallpaperPickerTiffSupport": 1,
+    "windowSwitcherOverview": 1,
+    "windowSwitcherFocusHistory": 1,
+    "windowSwitcherSpatialCards": 1,
+    "windowSwitcherWorkspaceRail": 1,
+    "windowSwitcherExclusiveKeyboard": 1
   }
 }
