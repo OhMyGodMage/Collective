@@ -248,7 +248,7 @@ PanelWindow {
                         font.weight: Font.DemiBold
                         font.letterSpacing: 1.2
                         elide: Text.ElideRight
-                        width: Math.max(40, parent.width - 160)
+                        width: Math.max(40, parent.width - 190)
                     }
                     Item { width: 1; height: 1 }
                     Rectangle {
@@ -336,7 +336,7 @@ PanelWindow {
                     Item { width: 1; height: 1 }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: "WINDOW  " + String(card.index + 1).padStart(2, "0")
+                        text: "WINDOW  " + ("0" + String(card.index + 1)).slice(-2)
                         color: root.mutedColor
                         font.family: root.fontFamily
                         font.pixelSize: 9
