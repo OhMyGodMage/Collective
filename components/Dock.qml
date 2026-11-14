@@ -459,7 +459,8 @@ PanelWindow {
                     id: appDelegate
                     required property int index
                     required property var modelData
-                    property real distance: Math.abs((dockRow.x + appDelegate.x + appDelegate.width / 2) - root.pointerX)
+                    // Use the unexpanded pitch center: reading width here feeds the hover-driven width binding back into itself.
+                    property real distance: Math.abs((dockRow.x + appDelegate.x + root.basePitch / 2) - root.pointerX)
                     property real influence: root.pointerInside
                         ? Math.exp(-Math.pow(distance / 62, 2)) : 0
                     property real iconScale: 1 + 0.68 * influence
