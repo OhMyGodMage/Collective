@@ -48,7 +48,8 @@ QtObject {
     function seedHistory() {
         const rows = root.compositor && Array.isArray(root.compositor.windows)
             ? root.compositor.windows : []
-        let next = []
+        const live = rows.filter(win => win && win.id !== undefined).map(win => String(win.id))
+        let next = root.focusHistory.filter(key => live.indexOf(key) >= 0)
         for (const win of rows) {
             if (win && win.id !== undefined) {
                 const key = String(win.id)
