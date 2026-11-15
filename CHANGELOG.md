@@ -4,7 +4,7 @@ This is a concise index of recorded release notes, not an exhaustive list of eve
 
 ## Candidate version line
 
-- **v0.1.0 (candidate)** — Starts the reset Semantic Versioning line. Includes the Collective-native window overview, Dock application-menu relocation, strict SemVer validation, Theme Studio with persistent wallpaper-palette RGB tuning and a plum/gold default theme, and refined drawer scrolling. This candidate is not merged, released, or deployed.
+- **v0.1.0 (candidate)** — Starts the reset Semantic Versioning line. Includes the Collective-native window overview, Dock application-menu relocation, and strict SemVer validation for release packaging and deployment. This candidate is not merged, released, or deployed.
 
 ## Versioning policy
 
