@@ -22,7 +22,14 @@ QtObject {
             if (!target || root.open || !root.compositor)
                 return
             root.pendingWorkspaceFocus = null
-            root.compositor.focusWorkspace(target.output, target.index)
+            const rows = root.compositor.workspacesForOutput
+                ? root.compositor.workspacesForOutput(target.output) : []
+            const active = rows.find(workspace =>
+                workspace && (workspace.is_focused || workspace.is_active))
+            const activeIndex = active ? Number(active.idx !== undefined
+                ? active.idx : (active.index !== undefined ? active.index : active.id)) : -1
+            if (activeIndex !== Number(target.index))
+                root.compositor.focusWorkspace(target.output, target.index)
         }
     }
 
