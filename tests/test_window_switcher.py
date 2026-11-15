@@ -89,7 +89,7 @@ def test_window_switcher_overlay_uses_hyprland_previews_and_workspace_carousel()
         "readonly property real aspectRatio:",
         "Flow {",
         "cardHeightBase: 236",
-        "border.width: card.selected ? 3 : 1",
+        "border.width: card.selected ? 1.25 : 0.75",
         "id: workspaceCarousel",
         "height: 370",
         "Math.min(620, Math.max(340, width * 0.36))",
@@ -97,6 +97,7 @@ def test_window_switcher_overlay_uses_hyprland_previews_and_workspace_carousel()
         "readonly property real ringRadiusX:",
         "readonly property real ringRadiusY:",
         "readonly property real visualScale:",
+        "distance === 0 ? 1.08",
         "property int previewOffset: 0",
         "property int hoverDirection: 0",
         "interval: 520",
@@ -108,8 +109,10 @@ def test_window_switcher_overlay_uses_hyprland_previews_and_workspace_carousel()
         "if (nextOffset === workspaceCarousel.previewOffset)",
         "workspaceCard.index - base : 0",
         "workspaceCarousel.previewOffset",
-        "border.width: workspaceCard.distance === 0 ? 0.5 : 0.25",
-        "Qt.rgba(1, 1, 1, 0.035)",
+        "anchors.fill: parent",
+        "color: \"transparent\"",
+        "border.width: modelData.is_focused ? 1.0 : 0.75",
+        "Qt.rgba(1, 1, 1, 0.78)",
         "readonly property real sourceAspect:",
         "sourceSize.width / sourceSize.height",
         "readonly property real theta:",
@@ -130,6 +133,9 @@ def test_window_switcher_overlay_uses_hyprland_previews_and_workspace_carousel()
     assert "SHIFT + TAB" not in overlay
     assert "anchors.margins: -5" not in overlay
     assert "scale: selected" not in overlay
+    assert "root.mix(root.surfaceColor, root.accentColor, 0.14)" not in overlay
+    assert "color: root.accentColor\n                        opacity: workspaceCard.distance" not in overlay
+    assert "border.color: modelData.is_focused\n                                    ? root.accentColor" not in overlay
 
 
 def test_hyprland_window_activation_switches_workspace_first():
