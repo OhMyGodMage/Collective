@@ -19,7 +19,7 @@ Flickable {
     implicitHeight: contentHeight
     boundsBehavior: Flickable.StopAtBounds
     flickableDirection: Flickable.VerticalFlick
-    interactive: root.scrollEnabled && contentHeight > height
+    interactive: root.scrollEnabled && root.visible && contentHeight > height
     clip: true
     focus: visible && enabled
     Keys.onEscapePressed: event => {
@@ -94,7 +94,7 @@ Flickable {
             ? (root.contentY / (root.contentHeight - root.height))
                 * Math.max(0, root.height - 24 - height)
             : 0)
-        visible: root.scrollIndicatorEnabled && root.interactive
+        visible: root.visible && root.enabled && root.scrollIndicatorEnabled && root.interactive
 
         Behavior on y {
             NumberAnimation { duration: 90; easing.type: Easing.OutCubic }
