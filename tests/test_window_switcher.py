@@ -25,14 +25,7 @@ def test_window_switcher_controller_separates_focus_and_spatial_order():
         "function moveSelection(direction)",
         "function activateWindow(id)",
         "function activateWorkspace(workspace)",
-        "pendingWorkspaceFocus",
-        "workspaceFocusCommitTimer",
-        "root.workspaceFocusCommitTimer.restart()",
-        "root.compositor.focusWorkspace(target.output, target.index)",
-        "committing workspace",
-        "after closing overview",
-        "root.compositor.workspacesForOutput(target.output)",
-        "activeIndex !== Number(target.index)",
+        "root.compositor.focusWorkspace(output, index)",
         "wasAlreadyFocused",
         "onWindowOpenedEvent",
         "onWindowClosedEvent",
@@ -46,12 +39,11 @@ def test_window_switcher_controller_separates_focus_and_spatial_order():
     assert "Timer {" in controller
     workspace_activation = controller.split("function activateWorkspace(workspace)", 1)[1].split(
         "property var compositorConnections", 1)[0]
-    assert "root.pendingWorkspaceFocus = wasAlreadyFocused ? null" in workspace_activation
-    assert "root.close()" in workspace_activation
-    assert workspace_activation.index("root.pendingWorkspaceFocus = wasAlreadyFocused ? null") < workspace_activation.index("root.close()")
-    assert "root.compositor.focusWorkspace(" not in workspace_activation
-    assert "root.pendingWorkspaceFocus = null" in controller.split(
-        "function activateWindow(id)", 1)[1].split("function activateSelected()", 1)[0]
+    assert "if (!wasAlreadyFocused)" in workspace_activation
+    assert "return root.compositor.focusWorkspace(output, index)" in workspace_activation
+    assert "root.close()" not in workspace_activation
+    assert "pendingWorkspaceFocus" not in controller
+    assert "workspaceFocusCommitTimer" not in controller
     assert "setInterval(" not in controller
 
 
