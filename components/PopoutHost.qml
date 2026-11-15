@@ -41,14 +41,14 @@ Item {
             : kind === "profile" ? 376
             : kind === "connectivity" ? 390
             : kind === "audio" ? 390
-            : kind === "media" ? 540
-            : kind === "window" ? 536
+            : kind === "media" ? 420
+            : kind === "window" ? 440
             : kind === "calendar" ? 340
             : kind === "system" ? 376
             : kind === "storage" ? 344
             : kind === "theme" ? 400
             : 320
-        return root.compactDimension(value, 0.82, 260)
+        return kind === "window" ? value : root.compactDimension(value, 0.82, 260)
     }
 
     function heightFor(kind) {
@@ -58,13 +58,13 @@ Item {
             : kind === "connectivity" ? 640
             : kind === "audio" ? 640
             : kind === "media" ? 680
-            : kind === "window" ? 683
+            : kind === "window" ? 560
             : kind === "calendar" ? 390
             : kind === "system" ? 420
             : kind === "storage" ? 292
             : kind === "theme" ? 640
             : 220
-        return root.compactDimension(value, 0.78, 190)
+        return kind === "window" ? value : root.compactDimension(value, 0.78, 190)
     }
 
     readonly property real panelTop: theme ? theme.barHeight : 34
