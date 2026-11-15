@@ -216,6 +216,8 @@ QtObject {
     function activateWindow(id) {
         if (!root.compositor || !root.orderedWindows.some(win => Number(win.id) === Number(id)))
             return false
+        // Activating a window supersedes any staged workspace choice.
+        root.pendingWorkspaceFocus = null
         const accepted = root.compositor.focusWindow(id)
         if (accepted)
             root.close()
