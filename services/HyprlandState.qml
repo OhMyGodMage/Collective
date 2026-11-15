@@ -51,6 +51,7 @@ SnapshotCompositorState {
         // chaining focusmonitor, which can abort the switch on a monitor-name
         // mismatch.
         const selector = root.workspaceSelector(output, index)
+        console.info("Collective Hyprland: dispatching workspace", selector, "on", output)
         Quickshell.execDetached(["hyprctl", "dispatch", "workspace", selector])
         return true
     }
