@@ -20,6 +20,8 @@ AbstractButton {
     readonly property bool motionEnabled: !root.quietMotion
         && (!root.barTheme || !root.barTheme.settings
             || root.barTheme.settings.animationsEnabled !== false)
+    readonly property string customAnimationPath: root.barTheme && root.barTheme.settings
+        ? String(root.barTheme.settings.hubAnimationPath || "") : ""
 
     readonly property color chassisTone: root.shellAlert
         ? (root.barTheme ? root.barTheme.urgent : "#a74455")
@@ -64,8 +66,25 @@ AbstractButton {
     }
 
     contentItem: Item {
+        AnimatedImage {
+            id: customHubAnimation
+            x: 0
+            y: 0
+            width: 20
+            height: 20
+            source: root.customAnimationPath
+            sourceSize: Qt.size(96, 96)
+            fillMode: Image.PreserveAspectFit
+            smooth: true
+            cache: false
+            asynchronous: true
+            visible: root.customAnimationPath.length > 0 && status === Image.Ready
+            playing: visible && root.motionEnabled
+        }
+
         Canvas {
             id: portal
+            visible: !customHubAnimation.visible
             anchors.fill: parent
             antialiasing: true
 
@@ -426,7 +445,7 @@ AbstractButton {
         to: 6.28318530718
         duration: 18000
         loops: Animation.Infinite
-        running: root.visible && root.motionEnabled
+        running: root.visible && root.motionEnabled && !customHubAnimation.visible
     }
 
     NumberAnimation {
@@ -437,7 +456,7 @@ AbstractButton {
         to: 6.28318530718
         duration: 3200
         loops: Animation.Infinite
-        running: root.visible && root.motionEnabled
+        running: root.visible && root.motionEnabled && !customHubAnimation.visible
     }
 
     NumberAnimation {
@@ -448,7 +467,7 @@ AbstractButton {
         to: 6.28318530718
         duration: 4400
         loops: Animation.Infinite
-        running: root.visible && root.motionEnabled
+        running: root.visible && root.motionEnabled && !customHubAnimation.visible
     }
 
     HoldIndicator {
