@@ -134,8 +134,10 @@ def test_window_switcher_overlay_uses_hyprland_previews_and_workspace_carousel()
     assert "anchors.margins: -5" not in overlay
     assert "scale: selected" not in overlay
     assert "root.mix(root.surfaceColor, root.accentColor, 0.14)" not in overlay
-    assert "color: root.accentColor\n                        opacity: workspaceCard.distance" not in overlay
+    assert 'color: workspaceCard.distance === 0 ? root.accentColor' not in overlay
     assert "border.color: modelData.is_focused\n                                    ? root.accentColor" not in overlay
+    assert "height: 1.5\n                        color: root.accentColor" not in overlay
+    assert "color: root.mix(root.surfaceColor, \"#08070d\", 0.18)" not in overlay
 
 
 def test_hyprland_window_activation_switches_workspace_first():
