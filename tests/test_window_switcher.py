@@ -29,6 +29,8 @@ def test_window_switcher_controller_separates_focus_and_spatial_order():
         "workspaceFocusCommitTimer",
         "root.workspaceFocusCommitTimer.restart()",
         "root.compositor.focusWorkspace(target.output, target.index)",
+        "root.compositor.workspacesForOutput(target.output)",
+        "activeIndex !== Number(target.index)",
         "wasAlreadyFocused",
         "onWindowOpenedEvent",
         "onWindowClosedEvent",
