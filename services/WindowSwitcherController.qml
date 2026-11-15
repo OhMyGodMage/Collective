@@ -16,17 +16,34 @@ QtObject {
     property var focusHistory: []
     property var pendingWorkspaceFocus: null
 
+    readonly property bool handoffCurtainVisible: root.closing && !root.open
+
     property Timer workspaceFocusCommitTimer: Timer {
         interval: 220
         repeat: false
         onTriggered: {
-            const target = root.pendingWorkspaceFocus
-            if (!target || !root.closing || !root.compositor)
+            if (!root.pendingWorkspaceFocus || !root.closing)
                 return
-            // Keep the non-interactive overlay mapped until Hyprland has
-            // completed the final workspace dispatch. Unmapping it before
-            // dispatch completion lets layer-focus restoration win the race.
+            // First unmap the keyboard-interactive layer surface. A separate
+            // non-interactive curtain masks the compositor's focus restoration.
+            root.open = false
+            workspaceFocusDispatchTimer.restart()
+        }
+    }
+
+    property Timer workspaceFocusDispatchTimer: Timer {
+        interval: 100
+        repeat: false
+        onTriggered: {
+            const target = root.pendingWorkspaceFocus
+            if (!target || !root.closing || !root.compositor) {
+                root.open = true
+                root.closing = false
+                return
+            }
+            // Dispatch only after the interactive layer has been unmapped.
             if (!root.compositor.commitWorkspaceFocus(target.output, target.index)) {
+                root.open = true
                 root.closing = false
                 console.warn("Collective window overview: workspace focus commit was rejected")
             }
@@ -248,7 +265,10 @@ QtObject {
         const wasAlreadyFocused = !!(workspace.is_focused || workspace.is_active)
         if (!wasAlreadyFocused) {
             root.pendingWorkspaceFocus = { output: output, index: index }
-            return root.compositor.focusWorkspace(output, index)
+            const accepted = root.compositor.focusWorkspace(output, index)
+            if (!accepted)
+                root.pendingWorkspaceFocus = null
+            return accepted
         }
         root.pendingWorkspaceFocus = null
         return true
@@ -285,11 +305,10 @@ QtObject {
                 return
             if (success) {
                 root.pendingWorkspaceFocus = null
-                root.open = false
                 root.closing = false
             } else {
-                // Reclaim keyboard focus and leave the overview available for
-                // another Escape attempt rather than silently losing the target.
+                // Reopen the interactive overview if Hyprland rejects the commit.
+                root.open = true
                 root.closing = false
             }
         }
