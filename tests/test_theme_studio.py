@@ -43,11 +43,14 @@ class ThemeStudioTests(unittest.TestCase):
             panel = (ROOT / path).read_text()
             self.assertIn("scrollFadeEnabled: true", panel)
             self.assertIn("scrollIndicatorEnabled: true", panel)
-        self.assertIn("function", drawer)
         self.assertIn("root.scrollFadeEnabled", drawer)
         self.assertIn("root.scrollIndicatorEnabled", drawer)
+        self.assertIn("GradientStop", drawer)
+        self.assertIn("height: 34", drawer)
+        self.assertIn("height: Math.max(24", drawer)
         self.assertIn('color: "#ffffff"', drawer)
         self.assertNotIn("ScrollBar.vertical: ScrollBar", drawer)
+        self.assertLess(panel.index('label: "Wallpaper influence"'), panel.index('label: "Theme mode"'))
 
 
 if __name__ == "__main__":
