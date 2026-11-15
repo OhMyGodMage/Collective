@@ -179,6 +179,11 @@ ShellRoot {
                 controller: windowSwitcherController
                 theme: shellSurface.stageTheme
             }
+            WindowSwitcherHandoffOverlay {
+                screenTarget: screenScope.modelData
+                screenName: screenScope.modelData ? String(screenScope.modelData.name || "") : ""
+                controller: windowSwitcherController
+            }
         }
     }
 }
