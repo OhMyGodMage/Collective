@@ -78,11 +78,10 @@ Item {
         && root.theme.motion.enabled
             ? Math.max(0, Math.min(root.contentDelayMs, Math.round(root.theme.motion.spatial * 0.30)))
             : 0
-    // Use the bounds captured from the actual centerModules row when it is
-    // clicked. This keeps the drawer in the same coordinate space as the
-    // PopoutHost and makes both vertical edges exactly match that row.
-    readonly property real windowShelfX: root.originCenter - root.originWidth / 2
-    readonly property real windowShelfWidth: root.originWidth
+    // The center shelf is drawn four pixels beyond the centerModules row.
+    // Use that same outer material boundary for the continuous window shape.
+    readonly property real windowShelfX: root.theme ? root.theme.centerZoneX - 4 : root.originCenter - (root.originWidth + 8) / 2
+    readonly property real windowShelfWidth: root.theme ? root.theme.centerZoneWidth + 8 : root.originWidth + 8
     readonly property real desiredWidth: root.activeKind === "window"
         ? root.windowShelfWidth
         : Math.max(1, Math.min(root.widthFor(activeKind),
