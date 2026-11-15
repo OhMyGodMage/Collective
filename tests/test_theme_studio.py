@@ -49,7 +49,8 @@ class ThemeStudioTests(unittest.TestCase):
         self.assertIn("height: 34", drawer)
         self.assertIn("height: Math.max(24", drawer)
         self.assertIn('color: "#ffffff"', drawer)
-        self.assertNotIn("ScrollBar.vertical: ScrollBar", drawer)
+        self.assertIn("ScrollBar.vertical: ScrollBar", drawer)
+        self.assertIn("policy: root.scrollIndicatorEnabled ? ScrollBar.AlwaysOff : ScrollBar.AsNeeded", drawer)
         self.assertLess(panel.index('label: "Wallpaper influence"'), panel.index('label: "Theme mode"'))
 
 
