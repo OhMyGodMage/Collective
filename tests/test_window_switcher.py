@@ -38,7 +38,7 @@ def test_window_switcher_controller_separates_focus_and_spatial_order():
     assert "setInterval(" not in controller
 
 
-def test_window_switcher_overlay_uses_hyprland_previews_and_workspace_maps():
+def test_window_switcher_overlay_uses_hyprland_previews_and_workspace_carousel():
     overlay = read("components/WindowSwitcherOverlay.qml")
     for marker in (
         "PanelWindow {",
@@ -69,30 +69,29 @@ def test_window_switcher_overlay_uses_hyprland_previews_and_workspace_maps():
         "root.controller.selectWindow(card.windowData.id)",
         "root.controller.activateWindow(card.windowData.id)",
         "root.controller.activateWorkspace(workspaceCard.modelData)",
-        "windowsForWorkspace(modelData.id)",
-        "anchors.topMargin: 28",
-        "anchors.bottom: parent.bottom",
+        "root.controller.windowsForWorkspace(modelData.id)",
+        "anchors.bottom: workspaceCarousel.top",
         "readonly property real aspectRatio:",
         "Flow {",
         "cardHeightBase: 236",
         "border.width: card.selected ? 3 : 1",
-        "ScreencopyView {",
-        "workspaceWindowPreview.toplevel.wayland",
         "id: workspaceCarousel",
         "readonly property real ringRadiusX:",
         "readonly property real ringRadiusY:",
         "readonly property real visualScale:",
         "readonly property real theta:",
         "workspaceWindowPreview.toplevel.wayland",
+        "workspaceCard.distance <= 2",
         "readonly property bool reducedMotion:",
         "NumberAnimation {",
         "root.revealProgress",
         "No open windows",
     ):
         assert marker in overlay, marker
+    assert "id: workspaceRail" not in overlay
     assert "onEntered:" in overlay
     assert "root.controller.relativeSlot" not in overlay
-    assert "Behavior on x" not in overlay
+    assert "Behavior on x" in overlay
     assert "COLLECTIVE  /  WINDOW CONTROL" not in overlay
     assert "Your workspace" not in overlay
     assert "id: footer" not in overlay
@@ -101,16 +100,59 @@ def test_window_switcher_overlay_uses_hyprland_previews_and_workspace_maps():
     assert "scale: selected" not in overlay
 
 
-def test_hyprland_window_activation_switches_workspace_first():
+def test_shell_routes_window_switcher_ipc_and_keeps_it_per_output():
+    shell = read("shell.qml")
+    for marker in (
+        'target: "window-switcher"',
+        "windowSwitcherController.toggle()",
+        "windowSwitcherController.openOverview()",
+        "windowSwitcherController.close()",
+        "windowSwitcherController.targetScreenName ===",
+        "WindowSwitcherOverlay {",
+        "controller: windowSwitcherController",
+    ):
+        assert marker in shell, marker
+
+
+def test_window_switcher_yields_existing_shell_surfaces_and_dock():
+    surface = read("components/ShellSurface.qml")
+    assert "property bool windowSwitcherActive: false" in surface
+    assert "&& !root.windowSwitcherActive" in surface
+    assert "root.windowSwitcherActive || searchDrawer.windowVisible" in surface
+    assert "if (root.windowSwitcherActive) {" in surface
+    assert "topDrawer.closeHost()" in surface
+    assert "searchDrawer.closeDrawer()" in surface
+
+
+def test_release_manifest_registers_the_switcher_capabilities():
+    import json
+
+    manifest = json.loads((ROOT / "collective-release.json").read_text(encoding="utf-8"))
+    features = manifest["features"]
+    for key in (
+        "windowSwitcherOverview",
+        "windowSwitcherFocusHistory",
+        "windowSwitcherSpatialCards",
+        "windowSwitcherWorkspaceRail",
+        "windowSwitcherExclusiveKeyboard",
+    ):
+        assert features.get(key) == 1, key
+
+
+def test_dock_width_hugs_the_application_menu():
+    dock = read("components/Dock.qml")
+    assert "60 + root.visibleApps.length * root.basePitch" in dock
+    assert "width: root.basePitch" in dock
+    assert "root.basePitch + 12 * influence" not in dock
+    assert "root.pointerInside ? 12" not in dockdef test_hyprland_window_activation_switches_workspace_first():
     state = read("services/HyprlandState.qml")
     assert "function focusWindow(id)" in state
     assert "root.windowForId(id)" in state
     assert "root.workspaces.find(ws => Number(ws.id) === Number(win.workspace_id))" in state
-    assert r'hyprctl dispatch focusmonitor \"$1\"' in state
-    assert r'hyprctl dispatch focusworkspaceoncurrentmonitor \"$2\"' in state
-    assert r'hyprctl dispatch focuswindow \"$3\"' in state
-    assert 'Quickshell.execDetached(["hyprctl", "dispatch", "focusworkspaceoncurrentmonitor", selector])' not in state
-    assert '"collective-window-switcher", output || root.targetScreenName, selector, "address:" + address' in state
+    assert 'Quickshell.execDetached(["hyprctl", "dispatch", "workspace", selector])' in state
+    assert r'hyprctl dispatch workspace \"$1\"' in state
+    assert r'hyprctl dispatch focuswindow \"$2\"' in state
+    assert "focusmonitor" not in state
     assert '"address:" + address' in state
 
 
