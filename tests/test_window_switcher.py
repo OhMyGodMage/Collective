@@ -54,7 +54,7 @@ def test_window_switcher_controller_separates_focus_and_spatial_order():
     assert "root.compositor.commitWorkspaceFocus(target.output, target.index)" in timer_block
     assert "workspaceFocusCommitFinished" in controller
     assert "root.open = false" not in timer_block
-    assert "onWorkspaceFocusDispatchFinished(success)" in controller
+    assert "onWorkspaceFocusCommitFinished(success)" in controller
     assert "root.open = false" in controller.split(
         "function onWorkspaceFocusDispatchFinished(success)", 1)[1]
     assert "root.closing = true" in close_block
