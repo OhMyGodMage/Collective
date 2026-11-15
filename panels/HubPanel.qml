@@ -6,6 +6,8 @@ import "../services/AttentionBus.js" as AttentionBus
 
 DrawerPage {
     id: root
+    scrollFadeEnabled: true
+    scrollIndicatorEnabled: true
     property var stats
     readonly property var sceneController: root.theme ? root.theme.sceneController : null
     readonly property bool dndEnabled: sceneController ? sceneController.dndEnabled : false
