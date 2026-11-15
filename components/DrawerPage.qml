@@ -4,49 +4,15 @@ import QtQuick.Controls
 Flickable {
     id: root
     property var theme
-    property bool scrollFadeEnabled: false
+    property bool scrollFadeEnabled: true
     property bool scrollIndicatorEnabled: true
     default property alias sections: body.data
     signal closeRequested()
 
     // Scene progress drives the shallow depth choreography used by DepthSection.
-    // It runs only when a drawer becomes visible and then remains at rest.
+    // The top-edge fade is applied to the complete drawer content, not just Text.
     property real sceneProgress: visible ? 1 : 0
-    property real textFadeHeight: 42
-    property var textOpacityBase: new Map()
-
-    // Fade only Text descendants as they pass beneath the top clipping edge;
-    // no panel-wide gradient or opaque overlay is painted over the content.
-    function updateTextOpacity(item) {
-        if (!item)
-            return
-        if (item instanceof Text) {
-            if (!root.textOpacityBase.has(item))
-                root.textOpacityBase.set(item, item.opacity)
-            const point = item.mapToItem(root, 0, 0)
-            // Fade around the text's visual centre rather than its top edge.
-            // This gives short labels, headings and control captions the same
-            // gradual transition instead of dropping to zero at the clip edge.
-            const centerY = point.y + item.height / 2
-            const progress = Math.max(0, Math.min(1,
-                (centerY + root.textFadeHeight / 2) / Math.max(1, root.textFadeHeight)))
-            const factor = root.scrollFadeEnabled
-                ? progress * progress * (3 - 2 * progress)
-                : 1
-            item.opacity = root.textOpacityBase.get(item) * factor
-        }
-        const children = item.children
-        for (let i = 0; i < children.length; ++i)
-            root.updateTextOpacity(children[i])
-        // Controls such as ToolButton and ComboBox render their labels through
-        // contentItem rather than as direct visual children.
-        if (item.contentItem && item.contentItem !== item)
-            root.updateTextOpacity(item.contentItem)
-    }
-
-    function refreshTextOpacity() {
-        root.updateTextOpacity(body)
-    }
+    property real textFadeHeight: 72
 
     contentWidth: width
     contentHeight: body.implicitHeight
@@ -60,16 +26,10 @@ Flickable {
         root.closeRequested()
         event.accepted = true
     }
-    onContentYChanged: root.refreshTextOpacity()
-    onSceneProgressChanged: root.refreshTextOpacity()
-    onWidthChanged: Qt.callLater(() => root.refreshTextOpacity())
-    onContentHeightChanged: Qt.callLater(() => root.refreshTextOpacity())
-    onScrollFadeEnabledChanged: Qt.callLater(() => root.refreshTextOpacity())
-    Component.onCompleted: Qt.callLater(() => root.refreshTextOpacity())
+    onContentYChanged: { }
 
     onVisibleChanged: {
         contentY = 0
-        Qt.callLater(() => root.refreshTextOpacity())
         if (visible) {
             sceneProgress = 0
             sceneStart.restart()
@@ -100,41 +60,51 @@ Flickable {
         spacing: root.theme.drawer.gap
     }
 
-    // Shared, edge-mounted scroll position for every drawer. The viewport is
-    // inset by the drawer's content padding, so compensate that inset here to
-    // place the thumb beside the material edge rather than over the text.
+    // Fade the complete content at the viewport's upper edge. Using the
+    // drawer material as the gradient source masks text, cards and controls
+    // together, avoiding the hard cutoff left by per-label opacity changes.
+    Rectangle {
+        z: 20
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        height: root.textFadeHeight
+        visible: root.scrollFadeEnabled && root.contentY > 0
+        opacity: Math.min(1, root.contentY / 18)
+        gradient: Gradient {
+            GradientStop {
+                position: 0
+                color: root.theme ? root.theme.popupBg : "#130714"
+            }
+            GradientStop { position: 1; color: "transparent" }
+        }
+    }
+
+    // A single white position marker replaces the conventional scrollbar.
+    // Its position follows the scroll range and eases between wheel events.
     Item {
         parent: root
         z: 21
         anchors.top: parent.top
         anchors.right: parent.right
-        anchors.rightMargin: -(root.theme && root.theme.drawer
-            ? Math.max(0, root.theme.drawer.padding - 2) : 14)
-        y: 12
-        width: 2
-        height: Math.max(0, root.height - 24)
+        anchors.rightMargin: 7
+        width: 3
+        height: 18
+        y: 12 + (root.contentHeight > root.height
+            ? (root.contentY / (root.contentHeight - root.height))
+                * Math.max(0, root.height - 24 - height)
+            : 0)
         visible: root.scrollIndicatorEnabled && root.interactive
 
-        Rectangle {
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: 1
-            height: parent.height
-            radius: 1
-            color: "#ffffff"
-            opacity: 0.12
+        Behavior on y {
+            NumberAnimation { duration: 90; easing.type: Easing.OutCubic }
         }
 
         Rectangle {
-            width: 2
-            height: Math.max(16, Math.min(32,
-                parent.height * parent.height / Math.max(parent.height, root.contentHeight)))
-            x: 0
-            y: root.contentHeight > root.height
-                ? (root.contentY / (root.contentHeight - root.height)) * (parent.height - height)
-                : 0
-            radius: 1
+            anchors.fill: parent
+            radius: width / 2
             color: "#ffffff"
-            opacity: 0.72
+            opacity: 0.9
         }
     }
 
