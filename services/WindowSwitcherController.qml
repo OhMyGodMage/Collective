@@ -10,7 +10,6 @@ QtObject {
     property var stageController: null
     property var wallpaperPicker: null
     property bool open: false
-    property bool closing: false
     property string targetScreenName: ""
     property var selectedWindowId: -1
     property var focusHistory: []
@@ -22,10 +21,11 @@ QtObject {
         onTriggered: {
             const target = root.pendingWorkspaceFocus
             root.pendingWorkspaceFocus = null
-            if (target && root.closing && root.compositor)
-                root.compositor.focusWorkspace(target.output, target.index)
-            root.open = false
-            root.closing = false
+            if (target && !root.open && root.compositor) {
+                const accepted = root.compositor.focusWorkspace(target.output, target.index)
+                if (!accepted)
+                    console.warn("Collective window overview: delayed workspace focus was rejected")
+            }
         }
     }
 
@@ -138,17 +138,11 @@ QtObject {
     }
 
     function close() {
-        if (root.closing)
-            return
-        if (root.pendingWorkspaceFocus) {
-            // Release keyboard focus while keeping the overview mapped as a
-            // visual mask. Reassert the selected workspace before hiding it.
-            root.closing = true
-            workspaceFocusCommitTimer.restart()
-            return
-        }
+        // Unmap the keyboard-interactive layer first. Hyprland may restore
+        // the previously focused workspace; the delayed dispatch corrects it.
         root.open = false
-        root.closing = false
+        if (root.pendingWorkspaceFocus)
+            workspaceFocusCommitTimer.restart()
     }
 
     function toggle() {
@@ -215,7 +209,7 @@ QtObject {
     }
 
     function activateWindow(id) {
-        if (root.closing || !root.compositor
+        if (!root.compositor
             || !root.orderedWindows.some(win => Number(win.id) === Number(id)))
             return false
         const accepted = root.compositor.focusWindow(id)
@@ -231,7 +225,7 @@ QtObject {
     }
 
     function activateWorkspace(workspace) {
-        if (root.closing || !workspace || !root.compositor)
+        if (!workspace || !root.compositor)
             return false
         const output = String(workspace.output || root.targetScreenName)
         const index = Number(workspace.idx !== undefined
