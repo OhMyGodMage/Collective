@@ -15,6 +15,8 @@ Flickable {
     property real textFadeHeight: 24
     property var textOpacityBase: new Map()
 
+    // Fade only Text descendants as they pass beneath the top clipping edge;
+    // no panel-wide gradient or opaque overlay is painted over the content.
     function updateTextOpacity(item) {
         if (!item)
             return
@@ -49,7 +51,7 @@ Flickable {
         root.closeRequested()
         event.accepted = true
     }
-    onContentYChanged: Qt.callLater(() => root.refreshTextOpacity())
+    onContentYChanged: root.refreshTextOpacity()
     onContentHeightChanged: Qt.callLater(() => root.refreshTextOpacity())
     onScrollFadeEnabledChanged: Qt.callLater(() => root.refreshTextOpacity())
     Component.onCompleted: Qt.callLater(() => root.refreshTextOpacity())
