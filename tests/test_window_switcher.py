@@ -82,9 +82,9 @@ def test_hyprland_window_activation_switches_monitor_and_workspace_first():
     assert "function focusWindow(id)" in state
     assert "root.windowForId(id)" in state
     assert "root.workspaces.find(ws => Number(ws.id) === Number(win.workspace_id))" in state
-    assert 'hyprctl dispatch focusmonitor \"$1\"' in state
-    assert 'hyprctl dispatch workspace \"$2\"' in state
-    assert 'hyprctl dispatch focuswindow \"$3\"' in state
+    assert r'hyprctl dispatch focusmonitor \"$1\"' in state
+    assert r'hyprctl dispatch workspace \"$2\"' in state
+    assert r'hyprctl dispatch focuswindow \"$3\"' in state
     assert '"address:" + address' in state
 
 
