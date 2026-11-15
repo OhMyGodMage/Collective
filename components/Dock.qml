@@ -23,6 +23,10 @@ PanelWindow {
     property bool dragging: false
     property int lastDragTarget: -1
     property real pointerX: -10000
+    property real pointerY: -10000
+    readonly property bool pointerOverDock: root.pointerInside
+        && root.pointerY >= root.dockY
+        && root.pointerY <= root.dockY + root.dockHeight
     property real baseIconSize: 38
     readonly property real basePitch: Math.max(24, Math.min(52,
         (root.width - 120) / Math.max(1, root.visibleApps.length) - 13))
@@ -160,15 +164,14 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
 
-    // Only the dock and (when open) its compact app-group panel accept input.
-    // When hidden, a two-pixel bottom-edge target remains for reveal.
+    // The reveal hitbox follows the dock's horizontal footprint and extends
+    // from its resting position to the screen edge below it. This remains
+    // stable while the dock animates out of view.
     mask: Region {
-        // The dock is the base input region. The app shelf is unioned into it
-        // only while open, leaving the space between them click-through.
-        x: root.autoHidden ? 0 : root.dockX
-        y: root.autoHidden ? root.height - 2 : root.dockY
-        width: root.autoHidden ? root.width : root.dockWidth
-        height: root.autoHidden ? 2 : root.dockHeight
+        x: root.dockX
+        y: root.dockY
+        width: root.dockWidth
+        height: Math.max(0, root.height - root.dockY)
 
         Region {
             x: root.popoutX
@@ -303,7 +306,7 @@ PanelWindow {
 
     Timer {
         id: hideTimer
-        interval: 650
+        interval: 320
         repeat: false
         onTriggered: root.beginIdleHide()
     }
@@ -353,6 +356,9 @@ PanelWindow {
             }
             onPointChanged: {
                 root.pointerX = point.position.x
+                // dockContent translates while hidden; restore panel-local Y
+                // before comparing against the dock's fixed geometry.
+                root.pointerY = point.position.y + dockContent.y
                 root.reveal()
             }
         }
@@ -420,9 +426,11 @@ PanelWindow {
                     required property var modelData
                     // Use the unexpanded pitch center: reading width here feeds the hover-driven width binding back into itself.
                     property real distance: Math.abs((dockRow.x + appDelegate.x + root.basePitch / 2) - root.pointerX)
-                    property real influence: root.pointerInside
-                        ? Math.exp(-Math.pow(distance / 62, 2)) : 0
-                    property real iconScale: 1 + 0.68 * influence
+                    property real influence: root.pointerOverDock
+                        ? Math.exp(-Math.pow(distance / Math.max(16, root.basePitch * 0.62), 2)) : 0
+                    property real iconScale: 1 + 0.62 * influence
+                    readonly property bool directlyHovered: root.pointerOverDock
+                        && distance <= root.basePitch / 2
                     // Keep the dock's footprint fixed; magnification scales
                     // the icon inside its slot without pushing the app menu away.
                     width: root.basePitch
@@ -480,8 +488,11 @@ PanelWindow {
                         font.weight: Font.DemiBold
                         horizontalAlignment: Text.AlignHCenter
                         elide: Text.ElideRight
-                        visible: appDelegate.influence > 0.35
-                        opacity: Math.min(1, appDelegate.influence * 1.8)
+                        visible: appDelegate.directlyHovered
+                        opacity: appDelegate.directlyHovered ? 1 : 0
+                        Behavior on opacity {
+                            NumberAnimation { duration: root.motionFast; easing.type: Easing.OutCubic }
+                        }
                     }
 
                     TapHandler {
@@ -531,9 +542,9 @@ PanelWindow {
                 height: dockRow.height
                 // Match app-icon magnification without changing the dock's layout.
                 property real distance: Math.abs((dockRow.x + x + width / 2) - root.pointerX)
-                property real influence: root.pointerInside
-                    ? Math.exp(-Math.pow(distance / 62, 2)) : 0
-                property real iconScale: 1 + 0.68 * influence
+                property real influence: root.pointerOverDock
+                    ? Math.exp(-Math.pow(distance / Math.max(16, root.basePitch * 0.62), 2)) : 0
+                property real iconScale: 1 + 0.62 * influence
 
                 Grid {
                     anchors.centerIn: parent
@@ -751,19 +762,4 @@ PanelWindow {
         }
     }
 
-    Item {
-        id: edgeReveal
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        height: 2
-        visible: root.autoHidden
-        HoverHandler {
-            onHoveredChanged: {
-                root.edgeHovered = hovered
-                if (hovered)
-                    root.reveal()
-            }
-        }
-    }
 }
