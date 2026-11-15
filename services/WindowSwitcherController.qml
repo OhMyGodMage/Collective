@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 
 // Event-driven window-switcher state. The compositor snapshot remains the
-// authority for window/workspace data; this controller owns only navigation.
+// authority for window/workspace data; this controller owns navigation.
 QtObject {
     id: root
 
@@ -14,6 +14,7 @@ QtObject {
     property var selectedWindowId: -1
     property var focusHistory: []
 
+    // Focus order is deliberately independent from the spatial presentation.
     readonly property var orderedWindows: {
         const rows = root.compositor && Array.isArray(root.compositor.windows)
             ? root.compositor.windows.slice() : []
@@ -29,8 +30,37 @@ QtObject {
             })
     }
 
+    // Preserve compositor geometry so cards follow the desktop's spatial
+    // arrangement within each workspace rather than a recency carousel.
+    readonly property var spatialWindows: {
+        const rows = root.orderedWindows.slice()
+        const workspaces = root.workspaces
+        return rows.sort((a, b) => {
+            const aw = workspaces.find(ws => Number(ws.id) === Number(a.workspace_id))
+            const bw = workspaces.find(ws => Number(ws.id) === Number(b.workspace_id))
+            const ai = aw ? Number(aw.idx !== undefined ? aw.idx : aw.index) : 0
+            const bi = bw ? Number(bw.idx !== undefined ? bw.idx : bw.index) : 0
+            return ai - bi
+                || Number(a.y || 0) - Number(b.y || 0)
+                || Number(a.x || 0) - Number(b.x || 0)
+                || Number(a.id || 0) - Number(b.id || 0)
+        })
+    }
+
     readonly property var workspaces: root.compositor && root.compositor.workspacesForOutput
         ? root.compositor.workspacesForOutput(root.targetScreenName) : []
+
+    function windowsForWorkspace(workspaceId) {
+        return root.spatialWindows.filter(win => Number(win.workspace_id) === Number(workspaceId))
+    }
+
+    function workspaceWindowCount(workspaceId) {
+        return root.windowsForWorkspace(workspaceId).length
+    }
+
+    function addressKey(value) {
+        return String(value || "").toLowerCase().replace(/^0x/, "")
+    }
 
     function rememberWindow(id) {
         const key = String(id === undefined || id === null ? "" : id)
@@ -108,23 +138,6 @@ QtObject {
             root.selectedWindowId = id
     }
 
-    function relativeSlot(id) {
-        const rows = root.orderedWindows
-        const count = rows.length
-        if (count < 2)
-            return 0
-        const index = rows.findIndex(win => Number(win.id) === Number(id))
-        const selected = rows.findIndex(win => Number(win.id) === Number(root.selectedWindowId))
-        if (index < 0 || selected < 0)
-            return 0
-        let delta = index - selected
-        if (delta > count / 2)
-            delta -= count
-        else if (delta < -count / 2)
-            delta += count
-        return delta
-    }
-
     function cycle(delta) {
         const rows = root.orderedWindows
         if (rows.length < 1)
@@ -134,6 +147,44 @@ QtObject {
             index = 0
         const step = Number(delta) < 0 ? -1 : 1
         root.selectedWindowId = rows[(index + step + rows.length) % rows.length].id
+    }
+
+    // Directional navigation follows actual window positions. If no window is
+    // in the requested direction, retain a predictable focus-history fallback.
+    function moveSelection(direction) {
+        const current = root.orderedWindows.find(
+            win => Number(win.id) === Number(root.selectedWindowId))
+        if (!current) {
+            root.cycle(1)
+            return
+        }
+        const candidates = root.spatialWindows.filter(win =>
+            Number(win.id) !== Number(current.id)
+            && Number(win.workspace_id) === Number(current.workspace_id))
+        const cx = Number(current.x || 0) + Number(current.width || 0) / 2
+        const cy = Number(current.y || 0) + Number(current.height || 0) / 2
+        let best = null
+        let bestScore = Number.POSITIVE_INFINITY
+        for (const candidate of candidates) {
+            const dx = Number(candidate.x || 0) + Number(candidate.width || 0) / 2 - cx
+            const dy = Number(candidate.y || 0) + Number(candidate.height || 0) / 2 - cy
+            const primary = direction === "left" ? -dx
+                : direction === "right" ? dx
+                : direction === "up" ? -dy : dy
+            if (primary <= 0)
+                continue
+            const secondary = direction === "left" || direction === "right"
+                ? Math.abs(dy) : Math.abs(dx)
+            const score = primary + secondary * 1.65
+            if (score < bestScore) {
+                best = candidate
+                bestScore = score
+            }
+        }
+        if (best)
+            root.selectedWindowId = best.id
+        else
+            root.cycle(direction === "left" || direction === "up" ? -1 : 1)
     }
 
     function activateWindow(id) {
@@ -152,13 +203,17 @@ QtObject {
     function activateWorkspace(workspace) {
         if (!workspace || !root.compositor)
             return false
-        return root.compositor.focusWorkspace(
+        const accepted = root.compositor.focusWorkspace(
             String(workspace.output || root.targetScreenName),
             Number(workspace.idx !== undefined ? workspace.idx : workspace.index)
         )
+        // Keep the overview open; the compositor's workspace event updates
+        // selection after the target workspace becomes active.
+        return accepted
     }
 
-    Connections {
+    // QtObject has no default child property; keep Connections explicitly owned.
+    property var compositorConnections: Connections {
         target: root.compositor
         ignoreUnknownSignals: true
 
@@ -176,9 +231,9 @@ QtObject {
         }
 
         function onWorkspaceActivatedEvent(id, output, index, focused) {
-            if (!root.open || String(output || "") !== root.targetScreenName)
+            if (!root.open || !focused || String(output || "") !== root.targetScreenName)
                 return
-            const rows = root.orderedWindows.filter(win => Number(win.workspace_id) === Number(id))
+            const rows = root.windowsForWorkspace(id)
             const next = rows.find(win => win.is_focused) || rows[0] || null
             root.selectedWindowId = next ? next.id : -1
         }
