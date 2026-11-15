@@ -102,11 +102,11 @@ def test_hyprland_window_activation_switches_workspace_first():
     assert "function focusWindow(id)" in state
     assert "root.windowForId(id)" in state
     assert "root.workspaces.find(ws => Number(ws.id) === Number(win.workspace_id))" in state
-    assert r'hyprctl dispatch workspace \"$1\"' in state
-    assert r'hyprctl dispatch focuswindow \"$2\"' in state
-    assert "focusmonitor" not in state
-    assert 'Quickshell.execDetached(["hyprctl", "dispatch", "workspace", selector])' in state
-    assert '"collective-window-switcher", selector, "address:" + address' in state
+    assert r'hyprctl dispatch focusmonitor \"$1\"' in state
+    assert r'hyprctl dispatch focusworkspaceoncurrentmonitor \"$2\"' in state
+    assert r'hyprctl dispatch focuswindow \"$3\"' in state
+    assert 'Quickshell.execDetached(["hyprctl", "dispatch", "focusworkspaceoncurrentmonitor", selector])' not in state
+    assert '"collective-window-switcher", output || root.targetScreenName, selector, "address:" + address' in state
     assert '"address:" + address' in state
 
 
