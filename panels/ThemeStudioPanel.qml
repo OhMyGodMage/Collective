@@ -86,43 +86,6 @@ DrawerPage {
     DepthSection {
         width: parent.width
         theme: root.theme
-        label: "Theme mode"
-        summary: root.wallpaperMode ? "Wallpaper aware" : "Default palette"
-
-        Row {
-            width: parent.width
-            spacing: root.theme.drawer.smallGap
-
-            ActionTile {
-                width: (parent.width - parent.spacing) / 2
-                height: 48
-                theme: root.theme
-                horizontal: true
-                text: "Default Theme"
-                iconText: "󰏘"
-                checked: !root.wallpaperMode
-                enabled: !root.palette || !root.palette.configWriting
-                    && (!root.theme.settings || !root.theme.settings.settingsWriting)
-                onClicked: root.selectDefaultTheme()
-            }
-
-            ActionTile {
-                width: (parent.width - parent.spacing) / 2
-                height: 48
-                theme: root.theme
-                horizontal: true
-                text: "Wallpaper Aware"
-                iconText: "󰸉"
-                checked: root.wallpaperMode
-                enabled: !!root.palette && !root.palette.configWriting
-                onClicked: root.selectWallpaperAware()
-            }
-        }
-    }
-
-    DepthSection {
-        width: parent.width
-        theme: root.theme
         label: "Wallpaper color balance"
         summary: "RGB offsets"
 
@@ -237,6 +200,43 @@ DrawerPage {
                 font.pixelSize: 10
                 horizontalAlignment: Text.AlignRight
                 verticalAlignment: Text.AlignVCenter
+            }
+        }
+    }
+
+    DepthSection {
+        width: parent.width
+        theme: root.theme
+        label: "Theme mode"
+        summary: root.wallpaperMode ? "Wallpaper aware" : "Default palette"
+
+        Row {
+            width: parent.width
+            spacing: root.theme.drawer.smallGap
+
+            ActionTile {
+                width: (parent.width - parent.spacing) / 2
+                height: 48
+                theme: root.theme
+                horizontal: true
+                text: "Default Theme"
+                iconText: "󰏘"
+                checked: !root.wallpaperMode
+                enabled: (!root.palette || !root.palette.configWriting)
+                    && (!root.theme.settings || !root.theme.settings.settingsWriting)
+                onClicked: root.selectDefaultTheme()
+            }
+
+            ActionTile {
+                width: (parent.width - parent.spacing) / 2
+                height: 48
+                theme: root.theme
+                horizontal: true
+                text: "Wallpaper Aware"
+                iconText: "󰸉"
+                checked: root.wallpaperMode
+                enabled: !!root.palette && !root.palette.configWriting
+                onClicked: root.selectWallpaperAware()
             }
         }
     }
