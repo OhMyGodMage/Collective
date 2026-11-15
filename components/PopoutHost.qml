@@ -85,7 +85,7 @@ Item {
     // published geometry, not reconstructed from the clicked item's bounds.
     readonly property real windowShelfX: root.theme ? root.theme.centerZoneX - 4 : root.originCenter - (root.originWidth + 8) / 2
     readonly property real windowShelfWidth: root.theme ? root.theme.centerZoneWidth + 8 : root.originWidth + 8
-    readonly property int desiredWidth: Math.max(1, Math.min(
+    readonly property real desiredWidth: Math.max(1, Math.min(
         root.activeKind === "window" ? root.windowShelfWidth : root.widthFor(activeKind),
         Math.max(1, root.width - root.sideMargin * 2)))
     readonly property int desiredHeight: Math.max(1, Math.min(root.heightFor(activeKind),
