@@ -58,7 +58,7 @@ Item {
             : kind === "connectivity" ? 640
             : kind === "audio" ? 640
             : kind === "media" ? 620
-            : kind === "window" ? 560
+            : kind === "window" ? 420
             : kind === "calendar" ? 390
             : kind === "system" ? 420
             : kind === "storage" ? 292
