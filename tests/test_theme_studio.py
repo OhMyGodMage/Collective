@@ -61,12 +61,21 @@ class ThemeStudioTests(unittest.TestCase):
         self.assertIn("opacity: Math.min(1, root.contentY / 18)", drawer)
         self.assertIn("width: 3", drawer)
         self.assertIn("height: 18", drawer)
-        self.assertIn("anchors.rightMargin: 1", drawer)
+        self.assertIn("parent: root.parent", drawer)
+        self.assertIn("x: root.x + root.width + 12", drawer)
+        self.assertIn("bodyClip still clips it to the actual drawer silhouette", drawer)
         self.assertIn("Behavior on y", drawer)
         self.assertIn("NumberAnimation { duration: 90; easing.type: Easing.OutCubic }", drawer)
         self.assertNotIn("function updateTextOpacity(item)", drawer)
         self.assertNotIn("ScrollBar.vertical: ScrollBar", drawer)
         self.assertLess(panel.index('label: "Wallpaper influence"'), panel.index('label: "Theme mode"'))
+
+    def test_window_drawer_anchors_to_the_complete_center_module_group(self):
+        bar = (ROOT / "Bar.qml").read_text()
+        self.assertIn('function openWindow() { if (popoutHost) popoutHost.open("window", centerModules) }', bar)
+        self.assertIn("id: centerModules", bar)
+        self.assertIn("Clock { id: centerClock", bar)
+        self.assertIn("WindowTitle {", bar)
 
     def test_all_module_drawers_use_compact_geometry_and_clean_attachment_corners(self):
         host = (ROOT / "components/PopoutHost.qml").read_text()
