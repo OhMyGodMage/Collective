@@ -298,100 +298,187 @@ PanelWindow {
         }
     }
 
-    Flickable {
-        id: workspaceRail
+    Item {
+        id: workspaceCarousel
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 24
-        anchors.leftMargin: 48
-        anchors.rightMargin: 48
-        height: 200
-        contentWidth: workspaceRow.implicitWidth
-        contentHeight: height
-        clip: true
-        boundsBehavior: Flickable.StopAtBounds
-        opacity: root.revealProgress
+        anchors.bottomMargin: 18
+        height: 370
         z: 20
 
-        Row {
-            id: workspaceRow
-            height: parent.height
-            spacing: 16
+        readonly property int currentIndex: {
+            const focused = root.workspaces.findIndex(workspace =>
+                workspace && (workspace.is_focused || workspace.is_active))
+            return focused >= 0 ? focused : 0
+        }
+        readonly property real cardWidth: Math.min(620, Math.max(340, width * 0.36))
+        readonly property real cardHeight: cardWidth * 0.5625
+        readonly property real ringRadiusX: Math.min(width * 0.53, 980)
+        readonly property real ringRadiusY: Math.min(height * 0.29, 112)
+        readonly property real frontCenterY: height - cardHeight / 2 - ringRadiusY - 8
+        readonly property var orbitAngles: width < 1200
+            ? [0, 25, 48, 65, 77, 86] : [0, 28, 54, 71, 82, 89]
 
-            Repeater {
-                model: root.workspaces
-                delegate: Rectangle {
-                    id: workspaceCard
-                    required property var modelData
-                    readonly property var workspaceWindows: root.controller
-                        ? root.controller.windowsForWorkspace(modelData.id) : []
-                    width: 316
-                    height: 178
-                    anchors.verticalCenter: parent.verticalCenter
-                    radius: 12
-                    readonly property real focusScale: modelData.is_focused ? 1.0 : 0.94
-                    color: root.mix(root.surfaceColor, "#08070d", 0.12)
-                    scale: workspaceCard.focusScale
-                    transformOrigin: Item.Center
-                    border.width: modelData.is_focused ? 3 : 1
-                    border.color: modelData.is_focused
+        Repeater {
+            model: root.workspaces
+
+            delegate: Item {
+                id: workspaceCard
+                required property int index
+                required property var modelData
+
+                readonly property int relativeSlot: {
+                    const count = root.workspaces.length
+                    if (count <= 1)
+                        return 0
+                    let delta = index - workspaceCarousel.currentIndex
+                    const half = Math.floor(count / 2)
+                    if (delta > half)
+                        delta -= count
+                    else if (delta < -half)
+                        delta += count
+                    return delta
+                }
+                readonly property int distance: Math.abs(relativeSlot)
+                readonly property real theta: {
+                    const slot = Math.min(distance, workspaceCarousel.orbitAngles.length - 1)
+                    const degrees = workspaceCarousel.orbitAngles[slot]
+                    return (relativeSlot < 0 ? -degrees : degrees) * Math.PI / 180.0
+                }
+                readonly property real depth: Math.cos(theta)
+                readonly property real visualScale: distance === 0 ? 1.0
+                    : distance === 1 ? 0.78
+                    : distance === 2 ? 0.57
+                    : distance === 3 ? 0.41
+                    : distance === 4 ? 0.29 : 0.20
+                readonly property var workspaceWindows: root.controller
+                    ? root.controller.windowsForWorkspace(modelData.id) : []
+
+                width: workspaceCarousel.cardWidth
+                height: workspaceCarousel.cardHeight
+                x: workspaceCarousel.width / 2 + Math.sin(theta) * workspaceCarousel.ringRadiusX - width / 2
+                y: workspaceCarousel.frontCenterY + Math.cos(theta) * workspaceCarousel.ringRadiusY - height / 2
+                z: 100 + depth * 18
+                visible: distance <= 5
+                opacity: distance === 0 ? 1.0 : distance === 1 ? 0.98
+                    : distance === 2 ? 0.94 : distance === 3 ? 0.88 : 0.78
+
+                Behavior on x {
+                    enabled: !root.reducedMotion
+                    NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
+                }
+                Behavior on y {
+                    enabled: !root.reducedMotion
+                    NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
+                }
+                Behavior on opacity {
+                    enabled: !root.reducedMotion
+                    NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                }
+
+                transform: [
+                    Rotation {
+                        origin.x: workspaceCard.width / 2
+                        origin.y: workspaceCard.height / 2
+                        axis { x: 0; y: 1; z: 0 }
+                        angle: Math.max(-38, Math.min(38, workspaceCard.relativeSlot * 6.5))
+                        Behavior on angle {
+                            enabled: !root.reducedMotion
+                            NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
+                        }
+                    },
+                    Scale {
+                        origin.x: workspaceCard.width / 2
+                        origin.y: workspaceCard.height / 2
+                        xScale: workspaceCard.visualScale
+                        yScale: workspaceCard.visualScale
+                        Behavior on xScale {
+                            enabled: !root.reducedMotion
+                            NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
+                        }
+                        Behavior on yScale {
+                            enabled: !root.reducedMotion
+                            NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
+                        }
+                    }
+                ]
+
+                Rectangle {
+                    anchors.fill: parent
+                    color: "#000000"
+                    opacity: workspaceCard.distance === 0 ? 0.42 : 0.28
+                    x: 8
+                    y: 12
+                    z: -2
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: 0
+                    clip: true
+                    color: root.mix(root.surfaceColor, "#08070d", 0.18)
+                    border.width: workspaceCard.distance === 0 ? 3 : 1
+                    border.color: workspaceCard.distance === 0
                         ? root.mix(root.accentColor, "#ffffff", 0.08)
-                        : Qt.rgba(1, 1, 1, 0.16)
+                        : Qt.rgba(1, 1, 1, 0.20)
 
                     Rectangle {
                         anchors.fill: parent
-                        anchors.margins: 7
-                        radius: 8
-                        clip: true
+                        color: "#11101a"
                         gradient: Gradient {
-                            GradientStop { position: 0; color: root.mix(root.surfaceColor, root.accentColor, 0.18) }
+                            GradientStop { position: 0; color: root.mix(root.surfaceColor, root.accentColor, 0.14) }
                             GradientStop { position: 1; color: root.mix(root.surfaceColor, "#050409", 0.42) }
                         }
+                    }
 
-                        Rectangle {
-                            anchors.fill: parent
-                            color: "transparent"
-                            border.width: 1
-                            border.color: "#22ffffff"
-                            radius: 10
-                        }
+                    Repeater {
+                        model: workspaceCard.workspaceWindows
 
-                        Repeater {
-                            model: workspaceCard.workspaceWindows
-                            delegate: Item {
-                                id: workspaceWindowPreview
-                                required property var modelData
-                                readonly property var toplevel: root.toplevelForAddress(modelData.address)
-                                x: 6 + Math.max(0, Math.min(1,
-                                    Number(modelData.x || 0) / Math.max(1, root.width))) * (parent.width - 12)
-                                y: 6 + Math.max(0, Math.min(1,
-                                    Number(modelData.y || 0) / Math.max(1, root.height))) * (parent.height - 12)
-                                width: Math.max(12, Math.min(parent.width - 12,
-                                    Number(modelData.width || 0) / Math.max(1, root.width) * (parent.width - 12)))
-                                height: Math.max(9, Math.min(parent.height - 12,
-                                    Number(modelData.height || 0) / Math.max(1, root.height) * (parent.height - 12)))
-                                clip: true
+                        delegate: Item {
+                            id: workspaceWindowPreview
+                            required property var modelData
+                            readonly property var toplevel: root.toplevelForAddress(modelData.address)
 
-                                Rectangle {
-                                    anchors.fill: parent
-                                    color: workspaceWindowPreview.modelData.is_focused
-                                        ? Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.32)
-                                        : "#9b8fa8"
-                                    border.width: 1
-                                    border.color: "#bbffffff"
-                                }
+                            x: 6 + Math.max(0, Math.min(1,
+                                Number(modelData.x || 0) / Math.max(1, root.width))) * (parent.width - 12)
+                            y: 6 + Math.max(0, Math.min(1,
+                                Number(modelData.y || 0) / Math.max(1, root.height))) * (parent.height - 12)
+                            width: Math.max(28, Math.min(parent.width - x - 6,
+                                Number(modelData.width || 0) / Math.max(1, root.width) * (parent.width - 12)))
+                            height: Math.max(22, Math.min(parent.height - y - 6,
+                                Number(modelData.height || 0) / Math.max(1, root.height) * (parent.height - 12)))
+                            z: modelData.is_focused ? 2 : 1
+                            clip: true
 
-                                ScreencopyView {
-                                    anchors.fill: parent
-                                    captureSource: root.visible
-                                        && workspaceCard.x + workspaceCard.width >= workspaceRail.contentX
-                                        && workspaceCard.x <= workspaceRail.contentX + workspaceRail.width
-                                        && workspaceWindowPreview.toplevel
-                                        ? workspaceWindowPreview.toplevel.wayland : null
-                                    live: false
-                                    visible: hasContent
-                                }
+                            Rectangle {
+                                anchors.fill: parent
+                                color: "#17141f"
+                            }
+
+                            ScreencopyView {
+                                id: workspaceWindowCapture
+                                anchors.fill: parent
+                                captureSource: root.visible && workspaceCard.distance <= 2
+                                    && workspaceWindowPreview.toplevel
+                                    ? workspaceWindowPreview.toplevel.wayland : null
+                                live: false
+                                visible: hasContent
+                            }
+
+                            IconImage {
+                                anchors.centerIn: parent
+                                implicitSize: Math.min(36, Math.max(18, parent.width * 0.22))
+                                source: Quickshell.iconPath(String(modelData.app_id || "application-x-executable"), true)
+                                visible: !workspaceWindowCapture.hasContent
+                            }
+
+                            Rectangle {
+                                anchors.fill: parent
+                                color: "transparent"
+                                border.width: modelData.is_focused ? 1.5 : 1
+                                border.color: modelData.is_focused
+                                    ? root.accentColor : Qt.rgba(1, 1, 1, 0.36)
                             }
                         }
                     }
@@ -400,34 +487,42 @@ PanelWindow {
                         anchors.left: parent.left
                         anchors.right: parent.right
                         anchors.bottom: parent.bottom
-                        height: 36
-                        radius: 0
+                        height: 46
                         gradient: Gradient {
                             GradientStop { position: 0; color: "#00000000" }
-                            GradientStop { position: 1; color: "#d9000000" }
+                            GradientStop { position: 1; color: "#df000000" }
                         }
                     }
 
                     Text {
                         anchors.left: parent.left
                         anchors.bottom: parent.bottom
-                        anchors.leftMargin: 14
-                        anchors.bottomMargin: 10
+                        anchors.leftMargin: 16
+                        anchors.bottomMargin: 12
                         text: String(workspaceCard.modelData.name
                             || workspaceCard.modelData.idx
-                            || workspaceCard.modelData.index || "WS")
-                        color: workspaceCard.modelData.is_focused ? root.accentColor : "#f5f0fa"
+                            || workspaceCard.modelData.index || "Workspace")
+                        color: workspaceCard.distance === 0 ? root.accentColor : "#f5f0fa"
                         font.family: root.fontFamily
-                        font.pixelSize: 13
+                        font.pixelSize: 14
                         font.weight: Font.DemiBold
                     }
 
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: if (root.controller)
-                            root.controller.activateWorkspace(workspaceCard.modelData)
+                    Rectangle {
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        height: 3
+                        color: root.accentColor
+                        opacity: workspaceCard.distance === 0 ? 0.95 : 0
                     }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: if (root.controller)
+                        root.controller.activateWorkspace(workspaceCard.modelData)
                 }
             }
         }
