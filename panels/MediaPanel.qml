@@ -5,9 +5,6 @@ import "../components"
 
 DrawerPage {
     id: root
-    scrollEnabled: true
-    scrollFadeEnabled: true
-    scrollIndicatorEnabled: true
 
     property var manualPlayer: null
     property bool playerPinned: false
