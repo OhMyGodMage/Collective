@@ -195,10 +195,10 @@ PanelWindow {
                         radius: 0
                         clip: true
                         color: root.mix(root.surfaceColor, "#08070d", 0.18)
-                        border.width: card.selected ? 3 : 1
+                        border.width: card.selected ? 1.25 : 0.75
                         border.color: card.selected
-                            ? root.mix(root.accentColor, "#ffffff", 0.08)
-                            : Qt.rgba(1, 1, 1, 0.16)
+                            ? Qt.rgba(1, 1, 1, 0.72)
+                            : Qt.rgba(1, 1, 1, 0.24)
 
                         Item {
                             anchors.fill: parent
@@ -388,7 +388,7 @@ PanelWindow {
                     return (relativeSlot < 0 ? -degrees : degrees) * Math.PI / 180.0
                 }
                 readonly property real depth: Math.cos(theta)
-                readonly property real visualScale: distance === 0 ? 1.0
+                readonly property real visualScale: distance === 0 ? 1.08
                     : distance === 1 ? 0.78
                     : distance === 2 ? 0.57
                     : distance === 3 ? 0.41
@@ -455,24 +455,9 @@ PanelWindow {
                     z: -2
                 }
 
-                Rectangle {
+                Item {
                     anchors.fill: parent
-                    radius: 0
                     clip: true
-                    color: root.mix(root.surfaceColor, "#08070d", 0.18)
-                    border.width: workspaceCard.distance === 0 ? 0.5 : 0.25
-                    border.color: workspaceCard.distance === 0
-                        ? Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.34)
-                        : Qt.rgba(1, 1, 1, 0.035)
-
-                    Rectangle {
-                        anchors.fill: parent
-                        color: "#11101a"
-                        gradient: Gradient {
-                            GradientStop { position: 0; color: root.mix(root.surfaceColor, root.accentColor, 0.14) }
-                            GradientStop { position: 1; color: root.mix(root.surfaceColor, "#050409", 0.42) }
-                        }
-                    }
 
                     Repeater {
                         model: workspaceCard.workspaceWindows
@@ -523,9 +508,9 @@ PanelWindow {
                             Rectangle {
                                 anchors.fill: parent
                                 color: "transparent"
-                                border.width: modelData.is_focused ? 1.5 : 1
+                                border.width: modelData.is_focused ? 1.0 : 0.75
                                 border.color: modelData.is_focused
-                                    ? root.accentColor : Qt.rgba(1, 1, 1, 0.36)
+                                    ? Qt.rgba(1, 1, 1, 0.78) : Qt.rgba(1, 1, 1, 0.38)
                             }
                         }
                     }
@@ -555,14 +540,6 @@ PanelWindow {
                         font.weight: Font.DemiBold
                     }
 
-                    Rectangle {
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.top: parent.top
-                        height: 1.5
-                        color: root.accentColor
-                        opacity: workspaceCard.distance === 0 ? 0.65 : 0
-                    }
                 }
 
                 MouseArea {
