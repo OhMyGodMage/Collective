@@ -390,8 +390,6 @@ PanelWindow {
             stiffness: root.settings ? root.settings.blobStiffness : 200
             damping: root.settings ? root.settings.blobDamping : 16
             Behavior on height { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
-            Behavior on x { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
-            Behavior on width { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
         }
         BlobRect {
             id: rightZoneMaterial
