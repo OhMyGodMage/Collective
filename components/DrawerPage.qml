@@ -5,7 +5,7 @@ Flickable {
     id: root
     property var theme
     property bool scrollFadeEnabled: false
-    property bool scrollIndicatorEnabled: false
+    property bool scrollIndicatorEnabled: true
     default property alias sections: body.data
     signal closeRequested()
 
@@ -24,17 +24,23 @@ Flickable {
             if (!root.textOpacityBase.has(item))
                 root.textOpacityBase.set(item, item.opacity)
             const point = item.mapToItem(root, 0, 0)
-            // Fade while the text is still inside the viewport. Using its
-            // top edge gives the fade a visible travel distance; the bottom
-            // edge leaves it opaque until almost entirely clipped.
+            // Fade around the text's visual centre rather than its top edge.
+            // This gives short labels, headings and control captions the same
+            // gradual transition instead of dropping to zero at the clip edge.
+            const centerY = point.y + item.height / 2
             const factor = root.scrollFadeEnabled
-                ? Math.max(0, Math.min(1, point.y / Math.max(1, root.textFadeHeight)))
+                ? Math.max(0, Math.min(1,
+                    (centerY + root.textFadeHeight / 2) / Math.max(1, root.textFadeHeight)))
                 : 1
             item.opacity = root.textOpacityBase.get(item) * factor
         }
         const children = item.children
         for (let i = 0; i < children.length; ++i)
             root.updateTextOpacity(children[i])
+        // Controls such as ToolButton and ComboBox render their labels through
+        // contentItem rather than as direct visual children.
+        if (item.contentItem && item.contentItem !== item)
+            root.updateTextOpacity(item.contentItem)
     }
 
     function refreshTextOpacity() {
@@ -91,15 +97,19 @@ Flickable {
         spacing: root.theme.drawer.gap
     }
 
-    // Minimal, edge-attached scroll position: a faint one-pixel rail with a
-    // narrow moving thumb flush to the drawer's right edge.
+    // Shared, edge-mounted scroll position for every drawer. The viewport is
+    // inset by the drawer's content padding, so compensate that inset here to
+    // place the thumb beside the material edge rather than over the text.
     Item {
         parent: root
         z: 21
         anchors.top: parent.top
         anchors.right: parent.right
+        anchors.rightMargin: -(root.theme && root.theme.drawer
+            ? Math.max(0, root.theme.drawer.padding - 2) : 14)
+        y: 12
         width: 2
-        height: root.height
+        height: Math.max(0, root.height - 24)
         visible: root.scrollIndicatorEnabled && root.interactive
 
         Rectangle {
@@ -108,12 +118,12 @@ Flickable {
             height: parent.height
             radius: 1
             color: "#ffffff"
-            opacity: 0.14
+            opacity: 0.12
         }
 
         Rectangle {
             width: 2
-            height: Math.max(18, Math.min(parent.height,
+            height: Math.max(16, Math.min(32,
                 parent.height * parent.height / Math.max(parent.height, root.contentHeight)))
             x: 0
             y: root.contentHeight > root.height
