@@ -72,9 +72,8 @@ SnapshotCompositorState {
         const selector = workspace
             ? root.workspaceSelector(output, root.workspaceIndex(workspace)) : ""
 
-        // Switch to the window's workspace before addressing it. The
-        // overview only lists windows on its target output, so the active
-        // monitor is already the correct one.
+        // Focus the window's output, switch that monitor to the window's
+        // workspace, then address the window.
         if (selector) {
             Quickshell.execDetached([
                 "sh", "-c",
