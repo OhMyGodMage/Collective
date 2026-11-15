@@ -14,7 +14,7 @@ class ThemeStudioTests(unittest.TestCase):
         self.assertNotIn("Terminal { barTheme: root; popoutHost: root.popoutHost }", bar)
         self.assertIn('drawerKind: "theme"', module)
         self.assertIn('toggle("theme", root)', module)
-        self.assertIn('text: "󰔎"', module)
+        self.assertIn('text: ""', module)
         self.assertIn("ThemeStudioPanel {", popout)
         self.assertIn('root.activeKind === "theme"', popout)
 
@@ -42,7 +42,7 @@ class ThemeStudioTests(unittest.TestCase):
         self.assertIn('property string borderColor: "#28102b"', settings)
         self.assertIn('root.borderColor = "#28102b"', settings)
         self.assertNotIn("Theme settings are stored locally.", panel)
-        self.assertIn('iconText: "󰔎"\n            title: "Theme Studio"', panel)
+        self.assertIn('iconText: ""\n            title: "Theme Studio"', panel)
 
     def test_system_hub_and_theme_menus_share_refined_scroll_treatment(self):
         drawer = (ROOT / "components/DrawerPage.qml").read_text()
