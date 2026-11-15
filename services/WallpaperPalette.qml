@@ -47,22 +47,36 @@ Item {
     property real materialStrength: 0.88
 
     // Public palette contract.
-    property color wallpaperPrimary: "#a997c7"
-    property color wallpaperSecondary: "#6aa9c4"
-    property color wallpaperMuted: "#786f88"
+    // Cached palette values remain immutable source colors. User adjustments
+    // are additive RGB offsets applied after extraction, so new wallpapers
+    // continue to influence the result instead of being replaced by fixed tints.
+    property color baseWallpaperPrimary: "#a997c7"
+    property color baseWallpaperSecondary: "#6aa9c4"
+    property color baseWallpaperMuted: "#786f88"
     property real wallpaperLuminance: 0.25
     property bool wallpaperIsDark: true
+    property color baseHubColor: "#c4a36a"
+    property color baseCenterColor: "#a997c7"
+    property color baseStatusColor: "#6aa9c4"
+    property color baseMaterialHubColor: "#241d20"
+    property color baseMaterialCenterColor: "#211f23"
+    property color baseMaterialStatusColor: "#1e2225"
+    property var colorAdjustments: ({
+        frame: ({ r: 0, g: 0, b: 0 }),
+        material: ({ r: 0, g: 0, b: 0 }),
+        accent: ({ r: 0, g: 0, b: 0 })
+    })
+    property bool configWriting: false
 
-    // Spatial palette used by the native SDF gradient.
-    // Frame colours track the sampled wallpaper closely. Material colours are
-    // separately re-toned dark so the shell can follow the wallpaper without
-    // becoming bright or washing out text/icons.
-    property color hubColor: "#c4a36a"
-    property color centerColor: wallpaperPrimary
-    property color statusColor: wallpaperSecondary
-    property color materialHubColor: "#241d20"
-    property color materialCenterColor: "#211f23"
-    property color materialStatusColor: "#1e2225"
+    readonly property color wallpaperPrimary: root.adjustColor(root.baseWallpaperPrimary, "accent")
+    readonly property color wallpaperSecondary: root.adjustColor(root.baseWallpaperSecondary, "accent")
+    readonly property color wallpaperMuted: root.adjustColor(root.baseWallpaperMuted, "accent")
+    readonly property color hubColor: root.adjustColor(root.baseHubColor, "frame")
+    readonly property color centerColor: root.adjustColor(root.baseCenterColor, "frame")
+    readonly property color statusColor: root.adjustColor(root.baseStatusColor, "frame")
+    readonly property color materialHubColor: root.adjustColor(root.baseMaterialHubColor, "material")
+    readonly property color materialCenterColor: root.adjustColor(root.baseMaterialCenterColor, "material")
+    readonly property color materialStatusColor: root.adjustColor(root.baseMaterialStatusColor, "material")
 
     readonly property int gradientMode: {
         if (!root.enabled || root.mode === "off")
@@ -98,6 +112,93 @@ Item {
             a.g + (b.g - a.g) * t,
             a.b + (b.b - a.b) * t,
             1)
+    }
+
+    function adjustColor(color, group) {
+        const adjustment = root.colorAdjustments && root.colorAdjustments[group]
+            ? root.colorAdjustments[group] : ({})
+        return Qt.rgba(
+            root.clamp(color.r + Number(adjustment.r || 0) / 255, 0, 1),
+            root.clamp(color.g + Number(adjustment.g || 0) / 255, 0, 1),
+            root.clamp(color.b + Number(adjustment.b || 0) / 255, 0, 1),
+            color.a)
+    }
+
+    function cleanAdjustmentGroup(value) {
+        const source = value && typeof value === "object" ? value : ({})
+        return {
+            r: root.clamp(Number(source.r === undefined ? 0 : source.r), -96, 96),
+            g: root.clamp(Number(source.g === undefined ? 0 : source.g), -96, 96),
+            b: root.clamp(Number(source.b === undefined ? 0 : source.b), -96, 96)
+        }
+    }
+
+    function adjustmentValue(group, channel) {
+        const values = root.colorAdjustments && root.colorAdjustments[group]
+            ? root.colorAdjustments[group] : ({})
+        return Number(values[channel] || 0)
+    }
+
+    function rgbAdjustmentsObject() {
+        return {
+            frame: root.cleanAdjustmentGroup(root.colorAdjustments.frame),
+            material: root.cleanAdjustmentGroup(root.colorAdjustments.material),
+            accent: root.cleanAdjustmentGroup(root.colorAdjustments.accent)
+        }
+    }
+
+    function setAdjustment(group, channel, value, persist) {
+        if (["frame", "material", "accent"].indexOf(group) < 0
+                || ["r", "g", "b"].indexOf(channel) < 0)
+            return false
+        const next = root.rgbAdjustmentsObject()
+        next[group][channel] = root.clamp(Number(value), -96, 96)
+        root.colorAdjustments = next
+        return persist ? root.persistConfig({ adjustments: next }) : true
+    }
+
+    function setStrength(group, value, persist) {
+        const strength = root.clamp(Number(value), 0, 1)
+        if (group === "frame")
+            root.frameStrength = strength
+        else if (group === "material")
+            root.materialStrength = strength
+        else
+            return false
+        const values = group === "frame" ? { frameStrength: strength } : { materialStrength: strength }
+        return persist ? root.persistConfig(values) : true
+    }
+
+    function setEnabled(value) {
+        root.enabled = !!value
+        root.mode = "wallpaper-aware"
+        return root.persistConfig({ enabled: root.enabled, mode: root.mode })
+    }
+
+    function resetAdjustments() {
+        root.colorAdjustments = ({
+            frame: ({ r: 0, g: 0, b: 0 }),
+            material: ({ r: 0, g: 0, b: 0 }),
+            accent: ({ r: 0, g: 0, b: 0 })
+        })
+        root.frameStrength = 1.0
+        root.materialStrength = 0.88
+        return root.persistConfig({
+            adjustments: root.rgbAdjustmentsObject(),
+            frameStrength: 1.0,
+            materialStrength: 0.88
+        })
+    }
+
+    function persistConfig(values) {
+        if (!configView.loaded || root.configWriting)
+            return false
+        let data = root.parseJson(configView, ({}))
+        for (const key in values)
+            data[key] = values[key]
+        root.configWriting = true
+        configView.setText(JSON.stringify(data, null, 2) + "\n")
+        return true
     }
 
     function rgbToHsl(c) {
@@ -259,6 +360,12 @@ Item {
         root.mode = data.mode || "wallpaper-aware"
         root.frameStrength = root.clamp(Number(data.frameStrength === undefined ? 1.0 : data.frameStrength), 0, 1)
         root.materialStrength = root.clamp(Number(data.materialStrength === undefined ? 0.88 : data.materialStrength), 0, 1)
+        const adjustments = data.adjustments && typeof data.adjustments === "object" ? data.adjustments : ({})
+        root.colorAdjustments = {
+            frame: root.cleanAdjustmentGroup(adjustments.frame),
+            material: root.cleanAdjustmentGroup(adjustments.material),
+            accent: root.cleanAdjustmentGroup(adjustments.accent)
+        }
     }
 
     function loadCache() {
@@ -276,15 +383,15 @@ Item {
         if (!entry)
             return false
         try {
-            root.hubColor = entry.hubColor || "#c4a36a"
-            root.centerColor = entry.centerColor || "#a997c7"
-            root.statusColor = entry.statusColor || "#6aa9c4"
-            root.materialHubColor = entry.materialHubColor || "#241d20"
-            root.materialCenterColor = entry.materialCenterColor || "#211f23"
-            root.materialStatusColor = entry.materialStatusColor || "#1e2225"
-            root.wallpaperPrimary = entry.wallpaperPrimary || root.centerColor
-            root.wallpaperSecondary = entry.wallpaperSecondary || root.statusColor
-            root.wallpaperMuted = entry.wallpaperMuted || "#786f88"
+            root.baseHubColor = entry.hubColor || "#c4a36a"
+            root.baseCenterColor = entry.centerColor || "#a997c7"
+            root.baseStatusColor = entry.statusColor || "#6aa9c4"
+            root.baseMaterialHubColor = entry.materialHubColor || "#241d20"
+            root.baseMaterialCenterColor = entry.materialCenterColor || "#211f23"
+            root.baseMaterialStatusColor = entry.materialStatusColor || "#1e2225"
+            root.baseWallpaperPrimary = entry.wallpaperPrimary || root.baseCenterColor
+            root.baseWallpaperSecondary = entry.wallpaperSecondary || root.baseStatusColor
+            root.baseWallpaperMuted = entry.wallpaperMuted || "#786f88"
             root.wallpaperLuminance = Number(entry.wallpaperLuminance === undefined ? 0.25 : entry.wallpaperLuminance)
             root.wallpaperIsDark = entry.wallpaperIsDark === undefined ? root.wallpaperLuminance < 0.48 : !!entry.wallpaperIsDark
             return true
@@ -389,30 +496,30 @@ Item {
         const materialCenter = root.materialTone(center, materialLight + 0.006, 0.36)
         const materialStatus = root.materialTone(status, materialLight, 0.34)
 
-        root.hubColor = hub
-        root.centerColor = center
-        root.statusColor = status
-        root.materialHubColor = materialHub
-        root.materialCenterColor = materialCenter
-        root.materialStatusColor = materialStatus
-        root.wallpaperPrimary = center
-        root.wallpaperSecondary = status
-        root.wallpaperMuted = muted
+        root.baseHubColor = hub
+        root.baseCenterColor = center
+        root.baseStatusColor = status
+        root.baseMaterialHubColor = materialHub
+        root.baseMaterialCenterColor = materialCenter
+        root.baseMaterialStatusColor = materialStatus
+        root.baseWallpaperPrimary = center
+        root.baseWallpaperSecondary = status
+        root.baseWallpaperMuted = muted
         root.wallpaperLuminance = edgeLum
         root.wallpaperIsDark = edgeLum < 0.48
 
         const fingerprint = root.pendingFingerprint
         const palettes = root.cacheObject.palettes || ({})
         palettes[fingerprint] = {
-            "wallpaperPrimary": root.toHex(root.wallpaperPrimary),
-            "wallpaperSecondary": root.toHex(root.wallpaperSecondary),
-            "wallpaperMuted": root.toHex(root.wallpaperMuted),
-            "hubColor": root.toHex(root.hubColor),
-            "centerColor": root.toHex(root.centerColor),
-            "statusColor": root.toHex(root.statusColor),
-            "materialHubColor": root.toHex(root.materialHubColor),
-            "materialCenterColor": root.toHex(root.materialCenterColor),
-            "materialStatusColor": root.toHex(root.materialStatusColor),
+            "wallpaperPrimary": root.toHex(root.baseWallpaperPrimary),
+            "wallpaperSecondary": root.toHex(root.baseWallpaperSecondary),
+            "wallpaperMuted": root.toHex(root.baseWallpaperMuted),
+            "hubColor": root.toHex(root.baseHubColor),
+            "centerColor": root.toHex(root.baseCenterColor),
+            "statusColor": root.toHex(root.baseStatusColor),
+            "materialHubColor": root.toHex(root.baseMaterialHubColor),
+            "materialCenterColor": root.toHex(root.baseMaterialCenterColor),
+            "materialStatusColor": root.toHex(root.baseMaterialStatusColor),
             "wallpaperLuminance": root.wallpaperLuminance,
             "wallpaperIsDark": root.wallpaperIsDark
         }
@@ -433,6 +540,14 @@ Item {
         blockLoading: true
         onLoaded: root.loadConfig()
         onFileChanged: this.reload()
+        onSaved: {
+            root.configWriting = false
+            root.loadConfig()
+        }
+        onSaveFailed: error => {
+            root.configWriting = false
+            console.warn("Collective wallpaper settings save failed:", error)
+        }
     }
 
     FileView {
