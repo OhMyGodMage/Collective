@@ -205,10 +205,19 @@ QtObject {
     function activateWorkspace(workspace) {
         if (!workspace || !root.compositor)
             return false
-        const accepted = root.compositor.focusWorkspace(
-            String(workspace.output || root.targetScreenName),
-            Number(workspace.idx !== undefined ? workspace.idx : workspace.index)
-        )
+        const output = String(workspace.output || root.targetScreenName)
+        const index = Number(workspace.idx !== undefined
+            ? workspace.idx : (workspace.index !== undefined ? workspace.index : workspace.id))
+        if (!Number.isFinite(index) || index <= 0) {
+            console.warn("Collective window overview: invalid workspace target",
+                         JSON.stringify(workspace))
+            return false
+        }
+        console.info("Collective window overview: selecting workspace",
+                    String(workspace.name || index), "index", index, "output", output)
+        const accepted = root.compositor.focusWorkspace(output, index)
+        if (!accepted)
+            console.warn("Collective window overview: compositor rejected workspace selection")
         // Keep the overview open; the compositor's workspace event updates
         // selection after the target workspace becomes active.
         return accepted
