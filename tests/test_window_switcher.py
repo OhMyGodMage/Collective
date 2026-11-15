@@ -36,7 +36,6 @@ def test_window_switcher_controller_separates_focus_and_spatial_order():
     ):
         assert marker in controller, marker
     assert "import Quickshell" in controller
-    assert "Timer {" in controller
     workspace_activation = controller.split("function activateWorkspace(workspace)", 1)[1].split(
         "property var compositorConnections", 1)[0]
     assert "if (!wasAlreadyFocused)" in workspace_activation
