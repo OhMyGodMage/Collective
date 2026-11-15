@@ -42,6 +42,7 @@ Item {
             : kind === "calendar" ? 340
             : kind === "system" ? 376
             : kind === "storage" ? 344
+            : kind === "theme" ? 420
             : 320
     }
 
@@ -56,6 +57,7 @@ Item {
             : kind === "calendar" ? 390
             : kind === "system" ? 420
             : kind === "storage" ? 292
+            : kind === "theme" ? 680
             : 220
     }
 
@@ -449,6 +451,14 @@ Item {
                     theme: root.theme
                     stats: root.stats
                     visible: root.activeKind === "system"
+                    enabled: visible && root.contentOpacity > 0.5
+                    onCloseRequested: root.closeHost()
+                }
+
+                ThemeStudioPanel {
+                    anchors.fill: parent
+                    theme: root.theme
+                    visible: root.activeKind === "theme"
                     enabled: visible && root.contentOpacity > 0.5
                     onCloseRequested: root.closeHost()
                 }
