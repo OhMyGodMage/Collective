@@ -32,7 +32,9 @@ DrawerPage {
             owner.accentColor = appearance.accent
             owner.accentStrongColor = appearance.accentStrong
             owner.urgentColor = appearance.urgent
+            settings.borderColor = appearance.border
             settings.writeGlobalSettings("appearance", appearance)
+            settings.writeMonitorSettings("appearance", {border: appearance.border})
         }
         if (root.palette)
             root.palette.setEnabled(false)
@@ -51,7 +53,7 @@ DrawerPage {
         DrawerHeader {
             width: parent.width - 38
             theme: root.theme
-            iconText: "󰔎"
+            iconText: ""
             title: "Theme Studio"
             subtitle: "Shape Collective's appearance"
         }
