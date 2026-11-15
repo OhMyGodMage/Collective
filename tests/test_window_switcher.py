@@ -147,3 +147,8 @@ def test_release_manifest_registers_the_switcher_capabilities():
         "windowSwitcherExclusiveKeyboard",
     ):
         assert features.get(key) == 1, key
+
+
+def test_dock_width_hugs_the_application_menu():
+    dock = read("components/Dock.qml")
+    assert "60 + root.visibleApps.length * (root.basePitch + (root.pointerInside ? 12 : 0))" in dock
