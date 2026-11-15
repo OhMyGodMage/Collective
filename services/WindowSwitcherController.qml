@@ -26,7 +26,7 @@ QtObject {
             // Keep the non-interactive overlay mapped until Hyprland has
             // completed the final workspace dispatch. Unmapping it before
             // dispatch completion lets layer-focus restoration win the race.
-            if (!root.compositor.focusWorkspace(target.output, target.index)) {
+            if (!root.compositor.commitWorkspaceFocus(target.output, target.index)) {
                 root.closing = false
                 console.warn("Collective window overview: workspace focus commit was rejected")
             }
@@ -280,7 +280,7 @@ QtObject {
             root.selectedWindowId = next ? next.id : -1
         }
 
-        function onWorkspaceFocusDispatchFinished(success) {
+        function onWorkspaceFocusCommitFinished(success) {
             if (!root.closing || !root.pendingWorkspaceFocus)
                 return
             if (success) {
