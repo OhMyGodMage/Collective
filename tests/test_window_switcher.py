@@ -84,9 +84,10 @@ def test_window_switcher_overlay_uses_hyprland_previews_and_workspace_maps():
     assert "id: footer" not in overlay
     assert "SHIFT + TAB" not in overlay
     assert "anchors.margins: -5" not in overlay
+    assert "scale: selected" not in overlay
 
 
-def test_hyprland_window_activation_switches_monitor_and_workspace_first():
+def test_hyprland_window_activation_switches_workspace_first():
     state = read("services/HyprlandState.qml")
     assert "function focusWindow(id)" in state
     assert "root.windowForId(id)" in state
