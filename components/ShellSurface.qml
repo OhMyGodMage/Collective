@@ -238,11 +238,11 @@ PanelWindow {
             id: outlineTopBlob
             x: topDrawer.surfaceX - root.outlineWidth
             y: topDrawer.surfaceY - root.outlineWidth
-            width: topDrawer.windowVisible
+            width: topDrawer.windowVisible && topDrawer.activeKind !== "window"
                 ? topDrawer.surfaceWidth + root.outlineWidth * 2 : 0
-            height: topDrawer.windowVisible
+            height: topDrawer.windowVisible && topDrawer.activeKind !== "window"
                 ? topDrawer.surfaceHeight + root.outlineWidth * 2 : 0
-            group: root.outlineEnabled && topDrawer.windowVisible
+            group: root.outlineEnabled && topDrawer.windowVisible && topDrawer.activeKind !== "window"
                 ? outlineBlobGroup : null
             radius: topDrawer.bodyRadius + root.outlineWidth
             topLeftRadius: 0
@@ -297,8 +297,10 @@ PanelWindow {
             radius: 14 + root.outlineWidth
             topLeftRadius: 0
             topRightRadius: 0
-            bottomLeftRadius: 14 + root.outlineWidth
-            bottomRightRadius: 14 + root.outlineWidth
+            bottomLeftRadius: topDrawer.windowVisible && topDrawer.activeKind === "window"
+                ? topDrawer.bodyRadius + root.outlineWidth : 14 + root.outlineWidth
+            bottomRightRadius: topDrawer.windowVisible && topDrawer.activeKind === "window"
+                ? topDrawer.bodyRadius + root.outlineWidth : 14 + root.outlineWidth
             deformScale: 0
         }
         BlobRect {
@@ -379,17 +381,29 @@ PanelWindow {
             x: bar.centerZoneX - 4
             y: root.zoneAttachmentY
             width: bar.centerZoneWidth + 8
-            height: bar.centerZoneActive ? root.visualZoneHeight : 0
+            // When the Window drawer is open, this is one continuous material
+            // shape: the center shelf grows downward to the drawer's bottom.
+            // Avoid joining two independently softened SDF edges at the seam.
+            height: bar.centerZoneActive
+                ? (topDrawer.windowVisible && topDrawer.activeKind === "window"
+                    ? Math.max(root.visualZoneHeight, topDrawer.bodyY + topDrawer.bodyHeight - y)
+                    : root.visualZoneHeight)
+                : 0
             group: height > 0 ? blobGroup : null
             radius: 14
             topLeftRadius: 0
             topRightRadius: 0
-            bottomLeftRadius: 14
-            bottomRightRadius: 14
+            bottomLeftRadius: topDrawer.windowVisible && topDrawer.activeKind === "window"
+                ? topDrawer.bodyRadius : 14
+            bottomRightRadius: topDrawer.windowVisible && topDrawer.activeKind === "window"
+                ? topDrawer.bodyRadius : 14
             deformScale: 0
             stiffness: root.settings ? root.settings.blobStiffness : 200
             damping: root.settings ? root.settings.blobDamping : 16
-            Behavior on height { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
+            Behavior on height {
+                enabled: !(topDrawer.windowVisible && topDrawer.activeKind === "window")
+                NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic }
+            }
             Behavior on x { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
             Behavior on width { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
         }
@@ -417,9 +431,9 @@ PanelWindow {
             id: topBlob
             x: topDrawer.surfaceX
             y: topDrawer.surfaceY
-            width: topDrawer.windowVisible ? topDrawer.surfaceWidth : 0
-            height: topDrawer.windowVisible ? topDrawer.surfaceHeight : 0
-            group: topDrawer.windowVisible ? blobGroup : null
+            width: topDrawer.windowVisible && topDrawer.activeKind !== "window" ? topDrawer.surfaceWidth : 0
+            height: topDrawer.windowVisible && topDrawer.activeKind !== "window" ? topDrawer.surfaceHeight : 0
+            group: topDrawer.windowVisible && topDrawer.activeKind !== "window" ? blobGroup : null
             radius: topDrawer.bodyRadius
             topLeftRadius: 0
             topRightRadius: 0
