@@ -3,9 +3,6 @@ import "../components"
 
 DrawerPage {
     id: root
-    scrollEnabled: true
-    scrollFadeEnabled: true
-    scrollIndicatorEnabled: true
     property var stats
     readonly property bool gpuAvailable: !!stats && (stats.vramTotalBytes > 0 || stats.gpuTemp !== "--")
     readonly property string refreshText: root.theme && root.theme.settings
