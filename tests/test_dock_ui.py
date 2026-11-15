@@ -26,7 +26,10 @@ class DockIntegrationTests(unittest.TestCase):
         self.assertIn("readonly property bool dockSuppressed", shell_surface)
         self.assertIn("root.stageOwnsInput || searchDrawer.windowVisible || topDrawer.windowVisible", shell_surface)
         self.assertIn("suppressed: shellSurface.dockSuppressed", (ROOT / "shell.qml").read_text())
-        self.assertIn("height: root.autoHidden ? 2", dock)
+        self.assertIn("x: root.dockX", dock)
+        self.assertIn("y: root.dockY", dock)
+        self.assertIn("height: Math.max(0, root.height - root.dockY)", dock)
+        self.assertNotIn("id: edgeReveal", dock)
 
     def test_pins_are_sanitized_and_persisted_globally(self):
         settings = (ROOT / "services/Settings.qml").read_text()
@@ -63,10 +66,13 @@ class DockIntegrationTests(unittest.TestCase):
     def test_app_menu_button_magnifies_and_dock_hides_quickly(self):
         dock = (ROOT / "components/Dock.qml").read_text()
         self.assertIn("property real distance: Math.abs((dockRow.x + x + width / 2) - root.pointerX)", dock)
-        self.assertIn("property real iconScale: 1 + 0.68 * influence", dock)
+        self.assertIn("property real iconScale: 1 + 0.62 * influence", dock)
         self.assertIn("scale: appMenuButton.iconScale", dock)
-        self.assertIn("interval: 650", dock)
-        self.assertNotIn("interval: 2600", dock)
+        self.assertIn("interval: 320", dock)
+        self.assertIn("root.pointerOverDock", dock)
+        self.assertIn("distance / Math.max(16, root.basePitch * 0.62)", dock)
+        self.assertIn("visible: appDelegate.directlyHovered", dock)
+        self.assertNotIn("interval: 650", dock)
 
     def test_hover_distance_uses_stable_center_without_width_feedback(self):
         dock = (ROOT / "components/Dock.qml").read_text()
