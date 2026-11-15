@@ -71,6 +71,15 @@ def test_window_switcher_controller_separates_focus_and_spatial_order():
     assert "setInterval(" not in controller
 
 
+def test_window_switcher_handoff_curtain_is_noninteractive():
+    curtain = read("components/WindowSwitcherHandoffOverlay.qml")
+    assert "PanelWindow {" in curtain
+    assert "controller.handoffCurtainVisible" in curtain
+    assert "WlrLayer.Overlay" in curtain
+    assert "WlrKeyboardFocus.None" in curtain
+    assert 'color: "#ff090910"' in curtain
+
+
 def test_window_switcher_overlay_uses_hyprland_previews_and_workspace_carousel():
     overlay = read("components/WindowSwitcherOverlay.qml")
     for marker in (
