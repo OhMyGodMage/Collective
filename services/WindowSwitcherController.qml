@@ -16,76 +16,19 @@ QtObject {
     property var focusHistory: []
     property var pendingWorkspaceFocus: null
 
-    readonly property bool handoffCurtainVisible: root.closing && !root.open
-
     property Timer workspaceFocusCommitTimer: Timer {
         interval: 220
         repeat: false
         onTriggered: {
-            if (!root.closing)
-                return
-            if (!root.pendingWorkspaceFocus || !root.compositor) {
-                root.pendingWorkspaceFocus = null
-                root.closing = false
-                return
-            }
-            // First unmap the keyboard-interactive layer surface. A separate
-            // non-interactive curtain masks the compositor's focus restoration.
-            root.open = false
-            // Start the recovery deadline before hiding the interactive
-            // surface, so even a QML dispatch error cannot strand the curtain.
-            workspaceFocusWatchdogTimer.restart()
-            workspaceFocusDispatchTimer.restart()
-        }
-    }
-
-    property Timer workspaceFocusWatchdogTimer: Timer {
-        interval: 3000
-        repeat: false
-        onTriggered: {
-            if (!root.closing || !root.pendingWorkspaceFocus)
-                return
-            console.warn("Collective window overview: workspace focus handoff timed out")
+            const target = root.pendingWorkspaceFocus
             root.pendingWorkspaceFocus = null
-            root.open = true
+            if (target && root.closing && root.compositor)
+                root.compositor.focusWorkspace(target.output, target.index)
+            root.open = false
             root.closing = false
         }
     }
 
-    property Timer workspaceFocusDispatchTimer: Timer {
-        // Hyprland may restore the old toplevel after the layer surface closes.
-        // Wait beyond the compositor bridge's bounded event-refresh latency,
-        // then reassert the requested workspace unconditionally. Re-selecting
-        // the already-active workspace is harmless; stale snapshots are not.
-        interval: 350
-        repeat: false
-        onTriggered: {
-            const target = root.pendingWorkspaceFocus
-            if (!target || !root.closing || !root.compositor) {
-                workspaceFocusWatchdogTimer.stop()
-                root.pendingWorkspaceFocus = null
-                root.open = true
-                root.closing = false
-                return
-            }
-
-            // Dispatch only after the interactive layer has been unmapped.
-            let accepted = false
-            try {
-                accepted = root.compositor.commitWorkspaceFocus(target.output, target.index)
-            } catch (error) {
-                console.warn("Collective window overview: workspace focus commit raised an error",
-                             String(error))
-            }
-            if (!accepted) {
-                workspaceFocusWatchdogTimer.stop()
-                root.pendingWorkspaceFocus = null
-                root.open = true
-                root.closing = false
-                console.warn("Collective window overview: workspace focus commit was rejected")
-            }
-        }
-    }
     // Focus order is deliberately independent from the spatial presentation.
     readonly property var orderedWindows: {
         const rows = root.compositor && Array.isArray(root.compositor.windows)
@@ -198,8 +141,8 @@ QtObject {
         if (root.closing)
             return
         if (root.pendingWorkspaceFocus) {
-            // Release exclusive keyboard focus, then keep the overlay mapped
-            // until the final workspace dispatch reports completion.
+            // Release keyboard focus while keeping the overview mapped as a
+            // visual mask. Reassert the selected workspace before hiding it.
             root.closing = true
             workspaceFocusCommitTimer.restart()
             return
@@ -338,19 +281,6 @@ QtObject {
             root.selectedWindowId = next ? next.id : -1
         }
 
-        function onWorkspaceFocusCommitFinished(success) {
-            if (!root.closing || !root.pendingWorkspaceFocus)
-                return
-            workspaceFocusWatchdogTimer.stop()
-            if (success) {
-                root.pendingWorkspaceFocus = null
-                root.closing = false
-            } else {
-                // Reopen the interactive overview if Hyprland rejects the commit.
-                root.pendingWorkspaceFocus = null
-                root.open = true
-                root.closing = false
-            }
-        }
+
     }
 }
