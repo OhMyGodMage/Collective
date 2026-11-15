@@ -15,7 +15,7 @@ QtObject {
     property var focusHistory: []
     property var pendingWorkspaceFocus: null
     property var workspaceFocusCommitTimer: Timer {
-        interval: 140
+        interval: 180
         repeat: false
         onTriggered: {
             const target = root.pendingWorkspaceFocus
@@ -28,8 +28,11 @@ QtObject {
                 workspace && (workspace.is_focused || workspace.is_active))
             const activeIndex = active ? Number(active.idx !== undefined
                 ? active.idx : (active.index !== undefined ? active.index : active.id)) : -1
-            if (activeIndex !== Number(target.index))
+            if (activeIndex !== Number(target.index)) {
+                console.info("Collective window overview: committing workspace",
+                             target.index, "after closing overview")
                 root.compositor.focusWorkspace(target.output, target.index)
+            }
         }
     }
 
@@ -237,19 +240,13 @@ QtObject {
         console.info("Collective window overview: selecting workspace",
                     String(workspace.name || index), "index", index, "output", output)
         const wasAlreadyFocused = !!(workspace.is_focused || workspace.is_active)
-        const accepted = root.compositor.focusWorkspace(output, index)
-        if (!accepted) {
-            console.warn("Collective window overview: compositor rejected workspace selection")
-        } else if (!wasAlreadyFocused) {
-            // The overlay owns exclusive keyboard focus. When it is dismissed,
-            // Hyprland can restore the previously focused toplevel and switch
-            // back to its workspace. Re-apply the chosen workspace after the
-            // layer surface releases focus.
-            root.pendingWorkspaceFocus = { output: output, index: index }
-        }
-        // Keep the overview open; the compositor's workspace event updates
-        // selection after the target workspace becomes active.
-        return accepted
+        // Do not dispatch while the overlay owns exclusive keyboard focus.
+        // Hyprland restores the previously focused toplevel when the layer
+        // surface closes; committing only after that transition avoids a
+        // visible switch-back to the original workspace.
+        root.pendingWorkspaceFocus = wasAlreadyFocused ? null
+            : { output: output, index: index }
+        return true
     }
 
     // QtObject has no default child property; keep Connections explicitly owned.
