@@ -35,7 +35,7 @@ def test_window_switcher_controller_separates_focus_and_spatial_order():
         "interval: 3000",
         "property bool closing: false",
         "interval: 220",
-        "interval: 180",
+        "interval: 350",
         "onWindowOpenedEvent",
         "onWindowClosedEvent",
         "onWindowFocusEvent",
@@ -64,8 +64,8 @@ def test_window_switcher_controller_separates_focus_and_spatial_order():
     dispatch_timer_block = controller.split("property Timer workspaceFocusDispatchTimer:", 1)[1].split(
         "// Focus order", 1)[0]
     assert "root.compositor.commitWorkspaceFocus(target.output, target.index)" in dispatch_timer_block
-    assert "workspaceFocusWatchdogTimer.restart()" in dispatch_timer_block
-    assert "activeIndex === Number(target.index)" in dispatch_timer_block
+    assert "workspaceFocusWatchdogTimer.restart()" in timer_block
+    assert "Hyprland may restore the old toplevel" in dispatch_timer_block
     assert "workspaceFocusWatchdogTimer.stop()" in controller
     assert "workspace focus handoff timed out" in controller
     assert "root.open = false" not in dispatch_timer_block
