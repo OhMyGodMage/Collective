@@ -77,6 +77,6 @@ Item {
             if (pressed && (event.x < 0 || event.y < 0 || event.x > width || event.y > height))
                 stageHold.cancel()
         }
-        onClicked: if (!stageHold.consumed && root.popoutHost) root.popoutHost.toggle("window", root)
+        onClicked: if (!stageHold.consumed && root.barTheme) root.barTheme.openWindow()
     }
 }
