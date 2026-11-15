@@ -4,6 +4,8 @@ import QtQuick.Controls
 Flickable {
     id: root
     property var theme
+    property bool scrollFadeEnabled: false
+    property bool scrollIndicatorEnabled: false
     default property alias sections: body.data
     signal closeRequested()
 
@@ -55,5 +57,56 @@ Flickable {
         spacing: root.theme.drawer.gap
     }
 
-    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+    // A restrained top fade lets content disappear naturally beneath the
+    // drawer edge while scrolling. Use the same local material tone as the
+    // shell rather than introducing a separate opaque panel color.
+    Rectangle {
+        parent: root
+        z: 20
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        height: 34
+        visible: root.scrollFadeEnabled && root.contentY > 0.5
+        gradient: Gradient {
+            GradientStop {
+                position: 0
+                color: root.theme
+                    ? root.theme.withAlpha(root.theme.wallpaperMaterialAt(0.02), 0.96)
+                    : "#f0130714"
+            }
+            GradientStop {
+                position: 0.58
+                color: root.theme
+                    ? root.theme.withAlpha(root.theme.wallpaperMaterialAt(0.02), 0.68)
+                    : "#ad130714"
+            }
+            GradientStop { position: 1; color: "transparent" }
+        }
+    }
+
+    // The old full-height scrollbar is replaced by a short white position
+    // marker aligned with the drawer's bordered edge.
+    Item {
+        parent: root
+        z: 21
+        anchors.top: parent.top
+        anchors.right: parent.right
+        width: 4
+        height: root.height
+        visible: root.scrollIndicatorEnabled && root.interactive
+
+        Rectangle {
+            width: 2
+            height: Math.max(24, Math.min(parent.height,
+                parent.height * parent.height / Math.max(parent.height, root.contentHeight)))
+            x: parent.width - width
+            y: root.contentHeight > root.height
+                ? (root.contentY / (root.contentHeight - root.height)) * (parent.height - height)
+                : 0
+            radius: width / 2
+            color: "#ffffff"
+            opacity: 0.88
+        }
+    }
 }
