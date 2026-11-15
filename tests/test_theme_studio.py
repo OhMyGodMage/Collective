@@ -14,7 +14,7 @@ class ThemeStudioTests(unittest.TestCase):
         self.assertNotIn("Terminal { barTheme: root; popoutHost: root.popoutHost }", bar)
         self.assertIn('drawerKind: "theme"', module)
         self.assertIn('toggle("theme", root)', module)
-        self.assertIn('text: ""', module)
+        self.assertIn('text: ""', module)
         self.assertIn("ThemeStudioPanel {", popout)
         self.assertIn('root.activeKind === "theme"', popout)
 
@@ -44,7 +44,7 @@ class ThemeStudioTests(unittest.TestCase):
         self.assertIn('property string borderColor: "#28102b"', settings)
         self.assertIn('root.borderColor = "#28102b"', settings)
         self.assertNotIn("Theme settings are stored locally.", panel)
-        self.assertIn('iconText: ""\n            title: "Theme Studio"', panel)
+        self.assertIn('iconText: ""\n            title: "Theme Studio"', panel)
 
     def test_system_hub_and_theme_menus_share_refined_scroll_treatment(self):
         drawer = (ROOT / "components/DrawerPage.qml").read_text()
@@ -56,13 +56,16 @@ class ThemeStudioTests(unittest.TestCase):
         self.assertIn("root.scrollIndicatorEnabled", drawer)
         self.assertIn("function updateTextOpacity(item)", drawer)
         self.assertIn("item.mapToItem(root, 0, 0)", drawer)
-        self.assertIn("point.y / Math.max(1, root.textFadeHeight)", drawer)
+        self.assertIn("item.contentItem", drawer)
+        self.assertIn("(centerY + root.textFadeHeight / 2)", drawer)
         self.assertIn("property real textFadeHeight: 42", drawer)
         self.assertIn("item.opacity = root.textOpacityBase.get(item) * factor", drawer)
         self.assertNotIn("GradientStop", drawer)
         self.assertNotIn("height: 34", drawer)
-        self.assertIn("height: Math.max(18", drawer)
+        self.assertIn("height: Math.max(16", drawer)
         self.assertIn("anchors.horizontalCenter: parent.horizontalCenter", drawer)
+        self.assertIn("anchors.rightMargin: -(root.theme && root.theme.drawer", drawer)
+        self.assertIn("property bool scrollIndicatorEnabled: true", drawer)
         self.assertIn("opacity: 0.14", drawer)
         self.assertIn('color: "#ffffff"', drawer)
         self.assertIn("ScrollBar.vertical: ScrollBar", drawer)
@@ -76,8 +79,13 @@ class ThemeStudioTests(unittest.TestCase):
         self.assertIn("return root.compactDimension(value, 0.82, 260)", host)
         self.assertIn("return root.compactDimension(value, 0.78, 190)", host)
         self.assertIn("root.theme.motion.spatial * 0.30", host)
-        self.assertIn("theme.settings.frameThickness - 6", host)
+        self.assertIn("theme.settings.frameThickness - 5", host)
         self.assertIn("theme.settings.frameOutlineWidth", host)
+        self.assertIn("settings.frameThickness - 5", surface)
+        power = (ROOT / "panels/PowerProfilePanel.qml").read_text()
+        self.assertNotIn("Gold marks the active system policy", power)
+        self.assertIn("visible: !!root.theme.profileError || root.theme.profileBusy", power)
+        self.assertIn("root.palette.resetAdjustments()", (ROOT / "panels/ThemeStudioPanel.qml").read_text())
         outline_drawer = surface[surface.index("id: outlineTopBlob"):surface.index("id: outlineSearchBlob")]
         material_drawer = surface[surface.index("id: topBlob"):surface.index("id: searchBlob")]
         for blob in [outline_drawer, material_drawer]:
