@@ -21,11 +21,15 @@ QtObject {
         repeat: false
         onTriggered: {
             const target = root.pendingWorkspaceFocus
-            root.pendingWorkspaceFocus = null
-            if (target && root.closing && root.compositor)
-                root.compositor.focusWorkspace(target.output, target.index)
-            root.open = false
-            root.closing = false
+            if (!target || !root.closing || !root.compositor)
+                return
+            // Keep the non-interactive overlay mapped until Hyprland has
+            // completed the final workspace dispatch. Unmapping it before
+            // dispatch completion lets layer-focus restoration win the race.
+            if (!root.compositor.focusWorkspace(target.output, target.index)) {
+                root.closing = false
+                console.warn("Collective window overview: workspace focus commit was rejected")
+            }
         }
     }
     // Focus order is deliberately independent from the spatial presentation.
@@ -140,10 +144,8 @@ QtObject {
         if (root.closing)
             return
         if (root.pendingWorkspaceFocus) {
-            // Release exclusive keyboard focus while the overlay remains visible.
-            // Hyprland may restore the previously focused workspace at this point;
-            // the overlay masks that transition until the selected workspace is
-            // reasserted, then the surface is finally hidden.
+            // Release exclusive keyboard focus, then keep the overlay mapped
+            // until the final workspace dispatch reports completion.
             root.closing = true
             workspaceFocusCommitTimer.restart()
             return
@@ -276,6 +278,20 @@ QtObject {
             const rows = root.windowsForWorkspace(id)
             const next = rows.find(win => win.is_focused) || rows[0] || null
             root.selectedWindowId = next ? next.id : -1
+        }
+
+        function onWorkspaceFocusDispatchFinished(success) {
+            if (!root.closing || !root.pendingWorkspaceFocus)
+                return
+            if (success) {
+                root.pendingWorkspaceFocus = null
+                root.open = false
+                root.closing = false
+            } else {
+                // Reclaim keyboard focus and leave the overview available for
+                // another Escape attempt rather than silently losing the target.
+                root.closing = false
+            }
         }
     }
 }
