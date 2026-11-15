@@ -57,6 +57,7 @@ required = [
     "panels/StoragePanel.qml",
     "panels/PowerProfilePanel.qml",
     "services/Settings.qml",
+    "services/WallpaperPalette.qml",
     "services/SceneController.qml",
     "services/CompositorState.qml",
     "scripts/launch-candidate.sh",
@@ -883,7 +884,7 @@ for fragment in [
     'kind === "audio" ? 720',
 ]:
     if fragment not in popout:
-        raise SystemExit(f"media drawer geometry/routing guard missing: {fragment}")
+        raise SystemExit(f"drawer geometry/routing guard missing: {fragment}")
 for fragment in [
     'readonly property real finalPanelX: root.activeKind === "hub"',
     '? root.edgeSafetyMargin',
@@ -963,6 +964,13 @@ if "property real sceneProgress" not in depth or "property int depthIndex" not i
 drawer_page_scene = (ROOT / "components/DrawerPage.qml").read_text()
 if "property real sceneProgress" not in drawer_page_scene or "sceneStart.restart()" not in drawer_page_scene:
     raise SystemExit("drawer scene transition driver is missing")
+for fragment in ["property bool scrollFadeEnabled", "property bool scrollIndicatorEnabled", "GradientStop", 'color: "#ffffff"']:
+    if fragment not in drawer_page_scene:
+        raise SystemExit(f"drawer scroll treatment is incomplete: {fragment}")
+wallpaper_palette = (ROOT / "services/WallpaperPalette.qml").read_text()
+for fragment in ["function adjustColor(color, group)", "function setAdjustment(group, channel, value, persist)", "function resetAdjustments()", "atomicWrites: true"]:
+    if fragment not in wallpaper_palette:
+        raise SystemExit(f"wallpaper theme adjustment guard missing: {fragment}")
 status_pill = (ROOT / "components/StatusPill.qml").read_text()
 if "property bool active" not in status_pill or "drawer.selected" not in status_pill:
     raise SystemExit("StatusPill is missing semantic state behavior")
