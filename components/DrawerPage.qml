@@ -3,7 +3,6 @@ import QtQuick
 Flickable {
     id: root
     property var theme
-    property bool scrollEnabled: false
     property bool scrollFadeEnabled: false
     property bool scrollIndicatorEnabled: false
     default property alias sections: body.data
@@ -19,7 +18,7 @@ Flickable {
     implicitHeight: contentHeight
     boundsBehavior: Flickable.StopAtBounds
     flickableDirection: Flickable.VerticalFlick
-    interactive: root.scrollEnabled && root.visible && contentHeight > height
+    interactive: root.visible && contentHeight > height
     clip: true
     focus: visible && enabled
     Keys.onEscapePressed: event => {
