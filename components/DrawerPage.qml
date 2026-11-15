@@ -109,4 +109,8 @@ Flickable {
             opacity: 0.88
         }
     }
+
+    ScrollBar.vertical: ScrollBar {
+        policy: root.scrollIndicatorEnabled ? ScrollBar.AlwaysOff : ScrollBar.AsNeeded
+    }
 }
