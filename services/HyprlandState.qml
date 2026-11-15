@@ -52,7 +52,7 @@ SnapshotCompositorState {
         // mismatch.
         const selector = root.workspaceSelector(output, index)
         console.info("Collective Hyprland: dispatching workspace", selector, "on", output)
-        Quickshell.execDetached(["hyprctl", "dispatch", "workspace", selector])
+        Quickshell.execDetached(["hyprctl", "dispatch", "focusworkspaceoncurrentmonitor", selector])
         return true
     }
 
@@ -75,7 +75,7 @@ SnapshotCompositorState {
         if (selector) {
             Quickshell.execDetached([
                 "sh", "-c",
-                "hyprctl dispatch workspace \"$1\" >/dev/null && hyprctl dispatch focuswindow \"$2\"",
+                "hyprctl dispatch focusworkspaceoncurrentmonitor \"$1\" >/dev/null && hyprctl dispatch focuswindow \"$2\"",
                 "collective-window-switcher", selector, "address:" + address
             ])
         } else {
