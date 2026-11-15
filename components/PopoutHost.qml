@@ -129,7 +129,8 @@ Item {
     // second moving silhouette at the Hub edge. Interior drawers keep the allowance.
     readonly property bool edgeAttached: root.finalPanelX <= root.sideMargin + root.edgeSafetyMargin
         || root.finalPanelX + root.desiredWidth >= root.width - root.sideMargin - root.edgeSafetyMargin
-    readonly property real safeDeformHalf: root.edgeAttached ? 0 : Math.max(0, Math.min(
+    // The centered window drawer should grow from the complete module row without elastic side wings; those wings distort its upper frame join.
+    readonly property real safeDeformHalf: root.edgeAttached || root.activeKind === "window" ? 0 : Math.max(0, Math.min(
         root.requestedDeformHalf, root.leftDeformRoom, root.rightDeformRoom))
     readonly property real surfaceX: root.bodyX - root.safeDeformHalf
     readonly property real surfaceWidth: root.bodyWidth + root.safeDeformHalf * 2
