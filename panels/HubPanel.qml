@@ -6,6 +6,7 @@ import "../services/AttentionBus.js" as AttentionBus
 
 DrawerPage {
     id: root
+    scrollEnabled: true
     scrollFadeEnabled: true
     scrollIndicatorEnabled: true
     property var stats
