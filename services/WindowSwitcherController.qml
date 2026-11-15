@@ -13,29 +13,6 @@ QtObject {
     property string targetScreenName: ""
     property var selectedWindowId: -1
     property var focusHistory: []
-    property var pendingWorkspaceFocus: null
-    property var workspaceFocusCommitTimer: Timer {
-        interval: 180
-        repeat: false
-        onTriggered: {
-            const target = root.pendingWorkspaceFocus
-            if (!target || root.open || !root.compositor)
-                return
-            root.pendingWorkspaceFocus = null
-            const rows = root.compositor.workspacesForOutput
-                ? root.compositor.workspacesForOutput(target.output) : []
-            const active = rows.find(workspace =>
-                workspace && (workspace.is_focused || workspace.is_active))
-            const activeIndex = active ? Number(active.idx !== undefined
-                ? active.idx : (active.index !== undefined ? active.index : active.id)) : -1
-            if (activeIndex !== Number(target.index)) {
-                console.info("Collective window overview: committing workspace",
-                             target.index, "after closing overview")
-                root.compositor.focusWorkspace(target.output, target.index)
-            }
-        }
-    }
-
     // Focus order is deliberately independent from the spatial presentation.
     readonly property var orderedWindows: {
         const rows = root.compositor && Array.isArray(root.compositor.windows)
@@ -146,8 +123,6 @@ QtObject {
 
     function close() {
         root.open = false
-        if (root.pendingWorkspaceFocus)
-            root.workspaceFocusCommitTimer.restart()
     }
 
     function toggle() {
@@ -216,8 +191,6 @@ QtObject {
     function activateWindow(id) {
         if (!root.compositor || !root.orderedWindows.some(win => Number(win.id) === Number(id)))
             return false
-        // Activating a window supersedes any staged workspace choice.
-        root.pendingWorkspaceFocus = null
         const accepted = root.compositor.focusWindow(id)
         if (accepted)
             root.close()
@@ -242,15 +215,8 @@ QtObject {
         console.info("Collective window overview: selecting workspace",
                     String(workspace.name || index), "index", index, "output", output)
         const wasAlreadyFocused = !!(workspace.is_focused || workspace.is_active)
-        // Do not dispatch while the overlay owns exclusive keyboard focus.
-        // Hyprland restores the previously focused toplevel when the layer
-        // surface closes; committing only after that transition avoids a
-        // visible switch-back to the original workspace.
-        root.pendingWorkspaceFocus = wasAlreadyFocused ? null
-            : { output: output, index: index }
-        // Close the exclusive layer surface before committing the workspace
-        // change; otherwise the deferred focus timer has no transition to follow.
-        root.close()
+        if (!wasAlreadyFocused)
+            return root.compositor.focusWorkspace(output, index)
         return true
     }
 
