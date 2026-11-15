@@ -4,6 +4,9 @@ import "../components"
 
 DrawerPage {
     id: root
+    scrollEnabled: true
+    scrollFadeEnabled: true
+    scrollIndicatorEnabled: true
     objectName: "audioPanel"
 
     readonly property var sink: Pipewire.defaultAudioSink
