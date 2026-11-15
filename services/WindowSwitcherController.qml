@@ -10,6 +10,7 @@ QtObject {
     property var stageController: null
     property var wallpaperPicker: null
     property bool open: false
+    property bool closing: false
     property string targetScreenName: ""
     property var selectedWindowId: -1
     property var focusHistory: []
@@ -21,11 +22,13 @@ QtObject {
         onTriggered: {
             const target = root.pendingWorkspaceFocus
             root.pendingWorkspaceFocus = null
-            if (target && !root.open && root.compositor) {
+            if (target && root.closing && root.compositor) {
                 const accepted = root.compositor.focusWorkspace(target.output, target.index)
                 if (!accepted)
                     console.warn("Collective window overview: delayed workspace focus was rejected")
             }
+            root.open = false
+            root.closing = false
         }
     }
 
@@ -138,11 +141,17 @@ QtObject {
     }
 
     function close() {
-        // Unmap the keyboard-interactive layer first. Hyprland may restore
-        // the previously focused workspace; the delayed dispatch corrects it.
-        root.open = false
-        if (root.pendingWorkspaceFocus)
+        if (root.closing)
+            return
+        if (root.pendingWorkspaceFocus) {
+            // Release keyboard focus while keeping the overview mapped.
+            // Reassert the chosen workspace before finally hiding the surface.
+            root.closing = true
             workspaceFocusCommitTimer.restart()
+            return
+        }
+        root.open = false
+        root.closing = false
     }
 
     function toggle() {
