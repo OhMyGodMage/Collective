@@ -59,10 +59,30 @@ SnapshotCompositorState {
     }
 
     function focusWindow(id) {
+        const win = root.windowForId(id)
         const address = root.addressForId(id)
         if (!root.active || !address)
             return false
-        Quickshell.execDetached(["hyprctl", "dispatch", "focuswindow", "address:" + address])
+
+        const workspace = win
+            ? root.workspaces.find(ws => Number(ws.id) === Number(win.workspace_id)) || null
+            : null
+        const output = String((win && win.output) || (workspace && workspace.output) || "")
+        const selector = workspace
+            ? root.workspaceSelector(output, root.workspaceIndex(workspace)) : ""
+
+        // Focus the window's monitor and workspace before addressing the
+        // window. Hyprland otherwise cannot activate a window on another
+        // workspace from the current desktop.
+        if (output && selector) {
+            Quickshell.execDetached([
+                "sh", "-c",
+                "hyprctl dispatch focusmonitor \"$1\" >/dev/null && hyprctl dispatch workspace \"$2\" >/dev/null && hyprctl dispatch focuswindow \"$3\"",
+                "sh", output, selector, "address:" + address
+            ])
+        } else {
+            Quickshell.execDetached(["hyprctl", "dispatch", "focuswindow", "address:" + address])
+        }
         return true
     }
 
