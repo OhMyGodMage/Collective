@@ -48,13 +48,16 @@ def test_window_switcher_controller_separates_focus_and_spatial_order():
     assert "root.close()" not in workspace_activation
     close_block = controller.split("function close()", 1)[1].split("function toggle()", 1)[0]
     assert "root.pendingWorkspaceFocus" in close_block
+    assert "root.closing = true" in close_block
     assert "workspaceFocusCommitTimer.restart()" in close_block
-    assert close_block.index("root.open = false") < close_block.index("workspaceFocusCommitTimer.restart()")
+    assert close_block.index("root.closing = true") < close_block.index("workspaceFocusCommitTimer.restart()")
+    assert close_block.index("workspaceFocusCommitTimer.restart()") < close_block.index("root.open = false")
     timer_block = controller.split("property Timer workspaceFocusCommitTimer:", 1)[1].split(
         "// Focus order", 1)[0]
-    assert "if (target && !root.open && root.compositor)" in timer_block
+    assert "if (target && root.closing && root.compositor)" in timer_block
     assert "root.compositor.focusWorkspace(target.output, target.index)" in timer_block
-    assert "root.open = false" not in timer_block
+    assert timer_block.index("root.compositor.focusWorkspace") < timer_block.index("root.open = false")
+    assert "root.closing = false" in timer_block
     assert "workspaceFocusDispatchTimer" not in controller
     assert "workspaceFocusWatchdogTimer" not in controller
     assert "commitWorkspaceFocus" not in controller
@@ -143,7 +146,8 @@ def test_window_switcher_overlay_uses_hyprland_previews_and_workspace_carousel()
         "No open windows",
     ):
         assert marker in overlay, marker
-    assert "root.controller.closing" not in overlay
+    assert "root.controller.closing" in overlay
+    assert "WlrKeyboardFocus.None" in overlay
     assert "opacity: 0.045" not in overlay
     assert "id: workspaceRail" not in overlay
     assert "root.controller.relativeSlot" not in overlay
