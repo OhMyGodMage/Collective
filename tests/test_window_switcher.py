@@ -64,11 +64,13 @@ def test_window_switcher_controller_separates_focus_and_spatial_order():
     assert "root.pendingWorkspaceFocus = null" in window_activation
     assert "setInterval(" not in controller
 
+
 def test_compositor_state_exposes_workspace_focus_dispatch():
     state = read("services/CompositorState.qml")
     assert "function focusWorkspace(output, idx)" in state
     assert "root.backend.focusWorkspace(output, idx)" in state
     assert "commitWorkspaceFocus" not in state
+
 
 def test_window_switcher_overlay_uses_hyprland_previews_and_workspace_carousel():
     overlay = read("components/WindowSwitcherOverlay.qml")
@@ -156,6 +158,7 @@ def test_window_switcher_overlay_uses_hyprland_previews_and_workspace_carousel()
     assert "root.mix(root.surfaceColor, root.accentColor, 0.14)" not in overlay
     assert "root.accentColor" not in overlay
     assert 'width: root.width * 0.62' not in overlay
+    assert "workspaceCarousel.previewOffset = 0" in overlay
     assert 'color: workspaceCard.distance === 0 ? root.accentColor' not in overlay
     assert "border.color: modelData.is_focused\n                                    ? root.accentColor" not in overlay
     assert "height: 1.5\n                        color: root.accentColor" not in overlay
@@ -176,10 +179,6 @@ def test_hyprland_window_activation_switches_workspace_first():
     assert r'hyprctl dispatch \"$1\"' in state
     assert r'hyprctl dispatch \"$2\"' in state
     assert 'Collective Hyprland: workspace dispatch failed' in state
-    assert "signal workspaceFocusCommitFinished(bool success)" in state
-    assert "root.workspaceFocusCommitFinished(success)" in state
-    assert "function commitWorkspaceFocus(output, idx)" in state
-    assert 'workspaceFocusCommitProcess.exec(["hyprctl", "dispatch", expression])' in state
     assert 'Collective Hyprland: window activation failed' in state
     assert "focusmonitor" not in state
     assert '"address:" + address' in state
