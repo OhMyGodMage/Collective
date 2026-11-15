@@ -26,8 +26,6 @@ Flickable {
         root.closeRequested()
         event.accepted = true
     }
-    onContentYChanged: { }
-
     onVisibleChanged: {
         contentY = 0
         if (visible) {
@@ -64,6 +62,7 @@ Flickable {
     // drawer material as the gradient source masks text, cards and controls
     // together, avoiding the hard cutoff left by per-label opacity changes.
     Rectangle {
+        parent: root
         z: 20
         anchors.top: parent.top
         anchors.left: parent.left
