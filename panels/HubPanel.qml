@@ -139,7 +139,7 @@ DrawerPage {
     Text {
         width: parent.width
         visible: root.hubAnimationPath.length > 0
-        text: "Active: " + decodeURIComponent(root.hubAnimationPath.split("/").pop())
+        text: "Selected: " + decodeURIComponent(root.hubAnimationPath.split("/").pop())
         color: root.theme.drawer.muted
         font.family: root.theme.drawer.labelFont
         font.pixelSize: 10
