@@ -106,7 +106,7 @@ class ThemeStudioTests(unittest.TestCase):
         self.assertIn(': kind === "audio" ? 640', host)
         self.assertIn(': kind === "media" ? 620', host)
         self.assertIn(': kind === "theme" ? 640', host)
-        self.assertIn(': kind === "window" ? 420', host)
+        self.assertIn(': kind === "window" ? 340', host)
         self.assertIn('return kind === "window" ? value : root.compactDimension(value, 0.82, 260)', host)
         self.assertIn('return kind === "window" ? value : root.compactDimension(value, 0.78, 190)', host)
         self.assertIn('root.activeKind === "media"\n        ? root.originCenter >= root.width / 2', host)
