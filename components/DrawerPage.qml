@@ -86,7 +86,7 @@ Flickable {
         z: 21
         anchors.top: parent.top
         anchors.right: parent.right
-        anchors.rightMargin: 7
+        anchors.rightMargin: 1
         width: 3
         height: 18
         y: 12 + (root.contentHeight > root.height
