@@ -25,6 +25,7 @@ QtObject {
             if (!root.closing)
                 return
             if (!root.pendingWorkspaceFocus || !root.compositor) {
+                root.pendingWorkspaceFocus = null
                 root.closing = false
                 return
             }
@@ -32,6 +33,19 @@ QtObject {
             // non-interactive curtain masks the compositor's focus restoration.
             root.open = false
             workspaceFocusDispatchTimer.restart()
+        }
+    }
+
+    property Timer workspaceFocusWatchdogTimer: Timer {
+        interval: 3000
+        repeat: false
+        onTriggered: {
+            if (!root.closing || !root.pendingWorkspaceFocus)
+                return
+            console.warn("Collective window overview: workspace focus handoff timed out")
+            root.pendingWorkspaceFocus = null
+            root.open = true
+            root.closing = false
         }
     }
 
@@ -43,16 +57,36 @@ QtObject {
         onTriggered: {
             const target = root.pendingWorkspaceFocus
             if (!target || !root.closing || !root.compositor) {
+                root.pendingWorkspaceFocus = null
                 root.open = true
                 root.closing = false
                 return
             }
+
+            // Reuse the active-workspace check from the earlier working
+            // handoff: only issue a second dispatch if Hyprland restored the
+            // original workspace when the exclusive layer surface disappeared.
+            const rows = root.compositor.workspacesForOutput
+                ? root.compositor.workspacesForOutput(target.output) : []
+            const active = rows.find(workspace =>
+                workspace && (workspace.is_focused || workspace.is_active))
+            const activeIndex = active ? Number(active.idx !== undefined
+                ? active.idx : (active.index !== undefined ? active.index : active.id)) : -1
+            if (activeIndex === Number(target.index)) {
+                root.pendingWorkspaceFocus = null
+                root.closing = false
+                return
+            }
+
             // Dispatch only after the interactive layer has been unmapped.
             if (!root.compositor.commitWorkspaceFocus(target.output, target.index)) {
+                root.pendingWorkspaceFocus = null
                 root.open = true
                 root.closing = false
                 console.warn("Collective window overview: workspace focus commit was rejected")
+                return
             }
+            workspaceFocusWatchdogTimer.restart()
         }
     }
     // Focus order is deliberately independent from the spatial presentation.
@@ -310,11 +344,13 @@ QtObject {
         function onWorkspaceFocusCommitFinished(success) {
             if (!root.closing || !root.pendingWorkspaceFocus)
                 return
+            workspaceFocusWatchdogTimer.stop()
             if (success) {
                 root.pendingWorkspaceFocus = null
                 root.closing = false
             } else {
                 // Reopen the interactive overview if Hyprland rejects the commit.
+                root.pendingWorkspaceFocus = null
                 root.open = true
                 root.closing = false
             }
