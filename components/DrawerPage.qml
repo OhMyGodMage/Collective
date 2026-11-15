@@ -12,7 +12,7 @@ Flickable {
     // Scene progress drives the shallow depth choreography used by DepthSection.
     // It runs only when a drawer becomes visible and then remains at rest.
     property real sceneProgress: visible ? 1 : 0
-    property real textFadeHeight: 24
+    property real textFadeHeight: 42
     property var textOpacityBase: new Map()
 
     // Fade only Text descendants as they pass beneath the top clipping edge;
@@ -24,9 +24,11 @@ Flickable {
             if (!root.textOpacityBase.has(item))
                 root.textOpacityBase.set(item, item.opacity)
             const point = item.mapToItem(root, 0, 0)
-            const bottom = point.y + item.height
+            // Fade while the text is still inside the viewport. Using its
+            // top edge gives the fade a visible travel distance; the bottom
+            // edge leaves it opaque until almost entirely clipped.
             const factor = root.scrollFadeEnabled
-                ? Math.max(0, Math.min(1, bottom / Math.max(1, root.textFadeHeight)))
+                ? Math.max(0, Math.min(1, point.y / Math.max(1, root.textFadeHeight)))
                 : 1
             item.opacity = root.textOpacityBase.get(item) * factor
         }
@@ -89,28 +91,37 @@ Flickable {
         spacing: root.theme.drawer.gap
     }
 
-    // Selected drawers replace the full-height scrollbar with a short white
-    // position marker; all other drawers retain the native QtQuick scrollbar.
+    // Minimal, edge-attached scroll position: a faint one-pixel rail with a
+    // narrow moving thumb flush to the drawer's right edge.
     Item {
         parent: root
         z: 21
         anchors.top: parent.top
         anchors.right: parent.right
-        width: 4
+        width: 2
         height: root.height
         visible: root.scrollIndicatorEnabled && root.interactive
 
         Rectangle {
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: 1
+            height: parent.height
+            radius: 1
+            color: "#ffffff"
+            opacity: 0.14
+        }
+
+        Rectangle {
             width: 2
-            height: Math.max(24, Math.min(parent.height,
+            height: Math.max(18, Math.min(parent.height,
                 parent.height * parent.height / Math.max(parent.height, root.contentHeight)))
-            x: parent.width - width
+            x: 0
             y: root.contentHeight > root.height
                 ? (root.contentY / (root.contentHeight - root.height)) * (parent.height - height)
                 : 0
-            radius: width / 2
+            radius: 1
             color: "#ffffff"
-            opacity: 0.88
+            opacity: 0.72
         }
     }
 
