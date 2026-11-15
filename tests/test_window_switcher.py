@@ -21,6 +21,7 @@ def test_window_switcher_controller_separates_focus_and_spatial_order():
         "root.focusHistory.filter(key => live.indexOf(key) >= 0)",
         "function pruneHistory()",
         "function cycle(delta)",
+        "const rows = root.spatialWindows",
         "function moveSelection(direction)",
         "function activateWindow(id)",
         "function activateWorkspace(workspace)",
@@ -66,6 +67,9 @@ def test_window_switcher_overlay_uses_hyprland_previews_and_workspace_maps():
         "root.controller.activateWindow(card.windowData.id)",
         "root.controller.activateWorkspace(workspaceCard.modelData)",
         "windowsForWorkspace(modelData.id)",
+        "anchors.topMargin: 28",
+        "anchors.bottom: parent.bottom",
+        "height: 264",
         "readonly property bool reducedMotion:",
         "NumberAnimation {",
         "root.revealProgress",
@@ -75,6 +79,11 @@ def test_window_switcher_overlay_uses_hyprland_previews_and_workspace_maps():
     assert "onEntered:" in overlay
     assert "root.controller.relativeSlot" not in overlay
     assert "Behavior on x" not in overlay
+    assert "COLLECTIVE  /  WINDOW CONTROL" not in overlay
+    assert "Your workspace" not in overlay
+    assert "id: footer" not in overlay
+    assert "SHIFT + TAB" not in overlay
+    assert "anchors.margins: -5" not in overlay
 
 
 def test_hyprland_window_activation_switches_monitor_and_workspace_first():
@@ -82,9 +91,9 @@ def test_hyprland_window_activation_switches_monitor_and_workspace_first():
     assert "function focusWindow(id)" in state
     assert "root.windowForId(id)" in state
     assert "root.workspaces.find(ws => Number(ws.id) === Number(win.workspace_id))" in state
-    assert r'hyprctl dispatch focusmonitor \"$1\"' in state
-    assert r'hyprctl dispatch workspace \"$2\"' in state
-    assert r'hyprctl dispatch focuswindow \"$3\"' in state
+    assert r'hyprctl dispatch workspace \"$1\"' in state
+    assert r'hyprctl dispatch focuswindow \"$2\"' in state
+    assert "focusmonitor" not in state
     assert '"address:" + address' in state
 
 
