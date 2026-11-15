@@ -72,8 +72,11 @@ class ThemeStudioTests(unittest.TestCase):
         self.assertIn("return root.compactDimension(value, 280)", host)
         self.assertIn("return root.compactDimension(value, 210)", host)
         self.assertIn("root.theme.motion.spatial * 0.30", host)
-        self.assertEqual(surface.count("topLeftRadius: 0"), 2)
-        self.assertEqual(surface.count("topRightRadius: 0"), 2)
+        outline_drawer = surface[surface.index("id: outlineTopBlob"):surface.index("id: outlineSearchBlob")]
+        material_drawer = surface[surface.index("id: topBlob"):surface.index("id: searchBlob")]
+        for blob in [outline_drawer, material_drawer]:
+            self.assertIn("topLeftRadius: 0", blob)
+            self.assertIn("topRightRadius: 0", blob)
 
 
 if __name__ == "__main__":
