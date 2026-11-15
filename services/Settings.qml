@@ -35,8 +35,8 @@ Scope {
     property string materialHoverColor: "#28102b"
     property string textColor: "#ffffff"
     property string borderColor: "#ffffff"
-    property string accentColor: "#c1a36a"
-    property string accentStrongColor: "#a88a55"
+    property string accentColor: "#f2c96d"
+    property string accentStrongColor: "#bd8d36"
     property string urgentColor: "#b84d68"
     property string fontFamily: "HeavyData Nerd Font"
     property int fontSize: 14
@@ -121,8 +121,8 @@ Scope {
         root.materialHoverColor = "#28102b"
         root.textColor = "#ffffff"
         root.borderColor = "#ffffff"
-        root.accentColor = "#c1a36a"
-        root.accentStrongColor = "#a88a55"
+        root.accentColor = "#f2c96d"
+        root.accentStrongColor = "#bd8d36"
         root.urgentColor = "#b84d68"
         root.fontFamily = "HeavyData Nerd Font"
         root.fontSize = 14
