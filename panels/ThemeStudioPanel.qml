@@ -251,4 +251,15 @@ DrawerPage {
         }
     }
 
+    
+    Text {
+        width: parent.width
+        visible: !!root.palette && root.palette.configWriting
+        text: "Saving theme settings…"
+        color: root.theme.drawer.muted
+        font.family: root.theme.drawer.labelFont
+        font.pixelSize: 10
+        horizontalAlignment: Text.AlignHCenter
+    }
+
 }
