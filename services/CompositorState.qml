@@ -34,6 +34,7 @@ Scope {
     signal windowOpenedEvent(var id, string appId, string title)
     signal windowClosedEvent(var id, string appId, string title)
     signal windowFocusEvent(var id, string appId, string title)
+    signal workspaceFocusCommitFinished(bool success)
 
     HyprlandState {
         id: hyprlandState
@@ -67,6 +68,12 @@ Scope {
         function onWindowFocusEvent(id, appId, title) {
             root.forwardFocus(id, appId, title)
         }
+
+        // The window switcher talks to CompositorState, not the backend
+        // instance. Forward completion so its handoff can safely finish.
+        function onWorkspaceFocusCommitFinished(success) {
+            root.workspaceFocusCommitFinished(success)
+        }
     }
 
     function workspaceIndex(workspace) { return root.backend ? root.backend.workspaceIndex(workspace) : 0 }
@@ -75,6 +82,9 @@ Scope {
     function workspacesForOutput(output) { return root.backend ? root.backend.workspacesForOutput(output) : [] }
     function windowsForWorkspace(workspaceId) { return root.backend ? root.backend.windowsForWorkspace(workspaceId) : [] }
     function focusWorkspace(output, idx) { return root.backend ? root.backend.focusWorkspace(output, idx) : false }
+    function commitWorkspaceFocus(output, idx) {
+        return root.backend ? root.backend.commitWorkspaceFocus(output, idx) : false
+    }
     function cycleWorkspace(delta, output) { return root.backend ? root.backend.cycleWorkspace(delta, output) : false }
     function focusWindow(id) { return root.backend ? root.backend.focusWindow(id) : false }
     function closeWindow(id) { return root.backend ? root.backend.closeWindow(id) : false }
