@@ -304,7 +304,7 @@ PanelWindow {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 18
-        height: 370
+        height: 210
         z: 20
 
         property int previewOffset: 0
@@ -318,18 +318,19 @@ PanelWindow {
             const base = focused >= 0 ? focused : 0
             return ((base + previewOffset) % count + count) % count
         }
-        readonly property real cardWidth: Math.min(620, Math.max(340, width * 0.36))
+        readonly property real cardWidth: Math.min(280, Math.max(220, width * 0.18))
         readonly property real cardHeight: cardWidth * 0.5625
-        readonly property real ringRadiusX: Math.min(width * 0.53, 980)
-        readonly property real ringRadiusY: Math.min(height * 0.29, 112)
+        readonly property real ringRadiusX: Math.min(width * 0.40, 760)
+        readonly property real ringRadiusY: 28
         readonly property real frontCenterY: height - cardHeight / 2 - ringRadiusY - 8
         readonly property var orbitAngles: width < 1200
             ? [0, 25, 48, 65, 77, 86] : [0, 28, 54, 71, 82, 89]
 
-        // Edge-hover navigation mirrors the wallpaper picker carousel without
-        // stealing clicks from the workspace cards.
+        // Edge-hover navigation mirrors the wallpaper picker carousel. Dedicated
+        // no-button hover zones keep the edge gesture reliable without consuming
+        // workspace-card clicks.
         Timer {
-            interval: 520
+            interval: 420
             repeat: true
             running: workspaceCarousel.hoverDirection !== 0 && root.workspaces.length > 1
             onTriggered: {
@@ -339,16 +340,35 @@ PanelWindow {
             }
         }
 
-        HoverHandler {
-            onPointChanged: {
-                const edge = Math.min(132, workspaceCarousel.width * 0.16)
-                const x = point.position.x
-                workspaceCarousel.hoverDirection = x <= edge ? -1
-                    : x >= workspaceCarousel.width - edge ? 1 : 0
+        Item {
+            anchors.left: parent.left
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            width: Math.min(150, parent.width * 0.14)
+            z: 1000
+
+            MouseArea {
+                anchors.fill: parent
+                hoverEnabled: true
+                acceptedButtons: Qt.NoButton
+                onEntered: workspaceCarousel.hoverDirection = -1
+                onExited: workspaceCarousel.hoverDirection = 0
             }
-            onHoveredChanged: {
-                if (!hovered)
-                    workspaceCarousel.hoverDirection = 0
+        }
+
+        Item {
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            width: Math.min(150, parent.width * 0.14)
+            z: 1000
+
+            MouseArea {
+                anchors.fill: parent
+                hoverEnabled: true
+                acceptedButtons: Qt.NoButton
+                onEntered: workspaceCarousel.hoverDirection = 1
+                onExited: workspaceCarousel.hoverDirection = 0
             }
         }
 
