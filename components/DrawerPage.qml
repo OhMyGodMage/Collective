@@ -1,11 +1,11 @@
 import QtQuick
-import QtQuick.Controls
 
 Flickable {
     id: root
     property var theme
-    property bool scrollFadeEnabled: true
-    property bool scrollIndicatorEnabled: true
+    property bool scrollEnabled: false
+    property bool scrollFadeEnabled: false
+    property bool scrollIndicatorEnabled: false
     default property alias sections: body.data
     signal closeRequested()
 
@@ -19,7 +19,7 @@ Flickable {
     implicitHeight: contentHeight
     boundsBehavior: Flickable.StopAtBounds
     flickableDirection: Flickable.VerticalFlick
-    interactive: contentHeight > height
+    interactive: root.scrollEnabled && contentHeight > height
     clip: true
     focus: visible && enabled
     Keys.onEscapePressed: event => {
@@ -108,7 +108,4 @@ Flickable {
         }
     }
 
-    ScrollBar.vertical: ScrollBar {
-        policy: root.scrollIndicatorEnabled ? ScrollBar.AlwaysOff : ScrollBar.AsNeeded
-    }
 }
