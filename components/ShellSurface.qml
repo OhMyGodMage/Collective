@@ -245,6 +245,8 @@ PanelWindow {
             group: root.outlineEnabled && topDrawer.windowVisible
                 ? outlineBlobGroup : null
             radius: topDrawer.bodyRadius + root.outlineWidth
+            topLeftRadius: 0
+            topRightRadius: 0
             deformScale: 0
         }
 
@@ -419,6 +421,8 @@ PanelWindow {
             height: topDrawer.windowVisible ? topDrawer.surfaceHeight : 0
             group: topDrawer.windowVisible ? blobGroup : null
             radius: topDrawer.bodyRadius
+            topLeftRadius: 0
+            topRightRadius: 0
             // v3.8.25-r2: keep shared SDF morphing, but do not apply a second
             // per-shape velocity/shear transform to the edge-attached top drawer.
             // topDrawer.deformationMatrix therefore remains identity while the
