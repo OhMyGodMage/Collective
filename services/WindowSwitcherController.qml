@@ -13,6 +13,19 @@ QtObject {
     property string targetScreenName: ""
     property var selectedWindowId: -1
     property var focusHistory: []
+    property var pendingWorkspaceFocus: null
+
+    Timer {
+        id: workspaceFocusCommitTimer
+        interval: 220
+        repeat: false
+        onTriggered: {
+            const target = root.pendingWorkspaceFocus
+            root.pendingWorkspaceFocus = null
+            if (target && !root.open && root.compositor)
+                root.compositor.focusWorkspace(target.output, target.index)
+        }
+    }
     // Focus order is deliberately independent from the spatial presentation.
     readonly property var orderedWindows: {
         const rows = root.compositor && Array.isArray(root.compositor.windows)
@@ -123,6 +136,8 @@ QtObject {
 
     function close() {
         root.open = false
+        if (root.pendingWorkspaceFocus)
+            workspaceFocusCommitTimer.restart()
     }
 
     function toggle() {
@@ -192,8 +207,10 @@ QtObject {
         if (!root.compositor || !root.orderedWindows.some(win => Number(win.id) === Number(id)))
             return false
         const accepted = root.compositor.focusWindow(id)
-        if (accepted)
+        if (accepted) {
+            root.pendingWorkspaceFocus = null
             root.close()
+        }
         return accepted
     }
 
@@ -215,8 +232,11 @@ QtObject {
         console.info("Collective window overview: selecting workspace",
                     String(workspace.name || index), "index", index, "output", output)
         const wasAlreadyFocused = !!(workspace.is_focused || workspace.is_active)
-        if (!wasAlreadyFocused)
+        if (!wasAlreadyFocused) {
+            root.pendingWorkspaceFocus = { output: output, index: index }
             return root.compositor.focusWorkspace(output, index)
+        }
+        root.pendingWorkspaceFocus = null
         return true
     }
 
