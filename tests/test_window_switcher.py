@@ -143,6 +143,8 @@ def test_window_switcher_overlay_uses_hyprland_previews_and_workspace_carousel()
         "No open windows",
     ):
         assert marker in overlay, marker
+    assert "root.controller.closing" not in overlay
+    assert "opacity: 0.045" not in overlay
     assert "id: workspaceRail" not in overlay
     assert "root.controller.relativeSlot" not in overlay
     assert "Behavior on x" in overlay
