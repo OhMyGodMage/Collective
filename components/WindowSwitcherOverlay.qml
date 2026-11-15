@@ -127,46 +127,6 @@ PanelWindow {
         onClicked: root.closeOverview()
     }
 
-    Column {
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.leftMargin: 48
-        anchors.rightMargin: 48
-        anchors.topMargin: 30
-        spacing: 7
-        z: 5
-        opacity: root.revealProgress
-
-        Text {
-            text: "COLLECTIVE  /  WINDOW CONTROL"
-            color: root.accentColor
-            font.family: root.fontFamily
-            font.pixelSize: 10
-            font.weight: Font.DemiBold
-            font.letterSpacing: 2.2
-        }
-        Row {
-            width: parent.width
-            spacing: 14
-            Text {
-                text: "Your workspace"
-                color: root.textColor
-                font.family: root.fontFamily
-                font.pixelSize: 26
-                font.weight: Font.DemiBold
-            }
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: root.windows.length + (root.windows.length === 1 ? " OPEN WINDOW" : " OPEN WINDOWS")
-                color: root.mutedColor
-                font.family: root.fontFamily
-                font.pixelSize: 10
-                font.letterSpacing: 1.3
-            }
-        }
-    }
-
     Flickable {
         id: cardsViewport
         anchors.left: parent.left
@@ -175,7 +135,7 @@ PanelWindow {
         anchors.bottom: workspaceRail.top
         anchors.leftMargin: 48
         anchors.rightMargin: 48
-        anchors.topMargin: 108
+        anchors.topMargin: 28
         anchors.bottomMargin: 16
         clip: true
         contentWidth: width
@@ -186,7 +146,7 @@ PanelWindow {
         Item {
             id: cardsGrid
             width: cardsViewport.width
-            height: Math.ceil(root.windows.length / root.cardColumns) * 336
+            height: Math.ceil(root.windows.length / root.cardColumns) * 282
 
             Repeater {
                 model: Hyprland.toplevels
@@ -203,195 +163,82 @@ PanelWindow {
                     readonly property string appId: windowData ? String(windowData.app_id || "") : ""
                     readonly property string title: windowData
                         ? String(windowData.title || appId || "Untitled window") : ""
-                    readonly property string workspaceName: {
-                        if (!windowData)
-                            return "WORKSPACE"
-                        const found = root.workspaces.find(ws =>
-                            Number(ws.id) === Number(windowData.workspace_id))
-                        return found ? String(found.name || found.idx || found.index || "Workspace") : "Workspace"
-                    }
-
                     readonly property int spatialIndex: windowData
                         ? root.windows.findIndex(win => Number(win.id) === Number(windowData.id)) : -1
                     width: root.cardWidth
-                    height: 318
+                    height: 264
                     x: spatialIndex < 0 ? 0
                         : (spatialIndex % root.cardColumns) * (root.cardWidth + 18)
                     y: spatialIndex < 0 ? 0
-                        : Math.floor(spatialIndex / root.cardColumns) * 336
+                        : Math.floor(spatialIndex / root.cardColumns) * 282
                     visible: spatialIndex >= 0
                     z: selected ? 2 : 1
                     scale: selected ? 1.015 : 1
-                    Behavior on scale {
-                        NumberAnimation {
-                            duration: root.reducedMotion ? 1 : 180
-                            easing.type: Easing.OutCubic
-                        }
-                    }
-
                     Rectangle {
                         anchors.fill: parent
-                        anchors.margins: -5
-                        radius: 24
-                        color: root.accentColor
-                        opacity: card.selected ? 0.12 : 0
-                        Behavior on opacity { NumberAnimation { duration: 160 } }
-                    }
-
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: 20
+                        radius: 18
                         clip: true
-                        color: root.mix(root.surfaceColor, "#08070d", 0.22)
+                        color: root.mix(root.surfaceColor, "#08070d", 0.18)
                         border.width: card.selected ? 2 : 1
                         border.color: card.selected
-                            ? root.mix(root.accentColor, "#ffffff", 0.24)
-                            : Qt.rgba(1, 1, 1, 0.13)
+                            ? root.mix(root.accentColor, "#ffffff", 0.16)
+                            : Qt.rgba(1, 1, 1, 0.12)
 
-                        Column {
+                        Item {
                             anchors.fill: parent
-                            spacing: 0
+                            anchors.margins: 1
+                            clip: true
 
-                            Item {
-                                id: previewFrame
-                                width: parent.width
-                                height: 204
-                                clip: true
-
-                                Rectangle {
-                                    anchors.fill: parent
-                                    gradient: Gradient {
-                                        GradientStop { position: 0; color: root.mix(root.surfaceColor, root.accentColor, 0.18) }
-                                        GradientStop { position: 1; color: root.mix(root.surfaceColor, "#050409", 0.45) }
-                                    }
+                            Rectangle {
+                                anchors.fill: parent
+                                gradient: Gradient {
+                                    GradientStop { position: 0; color: root.mix(root.surfaceColor, root.accentColor, 0.14) }
+                                    GradientStop { position: 1; color: root.mix(root.surfaceColor, "#050409", 0.38) }
                                 }
+                            }
 
-                                ScreencopyView {
-                                    id: windowCapture
-                                    anchors.fill: parent
-                                    captureSource: root.visible && card.windowData
-                                        && card.y + card.height >= cardsViewport.contentY
-                                        && card.y <= cardsViewport.contentY + cardsViewport.height
-                                        ? card.modelData.wayland : null
-                                    live: false
-                                    visible: hasContent
-                                }
+                            ScreencopyView {
+                                id: windowCapture
+                                anchors.fill: parent
+                                captureSource: root.visible && card.windowData
+                                    && card.y + card.height >= cardsViewport.contentY
+                                    && card.y <= cardsViewport.contentY + cardsViewport.height
+                                    ? card.modelData.wayland : null
+                                live: false
+                                visible: hasContent
+                            }
 
-                                Column {
-                                    anchors.centerIn: parent
-                                    spacing: 12
-                                    visible: !windowCapture.hasContent
-                                    IconImage {
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        implicitSize: 52
-                                        source: Quickshell.iconPath(card.appId || "application-x-executable", true)
-                                    }
-                                    Text {
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        text: card.appId || "APPLICATION"
-                                        color: root.mutedColor
-                                        font.family: root.fontFamily
-                                        font.pixelSize: 9
-                                        font.letterSpacing: 1.4
-                                    }
-                                }
-
-                                Rectangle {
-                                    anchors.fill: parent
-                                    gradient: Gradient {
-                                        GradientStop { position: 0.0; color: "#10000000" }
-                                        GradientStop { position: 0.7; color: "#08000000" }
-                                        GradientStop { position: 1.0; color: "#b0000000" }
-                                    }
-                                }
-
-                                Rectangle {
-                                    anchors.left: parent.left
-                                    anchors.top: parent.top
-                                    anchors.margins: 13
-                                    width: 28
-                                    height: 28
-                                    radius: 9
-                                    color: "#990b0912"
-                                    border.width: 1
-                                    border.color: "#33ffffff"
-                                    IconImage {
-                                        anchors.centerIn: parent
-                                        implicitSize: 17
-                                        source: Quickshell.iconPath(card.appId || "application-x-executable", true)
-                                    }
-                                }
-
-                                Text {
-                                    anchors.left: parent.left
-                                    anchors.bottom: parent.bottom
-                                    anchors.leftMargin: 15
-                                    anchors.bottomMargin: 13
-                                    text: card.workspaceName.toUpperCase()
-                                    color: "#e8e0f2"
-                                    font.family: root.fontFamily
-                                    font.pixelSize: 9
-                                    font.weight: Font.DemiBold
-                                    font.letterSpacing: 1.2
-                                }
-
-                                Rectangle {
-                                    anchors.right: parent.right
-                                    anchors.bottom: parent.bottom
-                                    anchors.rightMargin: 13
-                                    anchors.bottomMargin: 13
-                                    width: 8
-                                    height: 8
-                                    radius: 4
-                                    color: card.selected ? root.accentColor : "#a69bad"
-                                }
+                            IconImage {
+                                anchors.centerIn: parent
+                                implicitSize: 44
+                                visible: !windowCapture.hasContent
+                                source: Quickshell.iconPath(card.appId || "application-x-executable", true)
                             }
 
                             Rectangle {
-                                width: parent.width
-                                height: 1
-                                color: Qt.rgba(1, 1, 1, 0.10)
-                            }
-
-                            Column {
                                 anchors.left: parent.left
                                 anchors.right: parent.right
-                                anchors.leftMargin: 16
-                                anchors.rightMargin: 16
-                                height: 112
-                                spacing: 7
+                                anchors.bottom: parent.bottom
+                                height: 76
+                                gradient: Gradient {
+                                    GradientStop { position: 0; color: "#00000000" }
+                                    GradientStop { position: 1; color: "#d9000000" }
+                                }
+                            }
 
-                                Text {
-                                    width: parent.width
-                                    text: card.title
-                                    color: root.textColor
-                                    font.family: root.fontFamily
-                                    font.pixelSize: 16
-                                    font.weight: Font.DemiBold
-                                    elide: Text.ElideRight
-                                }
-                                Row {
-                                    width: parent.width
-                                    spacing: 8
-                                    Text {
-                                        text: card.appId || "APPLICATION"
-                                        color: root.mutedColor
-                                        font.family: root.fontFamily
-                                        font.pixelSize: 9
-                                        font.letterSpacing: 0.9
-                                        elide: Text.ElideRight
-                                        width: parent.width - 95
-                                    }
-                                    Text {
-                                        text: card.windowData && card.windowData.is_fullscreen ? "FULLSCREEN"
-                                            : card.windowData && card.windowData.is_floating ? "FLOATING" : "TILED"
-                                        color: card.selected ? root.accentColor : root.mutedColor
-                                        font.family: root.fontFamily
-                                        font.pixelSize: 8
-                                        font.weight: Font.DemiBold
-                                        font.letterSpacing: 0.7
-                                    }
-                                }
+                            Text {
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.bottom: parent.bottom
+                                anchors.leftMargin: 15
+                                anchors.rightMargin: 15
+                                anchors.bottomMargin: 13
+                                text: card.title
+                                color: "#f5f0fa"
+                                font.family: root.fontFamily
+                                font.pixelSize: 13
+                                font.weight: Font.Medium
+                                elide: Text.ElideRight
                             }
                         }
                     }
@@ -438,10 +285,11 @@ PanelWindow {
         id: workspaceRail
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.bottom: footer.top
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 24
         anchors.leftMargin: 48
         anchors.rightMargin: 48
-        height: 91
+        height: 84
         contentWidth: workspaceRow.implicitWidth
         contentHeight: height
         clip: true
@@ -528,14 +376,6 @@ PanelWindow {
                             font.weight: Font.DemiBold
                             elide: Text.ElideRight
                         }
-                        Text {
-                            width: parent.width
-                            text: String(workspaceCard.workspaceWindows.length) + " WINDOWS"
-                            color: root.mutedColor
-                            font.family: root.fontFamily
-                            font.pixelSize: 7
-                            font.letterSpacing: 0.7
-                        }
                     }
 
                     MouseArea {
@@ -544,44 +384,6 @@ PanelWindow {
                         onClicked: if (root.controller)
                             root.controller.activateWorkspace(workspaceCard.modelData)
                     }
-                }
-            }
-        }
-    }
-
-    Row {
-        id: footer
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: 24
-        spacing: 22
-        opacity: root.revealProgress
-        z: 20
-
-        Repeater {
-            model: [
-                {key: "TAB", label: "NEXT"},
-                {key: "SHIFT + TAB", label: "PREVIOUS"},
-                {key: "ARROWS", label: "SPATIAL NAVIGATION"},
-                {key: "ENTER", label: "ACTIVATE"},
-                {key: "ESC", label: "CLOSE"}
-            ]
-            delegate: Row {
-                required property var modelData
-                spacing: 6
-                Text {
-                    text: modelData.key
-                    color: root.textColor
-                    font.family: root.fontFamily
-                    font.pixelSize: 8
-                    font.weight: Font.DemiBold
-                }
-                Text {
-                    text: modelData.label
-                    color: root.mutedColor
-                    font.family: root.fontFamily
-                    font.pixelSize: 8
-                    font.letterSpacing: 0.5
                 }
             }
         }
