@@ -293,7 +293,7 @@ PanelWindow {
         anchors.bottomMargin: 24
         anchors.leftMargin: 48
         anchors.rightMargin: 48
-        height: 132
+        height: 200
         contentWidth: workspaceRow.implicitWidth
         contentHeight: height
         clip: true
@@ -372,7 +372,9 @@ PanelWindow {
 
                                 ScreencopyView {
                                     anchors.fill: parent
-                                    captureSource: root.visible && workspaceCard.visible
+                                    captureSource: root.visible
+                                        && workspaceCard.x + workspaceCard.width >= workspaceRail.contentX
+                                        && workspaceCard.x <= workspaceRail.contentX + workspaceRail.width
                                         && workspaceWindowPreview.toplevel
                                         ? workspaceWindowPreview.toplevel.wayland : null
                                     live: false
