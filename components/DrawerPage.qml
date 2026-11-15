@@ -12,6 +12,30 @@ Flickable {
     // Scene progress drives the shallow depth choreography used by DepthSection.
     // It runs only when a drawer becomes visible and then remains at rest.
     property real sceneProgress: visible ? 1 : 0
+    property real textFadeHeight: 24
+    property var textOpacityBase: new Map()
+
+    function updateTextOpacity(item) {
+        if (!item)
+            return
+        if (item instanceof Text) {
+            if (!root.textOpacityBase.has(item))
+                root.textOpacityBase.set(item, item.opacity)
+            const point = item.mapToItem(root, 0, 0)
+            const bottom = point.y + item.height
+            const factor = root.scrollFadeEnabled
+                ? Math.max(0, Math.min(1, bottom / Math.max(1, root.textFadeHeight)))
+                : 1
+            item.opacity = root.textOpacityBase.get(item) * factor
+        }
+        const children = item.children
+        for (let i = 0; i < children.length; ++i)
+            root.updateTextOpacity(children[i])
+    }
+
+    function refreshTextOpacity() {
+        root.updateTextOpacity(body)
+    }
 
     contentWidth: width
     contentHeight: body.implicitHeight
@@ -25,8 +49,14 @@ Flickable {
         root.closeRequested()
         event.accepted = true
     }
+    onContentYChanged: Qt.callLater(() => root.refreshTextOpacity())
+    onContentHeightChanged: Qt.callLater(() => root.refreshTextOpacity())
+    onScrollFadeEnabledChanged: Qt.callLater(() => root.refreshTextOpacity())
+    Component.onCompleted: Qt.callLater(() => root.refreshTextOpacity())
+
     onVisibleChanged: {
         contentY = 0
+        Qt.callLater(() => root.refreshTextOpacity())
         if (visible) {
             sceneProgress = 0
             sceneStart.restart()
@@ -55,34 +85,6 @@ Flickable {
         id: body
         width: root.width
         spacing: root.theme.drawer.gap
-    }
-
-    // A restrained top fade lets content disappear naturally beneath the
-    // drawer edge while scrolling. Use the same local material tone as the
-    // shell rather than introducing a separate opaque panel color.
-    Rectangle {
-        parent: root
-        z: 20
-        anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.right: parent.right
-        height: 34
-        visible: root.scrollFadeEnabled && root.contentY > 0.5
-        gradient: Gradient {
-            GradientStop {
-                position: 0
-                color: root.theme
-                    ? root.theme.withAlpha(root.theme.wallpaperMaterialAt(0.02), 0.96)
-                    : "#f0130714"
-            }
-            GradientStop {
-                position: 0.58
-                color: root.theme
-                    ? root.theme.withAlpha(root.theme.wallpaperMaterialAt(0.02), 0.68)
-                    : "#ad130714"
-            }
-            GradientStop { position: 1; color: "transparent" }
-        }
     }
 
     // Selected drawers replace the full-height scrollbar with a short white
