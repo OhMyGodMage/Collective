@@ -30,7 +30,9 @@ def test_window_switcher_controller_separates_focus_and_spatial_order():
         "pendingWorkspaceFocus",
         "workspaceFocusCommitTimer",
         "workspaceFocusDispatchTimer",
+        "workspaceFocusWatchdogTimer",
         "handoffCurtainVisible",
+        "interval: 3000",
         "property bool closing: false",
         "interval: 220",
         "interval: 180",
@@ -62,9 +64,15 @@ def test_window_switcher_controller_separates_focus_and_spatial_order():
     dispatch_timer_block = controller.split("property Timer workspaceFocusDispatchTimer:", 1)[1].split(
         "// Focus order", 1)[0]
     assert "root.compositor.commitWorkspaceFocus(target.output, target.index)" in dispatch_timer_block
+    assert "workspaceFocusWatchdogTimer.restart()" in dispatch_timer_block
+    assert "activeIndex === Number(target.index)" in dispatch_timer_block
+    assert "workspaceFocusWatchdogTimer.stop()" in controller
+    assert "workspace focus handoff timed out" in controller
     assert "root.open = false" not in dispatch_timer_block
     assert "onWorkspaceFocusCommitFinished(success)" in controller
     assert "root.closing = false" in controller.split(
+        "function onWorkspaceFocusCommitFinished(success)", 1)[1]
+    assert "root.pendingWorkspaceFocus = null" in controller.split(
         "function onWorkspaceFocusCommitFinished(success)", 1)[1]
     assert "root.closing = true" in close_block
     assert "root.open = false" in close_block
