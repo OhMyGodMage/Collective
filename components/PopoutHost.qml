@@ -78,16 +78,15 @@ Item {
         && root.theme.motion.enabled
             ? Math.max(0, Math.min(root.contentDelayMs, Math.round(root.theme.motion.spatial * 0.30)))
             : 0
-    // The center shelf material extends four pixels beyond the center
-    // module row on each side. Match the window drawer to that outer edge so
-    // its vertical sides continue the shelf without an inward step.
-    // The window drawer is registered directly against the center shelf's
-    // published geometry, not reconstructed from the clicked item's bounds.
-    readonly property real windowShelfX: root.theme ? root.theme.centerZoneX - 4 : root.originCenter - (root.originWidth + 8) / 2
-    readonly property real windowShelfWidth: root.theme ? root.theme.centerZoneWidth + 8 : root.originWidth + 8
-    readonly property real desiredWidth: Math.max(1, Math.min(
-        root.activeKind === "window" ? root.windowShelfWidth : root.widthFor(activeKind),
-        Math.max(1, root.width - root.sideMargin * 2)))
+    // Use the bounds captured from the actual centerModules row when it is
+    // clicked. This keeps the drawer in the same coordinate space as the
+    // PopoutHost and makes both vertical edges exactly match that row.
+    readonly property real windowShelfX: root.originCenter - root.originWidth / 2
+    readonly property real windowShelfWidth: root.originWidth
+    readonly property real desiredWidth: root.activeKind === "window"
+        ? root.windowShelfWidth
+        : Math.max(1, Math.min(root.widthFor(activeKind),
+            Math.max(1, root.width - root.sideMargin * 2)))
     readonly property int desiredHeight: Math.max(1, Math.min(root.heightFor(activeKind),
         Math.max(1, root.height - root.panelTop - root.sideMargin)))
 
@@ -125,11 +124,17 @@ Item {
         ? root.windowShelfWidth : root.originWidth
     readonly property real rawCollapsedX: root.activeKind === "window"
         ? root.windowShelfX : root.originCenter - root.collapsedWidth / 2
-    readonly property real collapsedX: Math.max(root.edgeSafetyMargin,
-        Math.min(root.width - root.collapsedWidth - root.edgeSafetyMargin, root.rawCollapsedX))
-    readonly property real bodyX: root.collapsedX + (root.finalPanelX - root.collapsedX) * root.morph
+    readonly property real collapsedX: root.activeKind === "window"
+        ? root.windowShelfX
+        : Math.max(root.edgeSafetyMargin,
+            Math.min(root.width - root.collapsedWidth - root.edgeSafetyMargin, root.rawCollapsedX))
+    readonly property real bodyX: root.activeKind === "window"
+        ? root.windowShelfX
+        : root.collapsedX + (root.finalPanelX - root.collapsedX) * root.morph
     readonly property real bodyY: root.panelTop
-    readonly property real bodyWidth: root.collapsedWidth + (root.desiredWidth - root.collapsedWidth) * root.morph
+    readonly property real bodyWidth: root.activeKind === "window"
+        ? root.windowShelfWidth
+        : root.collapsedWidth + (root.desiredWidth - root.collapsedWidth) * root.morph
     readonly property real bodyHeight: Math.max(0, root.desiredHeight * root.morph)
     readonly property real bodyRadius: (theme ? theme.radius : 6) + (12 - (theme ? theme.radius : 6)) * root.morph
 
