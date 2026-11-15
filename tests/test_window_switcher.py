@@ -53,7 +53,8 @@ def test_window_switcher_controller_separates_focus_and_spatial_order():
     assert "root.pendingWorkspaceFocus" in close_block
     assert "workspaceFocusCommitTimer.restart()" in close_block
     timer_block = controller.split("Timer {", 1)[1].split("readonly property var orderedWindows", 1)[0]
-    assert "if (!target || !root.closing || !root.compositor)" in timer_block
+    assert "if (!root.pendingWorkspaceFocus || !root.compositor)" in timer_block
+    assert "if (!root.closing)" in timer_block
     assert "root.open = false" in timer_block
     assert "workspaceFocusDispatchTimer.restart()" in timer_block
     assert "workspaceFocusCommitFinished" in controller
