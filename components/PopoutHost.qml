@@ -101,7 +101,7 @@ Item {
     // seed must never begin outside the visible inner-frame budget.
     readonly property real edgeSafetyMargin: theme && theme.settings
         ? (theme.settings.frameEnabled
-            ? Math.max(0, theme.settings.frameThickness - 6)
+            ? Math.max(0, theme.settings.frameThickness - 5)
                 + Math.max(0, theme.settings.frameOutlineWidth)
             : 0)
         : 3
