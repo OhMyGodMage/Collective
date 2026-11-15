@@ -118,9 +118,20 @@ PanelWindow {
         anchors.fill: parent
         z: -10
         gradient: Gradient {
-            GradientStop { position: 0.0; color: "#ee090910" }
-            GradientStop { position: 0.55; color: "#f00d0b16" }
-            GradientStop { position: 1.0; color: "#f507060c" }
+            // Fully mask the desktop while Hyprland restores focus from the
+            // layer surface and the selected workspace is reasserted.
+            GradientStop {
+                position: 0.0
+                color: root.controller && root.controller.closing ? "#ff090910" : "#ee090910"
+            }
+            GradientStop {
+                position: 0.55
+                color: root.controller && root.controller.closing ? "#ff0d0b16" : "#f00d0b16"
+            }
+            GradientStop {
+                position: 1.0
+                color: root.controller && root.controller.closing ? "#ff06050b" : "#f507060c"
+            }
         }
         Rectangle {
             width: root.width * 0.62
