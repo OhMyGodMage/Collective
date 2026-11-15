@@ -78,7 +78,11 @@ Item {
         && root.theme.motion.enabled
             ? Math.max(0, Math.min(root.contentDelayMs, Math.round(root.theme.motion.spatial * 0.30)))
             : 0
-    readonly property int desiredWidth: Math.max(1, Math.min(root.widthFor(activeKind),
+    // The center shelf material extends four pixels beyond the center
+    // module row on each side. Match the window drawer to that outer edge so
+    // its vertical sides continue the shelf without an inward step.
+    readonly property int desiredWidth: Math.max(1, Math.min(
+        root.activeKind === "window" ? root.originWidth + 8 : root.widthFor(activeKind),
         Math.max(1, root.width - root.sideMargin * 2)))
     readonly property int desiredHeight: Math.max(1, Math.min(root.heightFor(activeKind),
         Math.max(1, root.height - root.panelTop - root.sideMargin)))
