@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 
 SnapshotCompositorState {
     id: root
@@ -13,6 +14,34 @@ SnapshotCompositorState {
     supportsToggleWindowState: false
     supportsScreenshotBridge: true
     bridgeCommand: [Quickshell.shellDir + "/scripts/compositor-state-bridge.py", "hyprland"]
+
+    Process {
+        id: workspaceDispatchProcess
+        stdout: StdioCollector { id: workspaceDispatchOutput }
+        stderr: StdioCollector { id: workspaceDispatchErrors }
+        onExited: (exitCode, exitStatus) => {
+            if (exitCode === 0 && exitStatus === 0)
+                console.info("Collective Hyprland: workspace dispatch completed")
+            else
+                console.warn("Collective Hyprland: workspace dispatch failed",
+                             "exit", exitCode, "status", exitStatus,
+                             String(workspaceDispatchErrors.text || "").trim())
+        }
+    }
+
+    Process {
+        id: windowDispatchProcess
+        stdout: StdioCollector { id: windowDispatchOutput }
+        stderr: StdioCollector { id: windowDispatchErrors }
+        onExited: (exitCode, exitStatus) => {
+            if (exitCode === 0 && exitStatus === 0)
+                console.info("Collective Hyprland: window activation completed")
+            else
+                console.warn("Collective Hyprland: window activation failed",
+                             "exit", exitCode, "status", exitStatus,
+                             String(windowDispatchErrors.text || "").trim())
+        }
+    }
 
     function windowForId(id) {
         return root.windows.find(win => win && Number(win.id) === Number(id)) || null
@@ -52,7 +81,7 @@ SnapshotCompositorState {
         const selector = root.workspaceSelector(output, index)
         console.info("Collective Hyprland: dispatching workspace", selector,
                      "on", output)
-        Quickshell.execDetached(["hyprctl", "dispatch", "workspace", selector])
+        workspaceDispatchProcess.exec(["hyprctl", "dispatch", "workspace", selector])
         return true
     }
 
@@ -71,13 +100,13 @@ SnapshotCompositorState {
 
         // Switch to the target workspace before focusing its window.
         if (selector) {
-            Quickshell.execDetached([
+            windowDispatchProcess.exec([
                 "sh", "-c",
                 "hyprctl dispatch workspace \"$1\" >/dev/null && hyprctl dispatch focuswindow \"$2\"",
                 "collective-window-switcher", selector, "address:" + address
             ])
         } else {
-            Quickshell.execDetached(["hyprctl", "dispatch", "focuswindow", "address:" + address])
+            windowDispatchProcess.exec(["hyprctl", "dispatch", "focuswindow", "address:" + address])
         }
         return true
     }
