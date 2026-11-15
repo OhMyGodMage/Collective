@@ -183,11 +183,10 @@ PanelWindow {
         boundsBehavior: Flickable.StopAtBounds
         opacity: root.revealProgress
 
-        Grid {
+        Item {
             id: cardsGrid
             width: cardsViewport.width
-            columns: root.cardColumns
-            spacing: 18
+            height: Math.ceil(root.windows.length / root.cardColumns) * 336
 
             Repeater {
                 model: Hyprland.toplevels
@@ -212,9 +211,15 @@ PanelWindow {
                         return found ? String(found.name || found.idx || found.index || "Workspace") : "Workspace"
                     }
 
+                    readonly property int spatialIndex: windowData
+                        ? root.windows.findIndex(win => Number(win.id) === Number(windowData.id)) : -1
                     width: root.cardWidth
                     height: 318
-                    visible: !!windowData
+                    x: spatialIndex < 0 ? 0
+                        : (spatialIndex % root.cardColumns) * (root.cardWidth + 18)
+                    y: spatialIndex < 0 ? 0
+                        : Math.floor(spatialIndex / root.cardColumns) * 336
+                    visible: spatialIndex >= 0
                     z: selected ? 2 : 1
                     scale: selected ? 1.015 : 1
                     Behavior on scale {
