@@ -75,7 +75,7 @@ SnapshotCompositorState {
             Quickshell.execDetached([
                 "sh", "-c",
                 "hyprctl dispatch workspace \"$1\" >/dev/null && hyprctl dispatch focuswindow \"$2\"",
-                "sh", selector, "address:" + address
+                "collective-window-switcher", selector, "address:" + address
             ])
         } else {
             Quickshell.execDetached(["hyprctl", "dispatch", "focuswindow", "address:" + address])
