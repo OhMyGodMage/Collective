@@ -5,8 +5,6 @@ import Quickshell.Io
 SnapshotCompositorState {
     id: root
 
-    signal workspaceFocusCommitFinished(bool success)
-
     compositorName: "Hyprland"
     contextNoun: "Workspace"
     supportsCloseWindow: true
@@ -29,24 +27,6 @@ SnapshotCompositorState {
                 console.warn("Collective Hyprland: workspace dispatch failed",
                              "exit", exitCode, "status", exitStatus,
                              String(workspaceDispatchErrors.text || "").trim())
-        }
-    }
-
-    // Separate process so the overview-close commit cannot be confused
-    // with the initial workspace selection dispatch.
-    Process {
-        id: workspaceFocusCommitProcess
-        stdout: StdioCollector { id: workspaceFocusCommitOutput }
-        stderr: StdioCollector { id: workspaceFocusCommitErrors }
-        onExited: (exitCode, exitStatus) => {
-            const success = exitCode === 0 && exitStatus === 0
-            if (success)
-                console.info("Collective Hyprland: workspace focus commit completed")
-            else
-                console.warn("Collective Hyprland: workspace focus commit failed",
-                             "exit", exitCode, "status", exitStatus,
-                             String(workspaceFocusCommitErrors.text || "").trim())
-            root.workspaceFocusCommitFinished(success)
         }
     }
 
@@ -104,19 +84,6 @@ SnapshotCompositorState {
         console.info("Collective Hyprland: dispatching workspace", selector,
                      "on current monitor", output)
         workspaceDispatchProcess.exec(["hyprctl", "dispatch", expression])
-        return true
-    }
-
-    function commitWorkspaceFocus(output, idx) {
-        const index = Number(idx)
-        if (!root.active || !Number.isFinite(index) || index <= 0)
-            return false
-        const selector = root.workspaceSelector(output, index)
-        const expression = "hl.dsp.focus({ workspace = " + JSON.stringify(selector)
-            + ", on_current_monitor = true })"
-        console.info("Collective Hyprland: committing workspace", selector,
-                     "on current monitor", output)
-        workspaceFocusCommitProcess.exec(["hyprctl", "dispatch", expression])
         return true
     }
 
