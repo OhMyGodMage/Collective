@@ -39,6 +39,7 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
     WlrLayershell.keyboardFocus: root.visible
+        && !(root.controller && root.controller.closing)
         ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     mask: Region {
