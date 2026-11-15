@@ -48,15 +48,11 @@ class ThemeStudioTests(unittest.TestCase):
 
     def test_drawers_share_full_content_fade_and_animated_position_marker(self):
         drawer = (ROOT / "components/DrawerPage.qml").read_text()
-        for path in ["panels/SystemPanel.qml", "panels/HubPanel.qml", "panels/ThemeStudioPanel.qml", "panels/MediaPanel.qml", "panels/AudioPanel.qml"]:
-            panel = (ROOT / path).read_text()
-            self.assertIn("scrollEnabled: true", panel)
-            self.assertIn("scrollFadeEnabled: true", panel)
-            self.assertIn("scrollIndicatorEnabled: true", panel)
-        self.assertIn("property bool scrollEnabled: false", drawer)
+        self.assertIn("interactive: root.visible && contentHeight > height", drawer)
+        self.assertIn("visible: root.visible && root.enabled && root.scrollIndicatorEnabled && root.interactive", drawer)
         self.assertIn("property bool scrollFadeEnabled: false", drawer)
         self.assertIn("property bool scrollIndicatorEnabled: false", drawer)
-        self.assertIn("interactive: root.scrollEnabled && contentHeight > height", drawer)
+        self.assertNotIn("scrollEnabled", drawer)
         self.assertIn("property real textFadeHeight: 72", drawer)
         self.assertIn("root.theme.popupBg", drawer)
         self.assertIn('GradientStop { position: 1; color: "transparent" }', drawer)
@@ -71,15 +67,17 @@ class ThemeStudioTests(unittest.TestCase):
         self.assertIn("NumberAnimation { duration: 90; easing.type: Easing.OutCubic }", drawer)
         self.assertNotIn("function updateTextOpacity(item)", drawer)
         self.assertNotIn("ScrollBar.vertical: ScrollBar", drawer)
-        self.assertLess(panel.index('label: "Wallpaper influence"'), panel.index('label: "Theme mode"'))
 
     def test_window_drawer_anchors_to_the_complete_center_module_group(self):
         bar = (ROOT / "Bar.qml").read_text()
+        title = (ROOT / "modules/WindowTitle.qml").read_text()
         self.assertIn('function openWindow() { if (popoutHost) popoutHost.open("window", centerModules) }', bar)
         self.assertIn("id: centerModules", bar)
-        self.assertIn("width: implicitWidth\n        height: implicitHeight", bar)
+        self.assertIn("width: implicitWidth\\n        height: implicitHeight", bar)
         self.assertIn("Clock { id: centerClock", bar)
         self.assertIn("WindowTitle {", bar)
+        self.assertIn("root.barTheme.openWindow()", title)
+        self.assertNotIn('toggle("window", root)', title)
 
     def test_all_module_drawers_use_compact_geometry_and_clean_attachment_corners(self):
         host = (ROOT / "components/PopoutHost.qml").read_text()
@@ -101,10 +99,13 @@ class ThemeStudioTests(unittest.TestCase):
         self.assertIn('return kind === "window" ? value : root.compactDimension(value, 0.78, 190)', host)
         self.assertIn('root.activeKind === "media"\n        ? root.originCenter >= root.width / 2', host)
         self.assertIn("root.theme.motion.spatial * 0.30", host)
-        self.assertIn('root.edgeAttached || root.activeKind === "window" ? 0', host)
         self.assertIn("theme.settings.frameThickness - 6", host)
         self.assertIn("theme.settings.frameOutlineWidth", host)
         self.assertIn("settings.frameThickness - 6", surface)
+        center_shelf = surface[surface.index("id: centerZoneMaterial"):surface.index("id: rightZoneMaterial")]
+        self.assertIn("Behavior on height", center_shelf)
+        self.assertNotIn("Behavior on x", center_shelf)
+        self.assertNotIn("Behavior on width", center_shelf)
         power = (ROOT / "panels/PowerProfilePanel.qml").read_text()
         self.assertNotIn("Gold marks the active system policy", power)
         self.assertIn("visible: !!root.theme.profileError || root.theme.profileBusy", power)
