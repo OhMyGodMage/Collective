@@ -5,6 +5,8 @@ import Quickshell.Io
 SnapshotCompositorState {
     id: root
 
+    signal workspaceFocusDispatchFinished(bool success)
+
     compositorName: "Hyprland"
     contextNoun: "Workspace"
     supportsCloseWindow: true
@@ -20,12 +22,14 @@ SnapshotCompositorState {
         stdout: StdioCollector { id: workspaceDispatchOutput }
         stderr: StdioCollector { id: workspaceDispatchErrors }
         onExited: (exitCode, exitStatus) => {
-            if (exitCode === 0 && exitStatus === 0)
+            const success = exitCode === 0 && exitStatus === 0
+            if (success)
                 console.info("Collective Hyprland: workspace dispatch completed")
             else
                 console.warn("Collective Hyprland: workspace dispatch failed",
                              "exit", exitCode, "status", exitStatus,
                              String(workspaceDispatchErrors.text || "").trim())
+            root.workspaceFocusDispatchFinished(success)
         }
     }
 
