@@ -31,8 +31,12 @@ Item {
     property real pendingWidth: 28
     property real pendingHeight: 26
 
+    function compactDimension(value, minimum) {
+        return Math.max(minimum, Math.round(value * 0.90))
+    }
+
     function widthFor(kind) {
-        return kind === "hub" ? 380
+        const value = kind === "hub" ? 380
             : kind === "lab" ? 460
             : kind === "profile" ? 376
             : kind === "connectivity" ? 432
@@ -44,10 +48,11 @@ Item {
             : kind === "storage" ? 344
             : kind === "theme" ? 420
             : 320
+        return root.compactDimension(value, 280)
     }
 
     function heightFor(kind) {
-        return kind === "hub" ? 780
+        const value = kind === "hub" ? 780
             : kind === "lab" ? 730
             : kind === "profile" ? 250
             : kind === "connectivity" ? 704
@@ -59,6 +64,7 @@ Item {
             : kind === "storage" ? 292
             : kind === "theme" ? 680
             : 220
+        return root.compactDimension(value, 210)
     }
 
     readonly property real panelTop: theme ? theme.barHeight : 34
@@ -70,7 +76,7 @@ Item {
         ? theme.settings.drawerContentDelayMs : 95
     readonly property int contentRevealDelayMs: root.theme && root.theme.motion
         && root.theme.motion.enabled
-            ? Math.max(root.contentDelayMs, Math.round(root.theme.motion.spatial * 0.64))
+            ? Math.max(0, Math.min(root.contentDelayMs, Math.round(root.theme.motion.spatial * 0.30)))
             : 0
     readonly property int desiredWidth: Math.max(1, Math.min(root.widthFor(activeKind),
         Math.max(1, root.width - root.sideMargin * 2)))
