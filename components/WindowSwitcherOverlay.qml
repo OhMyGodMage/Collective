@@ -28,8 +28,9 @@ PanelWindow {
         ? root.theme.drawer.labelFont : "sans-serif"
     readonly property bool reducedMotion: String(Quickshell.env("COLLECTIVE_REDUCED_MOTION") || "") === "1"
         || !!(root.theme && root.theme.quietMotion)
-    readonly property real cardWidth: Math.max(270,
-        Math.min(440, (root.width - 112) / Math.max(1, Math.floor((root.width - 112) / 330))))
+    readonly property int cardColumns: Math.max(1, Math.floor((root.width - 96) / 330))
+    readonly property real cardWidth: Math.max(270, Math.min(440,
+        (root.width - 96 - (root.cardColumns - 1) * 18) / root.cardColumns))
     property real revealProgress: 0
 
     screen: root.screenTarget
@@ -185,7 +186,7 @@ PanelWindow {
         Grid {
             id: cardsGrid
             width: cardsViewport.width
-            columns: Math.max(1, Math.floor(width / 330))
+            columns: root.cardColumns
             spacing: 18
 
             Repeater {
@@ -346,9 +347,11 @@ PanelWindow {
                             }
 
                             Column {
-                                width: parent.width
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.leftMargin: 16
+                                anchors.rightMargin: 16
                                 height: 112
-                                anchors.margins: 16
                                 spacing: 7
 
                                 Text {
