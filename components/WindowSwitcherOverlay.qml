@@ -534,7 +534,7 @@ PanelWindow {
                         text: String(workspaceCard.modelData.name
                             || workspaceCard.modelData.idx
                             || workspaceCard.modelData.index || "Workspace")
-                        color: workspaceCard.distance === 0 ? root.accentColor : "#f5f0fa"
+                        color: "#f5f0fa"
                         font.family: root.fontFamily
                         font.pixelSize: 14
                         font.weight: Font.DemiBold
