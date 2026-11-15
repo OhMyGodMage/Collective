@@ -964,7 +964,7 @@ if "property real sceneProgress" not in depth or "property int depthIndex" not i
 drawer_page_scene = (ROOT / "components/DrawerPage.qml").read_text()
 if "property real sceneProgress" not in drawer_page_scene or "sceneStart.restart()" not in drawer_page_scene:
     raise SystemExit("drawer scene transition driver is missing")
-for fragment in ["property bool scrollFadeEnabled", "property bool scrollIndicatorEnabled", "GradientStop", 'color: "#ffffff"']:
+for fragment in ["property bool scrollFadeEnabled", "property bool scrollIndicatorEnabled", "GradientStop", 'color: "#ffffff"', "ScrollBar.AlwaysOff", "ScrollBar.AsNeeded"]:
     if fragment not in drawer_page_scene:
         raise SystemExit(f"drawer scroll treatment is incomplete: {fragment}")
 wallpaper_palette = (ROOT / "services/WallpaperPalette.qml").read_text()
