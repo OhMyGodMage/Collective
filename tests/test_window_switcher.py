@@ -39,9 +39,9 @@ def test_window_switcher_controller_separates_focus_and_spatial_order():
     workspace_activation = controller.split("function activateWorkspace(workspace)", 1)[1].split(
         "property var compositorConnections", 1)[0]
     assert "if (!wasAlreadyFocused)" in workspace_activation
-    assert "root.pendingWorkspaceFocus = { output: output, index: index }" in workspace_activation
-    assert "const accepted = root.compositor.focusWorkspace(output, index)" in workspace_activation
-    assert "return accepted" in workspace_activation
+    assert "root.compositor.focusWorkspace(output, index)" in workspace_activation
+    assert "return root.compositor.focusWorkspace(output, index)" in workspace_activation
+    assert "pendingWorkspaceFocus" not in workspace_activation
     assert "root.close()" not in workspace_activation
     close_block = controller.split("function close()", 1)[1].split("function toggle()", 1)[0]
     assert "root.open = false" in close_block
@@ -52,7 +52,7 @@ def test_window_switcher_controller_separates_focus_and_spatial_order():
     assert "workspaceFocusWatchdogTimer" not in controller
     assert "commitWorkspaceFocus" not in controller
     window_activation = controller.split("function activateWindow(id)", 1)[1].split("function activateSelected()", 1)[0]
-    assert "root.pendingWorkspaceFocus = null" in window_activation
+    assert "pendingWorkspaceFocus" not in window_activation
     assert "setInterval(" not in controller
 
 
@@ -68,7 +68,7 @@ def test_window_switcher_overlay_uses_hyprland_previews_and_workspace_carousel()
     for marker in (
         "PanelWindow {",
         "WlrLayer.Overlay",
-        "WlrKeyboardFocus.Exclusive",
+        "WlrKeyboardFocus.OnDemand",
         "WlrKeyboardFocus.None",
         'color: "#99000000"',
         "import Quickshell.Hyprland",
