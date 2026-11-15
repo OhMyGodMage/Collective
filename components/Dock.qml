@@ -19,7 +19,6 @@ PanelWindow {
     property bool groupsOpen: false
     property string selectedCategory: "All"
     property bool pointerInside: false
-    property bool edgeHovered: false
     property bool dragging: false
     property int lastDragTarget: -1
     property real pointerX: -10000
@@ -349,10 +348,13 @@ PanelWindow {
             id: dockHover
             onHoveredChanged: {
                 root.pointerInside = hovered
-                if (hovered)
+                if (hovered) {
+                    root.pointerX = point.position.x
+                    root.pointerY = point.position.y + dockContent.y
                     root.reveal()
-                else if (!root.groupsOpen)
+                } else if (!root.groupsOpen) {
                     hideTimer.restart()
+                }
             }
             onPointChanged: {
                 root.pointerX = point.position.x
