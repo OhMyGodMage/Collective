@@ -53,9 +53,11 @@ QtObject {
     }
 
     property Timer workspaceFocusDispatchTimer: Timer {
-        // Let Hyprland finish restoring the previously focused toplevel after
-        // the exclusive layer surface is unmapped before reasserting the target.
-        interval: 180
+        // Hyprland may restore the old toplevel after the layer surface closes.
+        // Wait beyond the compositor bridge's bounded event-refresh latency,
+        // then reassert the requested workspace unconditionally. Re-selecting
+        // the already-active workspace is harmless; stale snapshots are not.
+        interval: 350
         repeat: false
         onTriggered: {
             const target = root.pendingWorkspaceFocus
@@ -63,22 +65,6 @@ QtObject {
                 workspaceFocusWatchdogTimer.stop()
                 root.pendingWorkspaceFocus = null
                 root.open = true
-                root.closing = false
-                return
-            }
-
-            // Reuse the active-workspace check from the earlier working
-            // handoff: only issue a second dispatch if Hyprland restored the
-            // original workspace when the exclusive layer surface disappeared.
-            const rows = root.compositor.workspacesForOutput
-                ? root.compositor.workspacesForOutput(target.output) : []
-            const active = rows.find(workspace =>
-                workspace && (workspace.is_focused || workspace.is_active))
-            const activeIndex = active ? Number(active.idx !== undefined
-                ? active.idx : (active.index !== undefined ? active.index : active.id)) : -1
-            if (activeIndex === Number(target.index)) {
-                workspaceFocusWatchdogTimer.stop()
-                root.pendingWorkspaceFocus = null
                 root.closing = false
                 return
             }
