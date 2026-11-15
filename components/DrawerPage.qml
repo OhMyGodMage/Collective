@@ -3,8 +3,8 @@ import QtQuick
 Flickable {
     id: root
     property var theme
-    property bool scrollFadeEnabled: false
-    property bool scrollIndicatorEnabled: false
+    property bool scrollFadeEnabled: true
+    property bool scrollIndicatorEnabled: true
     default property alias sections: body.data
     signal closeRequested()
 
