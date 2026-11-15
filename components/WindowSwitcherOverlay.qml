@@ -405,7 +405,8 @@ PanelWindow {
                 ]
 
                 Rectangle {
-                    anchors.fill: parent
+                    width: parent.width
+                    height: parent.height
                     color: "#000000"
                     opacity: workspaceCard.distance === 0 ? 0.42 : 0.28
                     x: 8
