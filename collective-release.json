@@ -402,6 +402,10 @@
     "windowSwitcherFocusHistory": 1,
     "windowSwitcherSpatialCards": 1,
     "windowSwitcherWorkspaceRail": 1,
-    "windowSwitcherExclusiveKeyboard": 1
+    "windowSwitcherExclusiveKeyboard": 1,
+    "themeStudio": 1,
+    "wallpaperPaletteRgbBalance": 1,
+    "drawerScrollFade": 1,
+    "drawerEdgeScrollIndicator": 1
   }
 }
