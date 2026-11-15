@@ -79,6 +79,13 @@ def test_window_switcher_overlay_uses_hyprland_previews_and_workspace_carousel()
         "readonly property real ringRadiusX:",
         "readonly property real ringRadiusY:",
         "readonly property real visualScale:",
+        "property int previewOffset: 0",
+        "property int hoverDirection: 0",
+        "interval: 520",
+        "workspaceCarousel.hoverDirection",
+        "workspaceCarousel.previewOffset",
+        "readonly property real sourceAspect:",
+        "sourceSize.width / sourceSize.height",
         "readonly property real theta:",
         "workspaceWindowPreview.toplevel.wayland",
         "workspaceCard.distance <= 2",
@@ -149,10 +156,13 @@ def test_dock_width_hugs_the_application_menu():
     assert "function focusWindow(id)" in state
     assert "root.windowForId(id)" in state
     assert "root.workspaces.find(ws => Number(ws.id) === Number(win.workspace_id))" in state
-    assert 'workspaceDispatchProcess.exec(["hyprctl", "dispatch", "workspace", selector])' in state
+    assert 'hl.dsp.focus({ workspace = ' in state
+    assert 'on_current_monitor = true' in state
+    assert 'workspaceDispatchProcess.exec(["hyprctl", "dispatch", expression])' in state
     assert 'windowDispatchProcess.exec([' in state
-    assert r'hyprctl dispatch workspace \"$1\"' in state
-    assert r'hyprctl dispatch focuswindow \"$2\"' in state
+    assert 'hl.dsp.focus({ window = ' in state
+    assert r'hyprctl dispatch \"$1\"' in state
+    assert r'hyprctl dispatch \"$2\"' in state
     assert 'Collective Hyprland: workspace dispatch failed' in state
     assert 'Collective Hyprland: window activation failed' in state
     assert "focusmonitor" not in state
