@@ -76,12 +76,14 @@ def test_window_switcher_overlay_uses_hyprland_previews_and_workspace_maps():
         "Flow {",
         "cardHeightBase: 236",
         "border.width: card.selected ? 3 : 1",
-        "width: 316",
-        "height: 178",
-        "height: 200",
         "ScreencopyView {",
         "workspaceWindowPreview.toplevel.wayland",
-        "workspaceRail.contentX",
+        "id: workspaceCarousel",
+        "readonly property real ringRadiusX:",
+        "readonly property real ringRadiusY:",
+        "readonly property real visualScale:",
+        "readonly property real theta:",
+        "workspaceWindowPreview.toplevel.wayland",
         "readonly property bool reducedMotion:",
         "NumberAnimation {",
         "root.revealProgress",
@@ -153,4 +155,7 @@ def test_release_manifest_registers_the_switcher_capabilities():
 
 def test_dock_width_hugs_the_application_menu():
     dock = read("components/Dock.qml")
-    assert "60 + root.visibleApps.length * (root.basePitch + (root.pointerInside ? 12 : 0))" in dock
+    assert "60 + root.visibleApps.length * root.basePitch" in dock
+    assert "width: root.basePitch" in dock
+    assert "root.basePitch + 12 * influence" not in dock
+    assert "root.pointerInside ? 12" not in dock
