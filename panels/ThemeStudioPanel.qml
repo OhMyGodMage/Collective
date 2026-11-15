@@ -46,7 +46,7 @@ DrawerPage {
     DrawerHeader {
         width: parent.width
         theme: root.theme
-        iconText: "󰏘"
+        iconText: "󰁨"
         title: "Theme Studio"
         subtitle: "Shape Collective's appearance"
     }
@@ -198,7 +198,7 @@ DrawerPage {
                 theme: root.theme
                 horizontal: true
                 text: "Default Theme"
-                iconText: "󰏘"
+                iconText: "󰁨"
                 checked: !root.wallpaperMode
                 enabled: (!root.palette || !root.palette.configWriting)
                     && (!root.theme.settings || !root.theme.settings.settingsWriting)
