@@ -33,6 +33,7 @@ def test_window_switcher_controller_separates_focus_and_spatial_order():
         "handoffCurtainVisible",
         "property bool closing: false",
         "interval: 220",
+        "interval: 180",
         "onWindowOpenedEvent",
         "onWindowClosedEvent",
         "onWindowFocusEvent",
@@ -70,6 +71,15 @@ def test_window_switcher_controller_separates_focus_and_spatial_order():
     window_activation = controller.split("function activateWindow(id)", 1)[1].split("function activateSelected()", 1)[0]
     assert "root.pendingWorkspaceFocus = null" in window_activation
     assert "setInterval(" not in controller
+
+
+def test_compositor_state_forwards_workspace_focus_commit_contract():
+    state = read("services/CompositorState.qml")
+    assert "signal workspaceFocusCommitFinished(bool success)" in state
+    assert "function onWorkspaceFocusCommitFinished(success)" in state
+    assert "root.workspaceFocusCommitFinished(success)" in state
+    assert "function commitWorkspaceFocus(output, idx)" in state
+    assert "root.backend.commitWorkspaceFocus(output, idx)" in state
 
 
 def test_window_switcher_handoff_curtain_is_noninteractive():
