@@ -58,6 +58,8 @@ class ThemeStudioTests(unittest.TestCase):
         self.assertIn("item.mapToItem(root, 0, 0)", drawer)
         self.assertIn("item.contentItem", drawer)
         self.assertIn("(centerY + root.textFadeHeight / 2)", drawer)
+        self.assertIn("progress * progress * (3 - 2 * progress)", drawer)
+        self.assertIn("onSceneProgressChanged: root.refreshTextOpacity()", drawer)
         self.assertIn("property real textFadeHeight: 42", drawer)
         self.assertIn("item.opacity = root.textOpacityBase.get(item) * factor", drawer)
         self.assertNotIn("GradientStop", drawer)
