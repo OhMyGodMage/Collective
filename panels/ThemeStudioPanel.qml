@@ -45,19 +45,12 @@ DrawerPage {
             root.palette.setEnabled(true)
     }
 
-    Row {
+    DrawerHeader {
         width: parent.width
-        height: 44
-        spacing: 8
-
-        DrawerHeader {
-            width: parent.width - 38
-            theme: root.theme
-            iconText: ""
-            title: "Theme Studio"
-            subtitle: "Shape Collective's appearance"
-        }
-
+        theme: root.theme
+        iconText: ""
+        title: "Theme Studio"
+        subtitle: "Shape Collective's appearance"
     }
 
     DepthSection {
