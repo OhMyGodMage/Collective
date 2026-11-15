@@ -5,7 +5,6 @@ import "../components"
 DrawerPage {
     id: root
 
-    property var theme
     readonly property var palette: root.theme ? root.theme.wallpaperPalette : null
     readonly property bool wallpaperMode: !!root.palette
         && root.palette.enabled && root.palette.gradientMode !== 0
@@ -44,39 +43,44 @@ DrawerPage {
             root.palette.setEnabled(true)
     }
 
-    DrawerHeader {
-        width: parent.width - 40
-        theme: root.theme
-        iconText: "󰏘"
-        title: "Theme Studio"
-        subtitle: "Shape Collective's appearance"
-    }
+    Row {
+        width: parent.width
+        height: 44
+        spacing: 8
 
-    ToolButton {
-        width: 30
-        height: 30
-        anchors.right: parent.right
-        anchors.top: parent.top
-        enabled: !!root.palette && root.wallpaperMode && !root.palette.configWriting
-        hoverEnabled: true
-        Accessible.name: "Reset wallpaper color adjustments"
-        ToolTip.visible: hovered
-        ToolTip.text: "Reset wallpaper adjustments"
-        background: Rectangle {
-            radius: width / 2
-            color: parent.down ? root.theme.drawer.selected
-                : parent.hovered ? root.theme.drawer.hover : root.theme.drawer.surface
-            border.width: 1
-            border.color: parent.hovered ? root.theme.drawer.accent : root.theme.drawer.outline
+        DrawerHeader {
+            width: parent.width - 38
+            theme: root.theme
+            iconText: "󰏘"
+            title: "Theme Studio"
+            subtitle: "Shape Collective's appearance"
         }
-        contentItem: Text {
-            text: "↻"
-            color: parent.parent.enabled ? root.theme.drawer.accent : root.theme.drawer.muted
-            font.pixelSize: 19
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
+
+        ToolButton {
+            width: 30
+            height: 30
+            anchors.verticalCenter: parent.verticalCenter
+            enabled: !!root.palette && root.wallpaperMode && !root.palette.configWriting
+            hoverEnabled: true
+            Accessible.name: "Reset wallpaper color adjustments"
+            ToolTip.visible: hovered
+            ToolTip.text: "Reset wallpaper adjustments"
+            background: Rectangle {
+                radius: width / 2
+                color: parent.down ? root.theme.drawer.selected
+                    : parent.hovered ? root.theme.drawer.hover : root.theme.drawer.surface
+                border.width: 1
+                border.color: parent.hovered ? root.theme.drawer.accent : root.theme.drawer.outline
+            }
+            contentItem: Text {
+                text: "↻"
+                color: parent.parent.enabled ? root.theme.drawer.accent : root.theme.drawer.muted
+                font.pixelSize: 19
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+            }
+            onClicked: if (root.palette) root.palette.resetAdjustments()
         }
-        onClicked: if (root.palette) root.palette.resetAdjustments()
     }
 
     DepthSection {
@@ -97,6 +101,8 @@ DrawerPage {
                 text: "Default Theme"
                 iconText: "󰏘"
                 checked: !root.wallpaperMode
+                enabled: !root.palette || !root.palette.configWriting
+                    && (!root.theme.settings || !root.theme.settings.settingsWriting)
                 onClicked: root.selectDefaultTheme()
             }
 
@@ -108,6 +114,7 @@ DrawerPage {
                 text: "Wallpaper Aware"
                 iconText: "󰸉"
                 checked: root.wallpaperMode
+                enabled: !!root.palette && !root.palette.configWriting
                 onClicked: root.selectWallpaperAware()
             }
         }
