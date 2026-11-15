@@ -39,6 +39,8 @@ class ThemeStudioTests(unittest.TestCase):
             self.assertIn(color, settings)
             self.assertIn(color, panel)
         self.assertIn('border: "#28102b"', panel)
+        self.assertIn('settings.writeMonitorSettings("appearance", {border: appearance.border})', panel)
+        self.assertIn("function writeMonitorSettings(section, values)", settings)
         self.assertIn('property string borderColor: "#28102b"', settings)
         self.assertIn('root.borderColor = "#28102b"', settings)
         self.assertNotIn("Theme settings are stored locally.", panel)
@@ -52,13 +54,26 @@ class ThemeStudioTests(unittest.TestCase):
             self.assertIn("scrollIndicatorEnabled: true", panel)
         self.assertIn("root.scrollFadeEnabled", drawer)
         self.assertIn("root.scrollIndicatorEnabled", drawer)
-        self.assertIn("GradientStop", drawer)
-        self.assertIn("height: 34", drawer)
+        self.assertIn("function updateTextOpacity(item)", drawer)
+        self.assertIn("item.mapToItem(root, 0, 0)", drawer)
+        self.assertIn("item.opacity = root.textOpacityBase.get(item) * factor", drawer)
+        self.assertNotIn("GradientStop", drawer)
+        self.assertNotIn("height: 34", drawer)
         self.assertIn("height: Math.max(24", drawer)
         self.assertIn('color: "#ffffff"', drawer)
         self.assertIn("ScrollBar.vertical: ScrollBar", drawer)
         self.assertIn("policy: root.scrollIndicatorEnabled ? ScrollBar.AlwaysOff : ScrollBar.AsNeeded", drawer)
         self.assertLess(panel.index('label: "Wallpaper influence"'), panel.index('label: "Theme mode"'))
+
+    def test_all_module_drawers_use_compact_geometry_and_clean_attachment_corners(self):
+        host = (ROOT / "components/PopoutHost.qml").read_text()
+        surface = (ROOT / "components/ShellSurface.qml").read_text()
+        self.assertIn("Math.round(value * 0.90)", host)
+        self.assertIn("return root.compactDimension(value, 280)", host)
+        self.assertIn("return root.compactDimension(value, 210)", host)
+        self.assertIn("root.theme.motion.spatial * 0.30", host)
+        self.assertEqual(surface.count("topLeftRadius: 0"), 2)
+        self.assertEqual(surface.count("topRightRadius: 0"), 2)
 
 
 if __name__ == "__main__":
