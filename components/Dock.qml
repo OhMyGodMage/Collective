@@ -35,8 +35,11 @@ PanelWindow {
 
     readonly property bool autoHidden: hideTimerTriggered
     property bool hideTimerTriggered: false
+    // 20px total glass inset + the 40px app-menu target + the icon pitches.
+    // Keep the shell's right edge tight to the menu instead of reserving an
+    // additional empty tail after it.
     readonly property real dockWidth: Math.max(108, Math.min(root.width - 32,
-        104 + root.visibleApps.length * (root.basePitch + (root.pointerInside ? 12 : 0))))
+        60 + root.visibleApps.length * (root.basePitch + (root.pointerInside ? 12 : 0))))
     readonly property real dockX: (root.width - root.dockWidth) / 2
     readonly property real popoutWidth: Math.min(root.width - 32, Math.max(340, Math.min(620, root.catalogue.length * 52)))
     readonly property real popoutX: (root.width - root.popoutWidth) / 2
