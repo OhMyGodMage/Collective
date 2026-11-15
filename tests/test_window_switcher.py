@@ -9,23 +9,26 @@ def read(path: str) -> str:
     return (ROOT / path).read_text(encoding="utf-8")
 
 
-def test_window_switcher_controller_uses_bounded_event_driven_focus_history():
+def test_window_switcher_controller_separates_focus_and_spatial_order():
     controller = read("services/WindowSwitcherController.qml")
     for marker in (
         "readonly property var orderedWindows:",
+        "readonly property var spatialWindows:",
+        "function windowsForWorkspace(workspaceId)",
         "function rememberWindow(id)",
         "function recordFocus(id)",
         "function seedHistory()",
         "root.focusHistory.filter(key => live.indexOf(key) >= 0)",
         "function pruneHistory()",
-        "function relativeSlot(id)",
         "function cycle(delta)",
+        "function moveSelection(direction)",
         "function activateWindow(id)",
         "function activateWorkspace(workspace)",
         "onWindowOpenedEvent",
         "onWindowClosedEvent",
         "onWindowFocusEvent",
         "onWorkspaceActivatedEvent",
+        "property var compositorConnections: Connections",
         ".slice(0, 64)",
     ):
         assert marker in controller, marker
@@ -34,33 +37,55 @@ def test_window_switcher_controller_uses_bounded_event_driven_focus_history():
     assert "setInterval(" not in controller
 
 
-def test_window_switcher_overlay_is_exclusive_and_supports_requested_controls():
+def test_window_switcher_overlay_uses_hyprland_previews_and_workspace_maps():
     overlay = read("components/WindowSwitcherOverlay.qml")
     for marker in (
         "PanelWindow {",
         "WlrLayer.Overlay",
         "WlrKeyboardFocus.Exclusive",
+        "import Quickshell.Hyprland",
+        "model: Hyprland.toplevels",
+        "ScreencopyView {",
+        "captureSource: root.visible",
+        "live: false",
+        "visible: hasContent",
         "Qt.Key_Tab",
+        "Qt.Key_Backtab",
         "Qt.ShiftModifier",
+        "Qt.Key_Left",
+        "Qt.Key_Right",
+        "Qt.Key_Up",
+        "Qt.Key_Down",
         "Qt.Key_Escape",
         "Qt.Key_Return",
         "Qt.Key_Enter",
         "root.controller.cycle(",
+        "root.controller.moveSelection(",
         "root.controller.activateSelected()",
-        "root.controller.selectWindow(card.modelData.id)",
-        "root.controller.activateWindow(card.modelData.id)",
-        "root.controller.activateWorkspace(modelData)",
-        "Behavior on x",
-        "Behavior on y",
-        "Behavior on scale",
+        "root.controller.selectWindow(card.windowData.id)",
+        "root.controller.activateWindow(card.windowData.id)",
+        "root.controller.activateWorkspace(workspaceCard.modelData)",
+        "windowsForWorkspace(modelData.id)",
         "readonly property bool reducedMotion:",
         "NumberAnimation {",
         "root.revealProgress",
-        "FOCUS TARGET",
-        "RECENT WINDOW",
         "No open windows",
     ):
         assert marker in overlay, marker
+    assert "onEntered:" in overlay
+    assert "root.controller.relativeSlot" not in overlay
+    assert "Behavior on x" not in overlay
+
+
+def test_hyprland_window_activation_switches_monitor_and_workspace_first():
+    state = read("services/HyprlandState.qml")
+    assert "function focusWindow(id)" in state
+    assert "root.windowForId(id)" in state
+    assert "root.workspaces.find(ws => Number(ws.id) === Number(win.workspace_id))" in state
+    assert 'hyprctl dispatch focusmonitor \"$1\"' in state
+    assert 'hyprctl dispatch workspace \"$2\"' in state
+    assert 'hyprctl dispatch focuswindow \"$3\"' in state
+    assert '"address:" + address' in state
 
 
 def test_shell_routes_window_switcher_ipc_and_keeps_it_per_output():
@@ -85,7 +110,6 @@ def test_window_switcher_yields_existing_shell_surfaces_and_dock():
     assert "if (root.windowSwitcherActive) {" in surface
     assert "topDrawer.closeHost()" in surface
     assert "searchDrawer.closeDrawer()" in surface
-
 
 
 def test_release_manifest_registers_the_switcher_capabilities():
