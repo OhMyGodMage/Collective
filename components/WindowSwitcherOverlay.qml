@@ -38,9 +38,10 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
+    // OnDemand lets Hyprland manage focus without an exclusive layer-shell
+    // grab that can restore the pre-overview client when the surface closes.
     WlrLayershell.keyboardFocus: root.visible
-        && !(root.controller && root.controller.closing)
-        ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     mask: Region {
         x: 0
