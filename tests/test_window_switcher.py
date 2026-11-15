@@ -46,7 +46,8 @@ def test_window_switcher_controller_separates_focus_and_spatial_order():
         "property var compositorConnections", 1)[0]
     assert "if (!wasAlreadyFocused)" in workspace_activation
     assert "root.pendingWorkspaceFocus = { output: output, index: index }" in workspace_activation
-    assert "return root.compositor.focusWorkspace(output, index)" in workspace_activation
+    assert "const accepted = root.compositor.focusWorkspace(output, index)" in workspace_activation
+    assert "return accepted" in workspace_activation
     assert "root.close()" not in workspace_activation
     close_block = controller.split("function close()", 1)[1].split("function toggle()", 1)[0]
     assert "root.pendingWorkspaceFocus" in close_block
