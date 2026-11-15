@@ -55,6 +55,7 @@ Column {
         model: ["r", "g", "b"]
 
         delegate: Row {
+            id: channelRow
             required property string modelData
             property string channel: modelData
 
@@ -85,7 +86,7 @@ Column {
                 Binding {
                     target: adjustmentSlider
                     property: "value"
-                    value: root.palette ? root.palette.adjustmentValue(root.group, parent.channel) : 0
+                    value: root.palette ? root.palette.adjustmentValue(root.group, channelRow.channel) : 0
                     when: !adjustmentSlider.pressed
                 }
 
