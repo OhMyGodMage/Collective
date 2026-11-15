@@ -150,8 +150,13 @@ DrawerPage {
                 from: 0
                 to: 1
                 stepSize: 0.01
-                value: root.palette ? root.palette.frameStrength : 1
                 enabled: root.wallpaperMode && !root.palette.configWriting
+                Binding {
+                    target: frameStrengthSlider
+                    property: "value"
+                    value: root.palette ? root.palette.frameStrength : 1
+                    when: !frameStrengthSlider.pressed
+                }
                 onMoved: if (root.palette) root.palette.setStrength("frame", value, false)
                 onPressedChanged: if (!pressed && root.palette) root.palette.setStrength("frame", value, true)
             }
@@ -186,8 +191,13 @@ DrawerPage {
                 from: 0
                 to: 1
                 stepSize: 0.01
-                value: root.palette ? root.palette.materialStrength : 0.88
                 enabled: root.wallpaperMode && !root.palette.configWriting
+                Binding {
+                    target: materialStrengthSlider
+                    property: "value"
+                    value: root.palette ? root.palette.materialStrength : 0.88
+                    when: !materialStrengthSlider.pressed
+                }
                 onMoved: if (root.palette) root.palette.setStrength("material", value, false)
                 onPressedChanged: if (!pressed && root.palette) root.palette.setStrength("material", value, true)
             }
