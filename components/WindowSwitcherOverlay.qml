@@ -28,9 +28,7 @@ PanelWindow {
         ? root.theme.drawer.labelFont : "sans-serif"
     readonly property bool reducedMotion: String(Quickshell.env("COLLECTIVE_REDUCED_MOTION") || "") === "1"
         || !!(root.theme && root.theme.quietMotion)
-    readonly property int cardColumns: Math.max(1, Math.floor((root.width - 96) / 330))
-    readonly property real cardWidth: Math.max(270, Math.min(440,
-        (root.width - 96 - (root.cardColumns - 1) * 18) / root.cardColumns))
+    readonly property real cardHeightBase: 236
     property real revealProgress: 0
 
     screen: root.screenTarget
@@ -78,7 +76,7 @@ PanelWindow {
                 return
             if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
                 root.controller.cycle(
-                    event.key === Qt.Key_Backtab || (event.modifiers & Qt.ShiftModifier) !== 0 ? -1 : 1)
+                    event.key === Qt.Key_Backtab || (event.modifiers & Qt.ShiftModifier) !== 0 ? 1 : -1)
                 event.accepted = true
             } else if (event.key === Qt.Key_Left) {
                 root.controller.moveSelection("left")
@@ -136,7 +134,7 @@ PanelWindow {
         anchors.leftMargin: 48
         anchors.rightMargin: 48
         anchors.topMargin: 28
-        anchors.bottomMargin: 16
+        anchors.bottomMargin: 18
         clip: true
         contentWidth: width
         contentHeight: cardsGrid.height
@@ -146,9 +144,15 @@ PanelWindow {
         Item {
             id: cardsGrid
             width: cardsViewport.width
-            height: Math.ceil(root.windows.length / root.cardColumns) * 282
+            height: cardsFlow.implicitHeight
 
-            Repeater {
+            Flow {
+                id: cardsFlow
+                width: cardsGrid.width
+                spacing: 18
+                flow: Flow.LeftToRight
+
+                Repeater {
                 model: Hyprland.toplevels
 
                 delegate: Item {
@@ -165,27 +169,27 @@ PanelWindow {
                         ? String(windowData.title || appId || "Untitled window") : ""
                     readonly property int spatialIndex: windowData
                         ? root.windows.findIndex(win => Number(win.id) === Number(windowData.id)) : -1
-                    width: root.cardWidth
-                    height: 264
-                    x: spatialIndex < 0 ? 0
-                        : (spatialIndex % root.cardColumns) * (root.cardWidth + 18)
-                    y: spatialIndex < 0 ? 0
-                        : Math.floor(spatialIndex / root.cardColumns) * 282
+                    readonly property real aspectRatio: windowData
+                        ? Math.max(0.75, Math.min(2.0,
+                            Number(windowData.width || 16) / Math.max(1, Number(windowData.height || 9))))
+                        : 1.5
+                    width: Math.max(190, Math.min(440, root.cardHeightBase * aspectRatio))
+                    height: width / aspectRatio
                     visible: spatialIndex >= 0
                     z: selected ? 2 : 1
                     Rectangle {
                         anchors.fill: parent
-                        radius: 18
+                        radius: 15
                         clip: true
                         color: root.mix(root.surfaceColor, "#08070d", 0.18)
-                        border.width: card.selected ? 2 : 1
+                        border.width: card.selected ? 3 : 1
                         border.color: card.selected
-                            ? root.mix(root.accentColor, "#ffffff", 0.16)
-                            : Qt.rgba(1, 1, 1, 0.12)
+                            ? root.mix(root.accentColor, "#ffffff", 0.08)
+                            : Qt.rgba(1, 1, 1, 0.16)
 
                         Item {
                             anchors.fill: parent
-                            anchors.margins: 1
+                            anchors.margins: card.selected ? 3 : 1
                             clip: true
 
                             Rectangle {
@@ -218,7 +222,7 @@ PanelWindow {
                                 anchors.left: parent.left
                                 anchors.right: parent.right
                                 anchors.bottom: parent.bottom
-                                height: 76
+                                height: 52
                                 gradient: Gradient {
                                     GradientStop { position: 0; color: "#00000000" }
                                     GradientStop { position: 1; color: "#d9000000" }
@@ -229,13 +233,13 @@ PanelWindow {
                                 anchors.left: parent.left
                                 anchors.right: parent.right
                                 anchors.bottom: parent.bottom
-                                anchors.leftMargin: 15
-                                anchors.rightMargin: 15
-                                anchors.bottomMargin: 13
+                                anchors.leftMargin: 12
+                                anchors.rightMargin: 12
+                                anchors.bottomMargin: 9
                                 text: card.title
                                 color: "#f5f0fa"
                                 font.family: root.fontFamily
-                                font.pixelSize: 13
+                                font.pixelSize: 11
                                 font.weight: Font.Medium
                                 elide: Text.ElideRight
                             }
@@ -251,6 +255,7 @@ PanelWindow {
                         onClicked: if (root.controller && card.windowData)
                             root.controller.activateWindow(card.windowData.id)
                     }
+                }
                 }
             }
         }
@@ -288,7 +293,7 @@ PanelWindow {
         anchors.bottomMargin: 24
         anchors.leftMargin: 48
         anchors.rightMargin: 48
-        height: 84
+        height: 132
         contentWidth: workspaceRow.implicitWidth
         contentHeight: height
         clip: true
@@ -299,7 +304,7 @@ PanelWindow {
         Row {
             id: workspaceRow
             height: parent.height
-            spacing: 12
+            spacing: 16
 
             Repeater {
                 model: root.workspaces
@@ -308,73 +313,80 @@ PanelWindow {
                     required property var modelData
                     readonly property var workspaceWindows: root.controller
                         ? root.controller.windowsForWorkspace(modelData.id) : []
-                    width: 174
-                    height: 78
+                    width: 236
+                    height: 118
                     anchors.verticalCenter: parent.verticalCenter
-                    radius: 14
-                    color: modelData.is_focused
-                        ? Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.17)
-                        : Qt.rgba(1, 1, 1, 0.055)
-                    border.width: modelData.is_focused ? 1.5 : 1
+                    radius: 15
+                    color: root.mix(root.surfaceColor, "#08070d", 0.12)
+                    border.width: modelData.is_focused ? 2.5 : 1
                     border.color: modelData.is_focused
-                        ? Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.72)
-                        : Qt.rgba(1, 1, 1, 0.13)
+                        ? root.mix(root.accentColor, "#ffffff", 0.08)
+                        : Qt.rgba(1, 1, 1, 0.16)
 
-                    Item {
-                        anchors.left: parent.left
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.leftMargin: 11
-                        width: 113
-                        height: 54
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.margins: 7
+                        radius: 10
+                        clip: true
+                        gradient: Gradient {
+                            GradientStop { position: 0; color: root.mix(root.surfaceColor, root.accentColor, 0.18) }
+                            GradientStop { position: 1; color: root.mix(root.surfaceColor, "#050409", 0.42) }
+                        }
 
                         Rectangle {
                             anchors.fill: parent
-                            radius: 7
-                            color: "#55000000"
+                            color: "transparent"
                             border.width: 1
                             border.color: "#22ffffff"
+                            radius: 10
                         }
 
                         Repeater {
                             model: workspaceCard.workspaceWindows
                             delegate: Rectangle {
                                 required property var modelData
-                                x: Math.max(3, Math.min(101,
-                                    3 + Number(modelData.x || 0) / Math.max(1, root.width) * 104))
-                                y: Math.max(3, Math.min(42,
-                                    3 + Number(modelData.y || 0) / Math.max(1, root.height) * 46))
-                                width: Math.max(7, Math.min(105,
-                                    Number(modelData.width || 0) / Math.max(1, root.width) * 104))
-                                height: Math.max(5, Math.min(48,
-                                    Number(modelData.height || 0) / Math.max(1, root.height) * 46))
-                                radius: 2
+                                x: 8 + Math.max(0, Math.min(1,
+                                    Number(modelData.x || 0) / Math.max(1, root.width))) * (parent.width - 16)
+                                y: 8 + Math.max(0, Math.min(1,
+                                    Number(modelData.y || 0) / Math.max(1, root.height))) * (parent.height - 16)
+                                width: Math.max(9, Math.min(parent.width - 16,
+                                    Number(modelData.width || 0) / Math.max(1, root.width) * (parent.width - 16)))
+                                height: Math.max(7, Math.min(parent.height - 16,
+                                    Number(modelData.height || 0) / Math.max(1, root.height) * (parent.height - 16)))
+                                radius: 4
                                 color: modelData.is_focused
-                                    ? Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.8)
-                                    : "#a8a0b2"
-                                border.width: 1
-                                border.color: "#99ffffff"
+                                    ? Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.78)
+                                    : Qt.rgba(0.72, 0.69, 0.78, 0.82)
+                                border.width: modelData.is_focused ? 1.5 : 1
+                                border.color: "#bbffffff"
                             }
                         }
                     }
 
-                    Column {
+                    Rectangle {
                         anchors.left: parent.left
                         anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.leftMargin: 132
-                        anchors.rightMargin: 7
-                        spacing: 4
-                        Text {
-                            width: parent.width
-                            text: String(workspaceCard.modelData.name
-                                || workspaceCard.modelData.idx
-                                || workspaceCard.modelData.index || "WS")
-                            color: workspaceCard.modelData.is_focused ? root.accentColor : root.textColor
-                            font.family: root.fontFamily
-                            font.pixelSize: 13
-                            font.weight: Font.DemiBold
-                            elide: Text.ElideRight
+                        anchors.bottom: parent.bottom
+                        height: 36
+                        radius: 0
+                        gradient: Gradient {
+                            GradientStop { position: 0; color: "#00000000" }
+                            GradientStop { position: 1; color: "#d9000000" }
                         }
+                    }
+
+                    Text {
+                        anchors.left: parent.left
+                        anchors.bottom: parent.bottom
+                        anchors.leftMargin: 14
+                        anchors.bottomMargin: 10
+                        text: String(workspaceCard.modelData.name
+                            || workspaceCard.modelData.idx
+                            || workspaceCard.modelData.index || "WS")
+                        color: workspaceCard.modelData.is_focused ? root.accentColor : "#f5f0fa"
+                        font.family: root.fontFamily
+                        font.pixelSize: 13
+                        font.weight: Font.DemiBold
                     }
 
                     MouseArea {
