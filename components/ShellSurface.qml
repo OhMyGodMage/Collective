@@ -238,9 +238,9 @@ PanelWindow {
             id: outlineTopBlob
             x: topDrawer.surfaceX - root.outlineWidth
             y: topDrawer.surfaceY - root.outlineWidth
-            width: topDrawer.windowVisible && topDrawer.activeKind !== "window"
+            width: topDrawer.windowVisible
                 ? topDrawer.surfaceWidth + root.outlineWidth * 2 : 0
-            height: topDrawer.windowVisible && topDrawer.activeKind !== "window"
+            height: topDrawer.windowVisible
                 ? topDrawer.surfaceHeight + root.outlineWidth * 2 : 0
             group: root.outlineEnabled && topDrawer.windowVisible && topDrawer.activeKind !== "window"
                 ? outlineBlobGroup : null
@@ -431,8 +431,10 @@ PanelWindow {
             id: topBlob
             x: topDrawer.surfaceX
             y: topDrawer.surfaceY
-            width: topDrawer.windowVisible && topDrawer.activeKind !== "window" ? topDrawer.surfaceWidth : 0
-            height: topDrawer.windowVisible && topDrawer.activeKind !== "window" ? topDrawer.surfaceHeight : 0
+            width: topDrawer.windowVisible ? topDrawer.surfaceWidth : 0
+            height: topDrawer.windowVisible ? topDrawer.surfaceHeight : 0
+            // Keep the BlobRect geometry alive because PopoutHost consumes its
+            // deformation matrix, but render no second shape for Window.
             group: topDrawer.windowVisible && topDrawer.activeKind !== "window" ? blobGroup : null
             radius: topDrawer.bodyRadius
             topLeftRadius: 0
