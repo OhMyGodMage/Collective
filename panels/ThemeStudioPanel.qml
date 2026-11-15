@@ -53,36 +53,11 @@ DrawerPage {
         DrawerHeader {
             width: parent.width - 38
             theme: root.theme
-            iconText: ""
+            iconText: ""
             title: "Theme Studio"
             subtitle: "Shape Collective's appearance"
         }
 
-        ToolButton {
-            width: 30
-            height: 30
-            anchors.verticalCenter: parent.verticalCenter
-            enabled: !!root.palette && root.wallpaperMode && !root.palette.configWriting
-            hoverEnabled: true
-            Accessible.name: "Reset wallpaper color adjustments"
-            ToolTip.visible: hovered
-            ToolTip.text: "Reset wallpaper adjustments"
-            background: Rectangle {
-                radius: width / 2
-                color: parent.down ? root.theme.drawer.selected
-                    : parent.hovered ? root.theme.drawer.hover : root.theme.drawer.surface
-                border.width: 1
-                border.color: parent.hovered ? root.theme.drawer.accent : root.theme.drawer.outline
-            }
-            contentItem: Text {
-                text: "↻"
-                color: parent.parent.enabled ? root.theme.drawer.accent : root.theme.drawer.muted
-                font.pixelSize: 19
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
-            }
-            onClicked: if (root.palette) root.palette.resetAdjustments()
-        }
     }
 
     DepthSection {
@@ -227,7 +202,7 @@ DrawerPage {
             spacing: root.theme.drawer.smallGap
 
             ActionTile {
-                width: (parent.width - parent.spacing) / 2
+                width: (parent.width - 2 * parent.spacing - 42) / 2
                 height: 48
                 theme: root.theme
                 horizontal: true
@@ -240,7 +215,7 @@ DrawerPage {
             }
 
             ActionTile {
-                width: (parent.width - parent.spacing) / 2
+                width: (parent.width - 2 * parent.spacing - 42) / 2
                 height: 48
                 theme: root.theme
                 horizontal: true
@@ -249,6 +224,32 @@ DrawerPage {
                 checked: root.wallpaperMode
                 enabled: !!root.palette && !root.palette.configWriting
                 onClicked: root.selectWallpaperAware()
+            }
+
+            ToolButton {
+                width: 42
+                height: 42
+                anchors.verticalCenter: parent.verticalCenter
+                enabled: !!root.palette && root.wallpaperMode && !root.palette.configWriting
+                hoverEnabled: true
+                Accessible.name: "Reset wallpaper color adjustments"
+                ToolTip.visible: hovered
+                ToolTip.text: "Reset wallpaper adjustments"
+                background: Rectangle {
+                    radius: root.theme.drawer.radius
+                    color: parent.down ? root.theme.drawer.selected
+                        : parent.hovered ? root.theme.drawer.hover : root.theme.drawer.surface
+                    border.width: 1
+                    border.color: parent.hovered ? root.theme.drawer.accent : root.theme.drawer.outline
+                }
+                contentItem: Text {
+                    text: "↻"
+                    color: parent.parent.enabled ? root.theme.drawer.accent : root.theme.drawer.muted
+                    font.pixelSize: 20
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                }
+                onClicked: if (root.palette) root.palette.resetAdjustments()
             }
         }
     }
