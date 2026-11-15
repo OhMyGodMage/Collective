@@ -80,8 +80,14 @@ Column {
                 to: 96
                 stepSize: 1
                 snapMode: Slider.SnapAlways
-                value: root.palette ? root.palette.adjustmentValue(root.group, parent.channel) : 0
                 enabled: !!root.palette && root.palette.enabled && !root.palette.configWriting
+
+                Binding {
+                    target: adjustmentSlider
+                    property: "value"
+                    value: root.palette ? root.palette.adjustmentValue(root.group, parent.channel) : 0
+                    when: !adjustmentSlider.pressed
+                }
 
                 onMoved: {
                     if (root.palette)
