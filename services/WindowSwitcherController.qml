@@ -139,7 +139,9 @@ QtObject {
     }
 
     function cycle(delta) {
-        const rows = root.orderedWindows
+        // Tab navigation follows the visible spatial grid, so forward and
+        // backward movement matches the card order on screen.
+        const rows = root.spatialWindows
         if (rows.length < 1)
             return
         let index = rows.findIndex(win => Number(win.id) === Number(root.selectedWindowId))
