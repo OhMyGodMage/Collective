@@ -41,8 +41,8 @@ Item {
             : kind === "profile" ? 376
             : kind === "connectivity" ? 390
             : kind === "audio" ? 390
-            : kind === "media" ? 420
-            : kind === "window" ? 440
+            : kind === "media" ? 540
+            : kind === "window" ? 536
             : kind === "calendar" ? 340
             : kind === "system" ? 376
             : kind === "storage" ? 344
@@ -57,8 +57,8 @@ Item {
             : kind === "profile" ? 250
             : kind === "connectivity" ? 640
             : kind === "audio" ? 640
-            : kind === "media" ? 620
-            : kind === "window" ? 560
+            : kind === "media" ? 680
+            : kind === "window" ? 683
             : kind === "calendar" ? 390
             : kind === "system" ? 420
             : kind === "storage" ? 292
@@ -89,7 +89,9 @@ Item {
     // same one-pixel overlap instead of two different SDF merge gaps.
     readonly property real rawFinalPanelX: root.originCenter - root.desiredWidth / 2
     readonly property bool leftRailClamped: root.rawFinalPanelX <= root.sideMargin
-    readonly property bool rightRailClamped: root.rawFinalPanelX >= root.width - root.desiredWidth - root.sideMargin
+    readonly property bool rightRailClamped: root.activeKind === "media"
+        ? root.originCenter >= root.width / 2
+        : root.rawFinalPanelX >= root.width - root.desiredWidth - root.sideMargin
     readonly property real finalPanelX: root.activeKind === "hub" || root.leftRailClamped
         ? root.edgeSafetyMargin
         : root.rightRailClamped
