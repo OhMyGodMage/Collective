@@ -173,7 +173,6 @@ PanelWindow {
                         : Math.floor(spatialIndex / root.cardColumns) * 282
                     visible: spatialIndex >= 0
                     z: selected ? 2 : 1
-                    scale: selected ? 1.015 : 1
                     Rectangle {
                         anchors.fill: parent
                         radius: 18
