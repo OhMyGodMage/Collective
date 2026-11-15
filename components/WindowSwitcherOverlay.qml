@@ -208,7 +208,7 @@ PanelWindow {
                             Rectangle {
                                 anchors.fill: parent
                                 gradient: Gradient {
-                                    GradientStop { position: 0; color: root.mix(root.surfaceColor, root.accentColor, 0.14) }
+                                    GradientStop { position: 0; color: root.mix(root.surfaceColor, "#ffffff", 0.025) }
                                     GradientStop { position: 1; color: root.mix(root.surfaceColor, "#050409", 0.38) }
                                 }
                             }
