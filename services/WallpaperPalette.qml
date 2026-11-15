@@ -126,11 +126,11 @@ Item {
 
     function cleanAdjustmentGroup(value) {
         const source = value && typeof value === "object" ? value : ({})
-        return {
-            r: root.clamp(Number(source.r === undefined ? 0 : source.r), -96, 96),
-            g: root.clamp(Number(source.g === undefined ? 0 : source.g), -96, 96),
-            b: root.clamp(Number(source.b === undefined ? 0 : source.b), -96, 96)
+        function channel(name) {
+            const parsed = Number(source[name] === undefined ? 0 : source[name])
+            return root.clamp(Number.isFinite(parsed) ? parsed : 0, -96, 96)
         }
+        return { r: channel("r"), g: channel("g"), b: channel("b") }
     }
 
     function adjustmentValue(group, channel) {
@@ -193,7 +193,18 @@ Item {
     function persistConfig(values) {
         if (!configView.loaded || root.configWriting)
             return false
-        let data = root.parseJson(configView, ({}))
+        let data = ({})
+        const raw = configView.text()
+        if (raw && raw.trim().length > 0) {
+            try {
+                data = JSON.parse(raw)
+            } catch (error) {
+                console.warn("Collective wallpaper settings are invalid; refusing to overwrite them:", error)
+                return false
+            }
+        }
+        if (!data || typeof data !== "object" || Array.isArray(data))
+            return false
         for (const key in values)
             data[key] = values[key]
         root.configWriting = true
@@ -536,6 +547,7 @@ Item {
     FileView {
         id: configView
         path: root.configPath
+        atomicWrites: true
         watchChanges: true
         blockLoading: true
         onLoaded: root.loadConfig()
