@@ -46,6 +46,8 @@ def test_window_switcher_overlay_uses_hyprland_previews_and_workspace_maps():
         "WlrKeyboardFocus.Exclusive",
         "import Quickshell.Hyprland",
         "model: Hyprland.toplevels",
+        "function toplevelForAddress(address)",
+        "model.get(index)",
         "ScreencopyView {",
         "captureSource: root.visible",
         "live: false",
