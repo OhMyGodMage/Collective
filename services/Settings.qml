@@ -471,7 +471,7 @@ Scope {
 
         root.monitorSettingsWriteError = ""
         root.monitorSettingsWriting = true
-        monitorSettingsFile.setText(JSON.stringify(data, null, 2) + "\\n")
+        monitorSettingsFile.setText(JSON.stringify(data, null, 2) + "\n")
         return true
     }
 
