@@ -104,48 +104,6 @@ DrawerPage {
         onCloseClicked: root.closeRequested()
     }
 
-    Row {
-        width: parent.width
-        spacing: root.theme.drawer.smallGap
-
-        ActionTile {
-            width: root.hubAnimationPath.length > 0
-                ? (parent.width - root.theme.drawer.smallGap) * 0.68
-                : parent.width
-            height: 48
-            theme: root.theme
-            horizontal: true
-            text: root.hubAnimationPath.length > 0 ? "Change Hub GIF" : "Choose Hub GIF"
-            iconText: "󰈔"
-            enabled: !!root.theme.settings && !root.theme.settings.settingsWriting
-            onClicked: hubAnimationDialog.open()
-        }
-
-        ActionTile {
-            width: root.hubAnimationPath.length > 0
-                ? (parent.width - root.theme.drawer.smallGap) * 0.32 : 0
-            height: 48
-            visible: root.hubAnimationPath.length > 0
-            theme: root.theme
-            horizontal: true
-            text: "Planet"
-            Accessible.name: "Restore default planet"
-            iconText: "󰑐"
-            enabled: !!root.theme.settings && !root.theme.settings.settingsWriting
-            onClicked: root.theme.settings.writeGlobalSetting("hub", "animationPath", "")
-        }
-    }
-
-    Text {
-        width: parent.width
-        visible: root.hubAnimationPath.length > 0
-        text: "Selected: " + decodeURIComponent(root.hubAnimationPath.split("/").pop())
-        color: root.theme.drawer.muted
-        font.family: root.theme.drawer.labelFont
-        font.pixelSize: 10
-        elide: Text.ElideMiddle
-    }
-
     DepthSection {
         sceneProgress: root.sceneProgress
         depthIndex: 0
@@ -190,6 +148,50 @@ DrawerPage {
         }
     }
 
+
+    Row {
+        width: parent.width
+        spacing: root.theme.drawer.smallGap
+
+        ActionTile {
+            width: parent.width - 36 - root.theme.drawer.smallGap
+            height: 48
+            theme: root.theme
+            horizontal: true
+            text: root.hubAnimationPath.length > 0 ? "Change Hub GIF" : "Choose Hub GIF"
+            iconText: ""
+            enabled: !!root.theme.settings && !root.theme.settings.settingsWriting
+            onClicked: hubAnimationDialog.open()
+        }
+
+        AbstractButton {
+            width: 36
+            height: 36
+            enabled: root.hubAnimationPath.length > 0
+                && !!root.theme.settings && !root.theme.settings.settingsWriting
+            hoverEnabled: true
+            focusPolicy: Qt.StrongFocus
+            Accessible.name: "Restore default planet"
+            onClicked: root.theme.settings.writeGlobalSetting("hub", "animationPath", "")
+
+            background: Rectangle {
+                radius: width / 2
+                color: parent.down ? root.theme.drawer.selected
+                    : parent.hovered ? root.theme.drawer.hover : root.theme.drawer.surface
+                border.width: 1
+                border.color: parent.hovered ? root.theme.drawer.muted : root.theme.drawer.outline
+            }
+
+            contentItem: Text {
+                text: "↻"
+                color: root.theme.drawer.text
+                font.family: root.theme.drawer.labelFont
+                font.pixelSize: 20
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+            }
+        }
+    }
     DepthSection {
         sceneProgress: root.sceneProgress
         depthIndex: 1
