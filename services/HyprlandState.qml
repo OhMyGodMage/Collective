@@ -51,8 +51,13 @@ SnapshotCompositorState {
         // chaining focusmonitor, which can abort the switch on a monitor-name
         // mismatch.
         const selector = root.workspaceSelector(output, index)
-        console.info("Collective Hyprland: dispatching workspace", selector, "on", output)
-        Quickshell.execDetached(["hyprctl", "dispatch", "focusworkspaceoncurrentmonitor", selector])
+        console.info("Collective Hyprland: focusing monitor", output,
+                     "then workspace", selector)
+        Quickshell.execDetached([
+            "sh", "-c",
+            "hyprctl dispatch focusmonitor \"$1\" >/dev/null && hyprctl dispatch focusworkspaceoncurrentmonitor \"$2\"",
+            "collective-window-switcher", output, selector
+        ])
         return true
     }
 
@@ -75,8 +80,8 @@ SnapshotCompositorState {
         if (selector) {
             Quickshell.execDetached([
                 "sh", "-c",
-                "hyprctl dispatch focusworkspaceoncurrentmonitor \"$1\" >/dev/null && hyprctl dispatch focuswindow \"$2\"",
-                "collective-window-switcher", selector, "address:" + address
+                "hyprctl dispatch focusmonitor \"$1\" >/dev/null && hyprctl dispatch focusworkspaceoncurrentmonitor \"$2\" >/dev/null && hyprctl dispatch focuswindow \"$3\"",
+                "collective-window-switcher", output || root.targetScreenName, selector, "address:" + address
             ])
         } else {
             Quickshell.execDetached(["hyprctl", "dispatch", "focuswindow", "address:" + address])
