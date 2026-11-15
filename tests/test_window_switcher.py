@@ -29,13 +29,8 @@ def test_window_switcher_controller_separates_focus_and_spatial_order():
         "wasAlreadyFocused",
         "pendingWorkspaceFocus",
         "workspaceFocusCommitTimer",
-        "workspaceFocusDispatchTimer",
-        "workspaceFocusWatchdogTimer",
-        "handoffCurtainVisible",
-        "interval: 3000",
         "property bool closing: false",
         "interval: 220",
-        "interval: 350",
         "onWindowOpenedEvent",
         "onWindowClosedEvent",
         "onWindowFocusEvent",
@@ -55,49 +50,24 @@ def test_window_switcher_controller_separates_focus_and_spatial_order():
     close_block = controller.split("function close()", 1)[1].split("function toggle()", 1)[0]
     assert "root.pendingWorkspaceFocus" in close_block
     assert "workspaceFocusCommitTimer.restart()" in close_block
-    timer_block = controller.split("Timer {", 1)[1].split("readonly property var orderedWindows", 1)[0]
-    assert "if (!root.pendingWorkspaceFocus || !root.compositor)" in timer_block
-    assert "if (!root.closing)" in timer_block
-    assert "root.open = false" in timer_block
-    assert "workspaceFocusDispatchTimer.restart()" in timer_block
-    assert "workspaceFocusCommitFinished" in controller
-    dispatch_timer_block = controller.split("property Timer workspaceFocusDispatchTimer:", 1)[1].split(
-        "// Focus order", 1)[0]
-    assert "root.compositor.commitWorkspaceFocus(target.output, target.index)" in dispatch_timer_block
-    assert "workspaceFocusWatchdogTimer.restart()" in timer_block
-    assert "Hyprland may restore the old toplevel" in dispatch_timer_block
-    assert "workspaceFocusWatchdogTimer.stop()" in controller
-    assert "workspace focus handoff timed out" in controller
-    assert "root.open = false" not in dispatch_timer_block
-    assert "onWorkspaceFocusCommitFinished(success)" in controller
-    assert "root.closing = false" in controller.split(
-        "function onWorkspaceFocusCommitFinished(success)", 1)[1]
-    assert "root.pendingWorkspaceFocus = null" in controller.split(
-        "function onWorkspaceFocusCommitFinished(success)", 1)[1]
     assert "root.closing = true" in close_block
-    assert "root.open = false" in close_block
+    timer_block = controller.split("property Timer workspaceFocusCommitTimer:", 1)[1].split(
+        "// Focus order", 1)[0]
+    assert "if (target && root.closing && root.compositor)" in timer_block
+    assert "root.compositor.focusWorkspace(target.output, target.index)" in timer_block
+    assert "root.open = false" in timer_block
+    assert "root.closing = false" in timer_block
+    assert "workspaceFocusDispatchTimer" not in controller
+    assert "workspaceFocusWatchdogTimer" not in controller
+    assert "commitWorkspaceFocus" not in controller
     window_activation = controller.split("function activateWindow(id)", 1)[1].split("function activateSelected()", 1)[0]
     assert "root.pendingWorkspaceFocus = null" in window_activation
     assert "setInterval(" not in controller
 
-
-def test_compositor_state_forwards_workspace_focus_commit_contract():
+def test_compositor_state_exposes_workspace_focus_dispatch():
     state = read("services/CompositorState.qml")
-    assert "signal workspaceFocusCommitFinished(bool success)" in state
-    assert "function onWorkspaceFocusCommitFinished(success)" in state
-    assert "root.workspaceFocusCommitFinished(success)" in state
-    assert "function commitWorkspaceFocus(output, idx)" in state
-    assert "root.backend.commitWorkspaceFocus(output, idx)" in state
-
-
-def test_window_switcher_handoff_curtain_is_noninteractive():
-    curtain = read("components/WindowSwitcherHandoffOverlay.qml")
-    assert "PanelWindow {" in curtain
-    assert "controller.handoffCurtainVisible" in curtain
-    assert "WlrLayer.Overlay" in curtain
-    assert "WlrKeyboardFocus.None" in curtain
-    assert 'color: "#ff090910"' in curtain
-
+    assert "function focusWorkspace(output, idx)" in state
+    assert "root.backend.focusWorkspace(output, idx)" in state
 
 def test_window_switcher_overlay_uses_hyprland_previews_and_workspace_carousel():
     overlay = read("components/WindowSwitcherOverlay.qml")
@@ -107,9 +77,7 @@ def test_window_switcher_overlay_uses_hyprland_previews_and_workspace_carousel()
         "WlrKeyboardFocus.Exclusive",
         "root.controller.closing",
         "WlrKeyboardFocus.None",
-        'root.controller.closing ? "#ff090910" : "#ee090910"',
-        'root.controller.closing ? "#ff0d0b16" : "#f00d0b16"',
-        'root.controller.closing ? "#ff06050b" : "#f507060c"',
+        'color: "#99000000"',
         "import Quickshell.Hyprland",
         "model: Hyprland.toplevels",
         "function toplevelForAddress(address)",
@@ -185,6 +153,8 @@ def test_window_switcher_overlay_uses_hyprland_previews_and_workspace_carousel()
     assert "anchors.margins: -5" not in overlay
     assert "scale: selected" not in overlay
     assert "root.mix(root.surfaceColor, root.accentColor, 0.14)" not in overlay
+    assert "root.accentColor" not in overlay
+    assert 'width: root.width * 0.62' not in overlay
     assert 'color: workspaceCard.distance === 0 ? root.accentColor' not in overlay
     assert "border.color: modelData.is_focused\n                                    ? root.accentColor" not in overlay
     assert "height: 1.5\n                        color: root.accentColor" not in overlay
@@ -223,7 +193,6 @@ def test_shell_routes_window_switcher_ipc_and_keeps_it_per_output():
         "windowSwitcherController.close()",
         "windowSwitcherController.targetScreenName ===",
         "WindowSwitcherOverlay {",
-        "WindowSwitcherHandoffOverlay {",
         "controller: windowSwitcherController",
     ):
         assert marker in shell, marker
