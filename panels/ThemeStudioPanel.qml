@@ -20,7 +20,7 @@ DrawerPage {
                 material: "#130714",
                 materialHover: "#28102b",
                 text: "#ffffff",
-                border: "#ffffff",
+                border: "#28102b",
                 accent: "#f2c96d",
                 accentStrong: "#bd8d36",
                 urgent: "#b84d68"
@@ -51,7 +51,7 @@ DrawerPage {
         DrawerHeader {
             width: parent.width - 38
             theme: root.theme
-            iconText: "󰏘"
+            iconText: "󰔎"
             title: "Theme Studio"
             subtitle: "Shape Collective's appearance"
         }
@@ -251,12 +251,4 @@ DrawerPage {
         }
     }
 
-    Text {
-        width: parent.width
-        text: root.palette && root.palette.configWriting ? "Saving theme settings…" : "Theme settings are stored locally."
-        color: root.theme.drawer.muted
-        font.family: root.theme.drawer.labelFont
-        font.pixelSize: 10
-        horizontalAlignment: Text.AlignHCenter
-    }
 }
