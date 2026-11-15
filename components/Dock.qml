@@ -540,16 +540,18 @@ PanelWindow {
             }
             Item {
                 id: appMenuButton
-                width: 36
+                width: 40
                 height: dockRow.height
-                // Match app-icon magnification without changing the dock's layout.
-                property real distance: Math.abs((dockRow.x + x + width / 2) - root.pointerX)
+                // Keep the original button size while tightening its visual gap to the apps.
+                property real visualOffset: -4
+                property real distance: Math.abs((dockRow.x + x + width / 2 + visualOffset) - root.pointerX)
                 property real influence: root.pointerOverDock
                     ? Math.exp(-Math.pow(distance / Math.max(16, root.basePitch * 0.62), 2)) : 0
                 property real iconScale: 1 + 0.62 * influence
 
                 Grid {
                     anchors.centerIn: parent
+                    anchors.horizontalCenterOffset: appMenuButton.visualOffset
                     scale: appMenuButton.iconScale
                     transformOrigin: Item.Bottom
                     Behavior on scale {
