@@ -458,8 +458,6 @@ Item {
                     visible: root.activeKind === "hub"
                     enabled: visible && root.contentOpacity > 0.5
                     onCloseRequested: root.closeHost()
-                    onProfileRequested: root.switchFromCurrent("profile")
-                    onMediaRequested: root.switchFromCurrent("media")
                     onPanelRequested: kind => root.switchFromCurrent(kind)
                 }
 
