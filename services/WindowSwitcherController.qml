@@ -32,6 +32,9 @@ QtObject {
             // First unmap the keyboard-interactive layer surface. A separate
             // non-interactive curtain masks the compositor's focus restoration.
             root.open = false
+            // Start the recovery deadline before hiding the interactive
+            // surface, so even a QML dispatch error cannot strand the curtain.
+            workspaceFocusWatchdogTimer.restart()
             workspaceFocusDispatchTimer.restart()
         }
     }
@@ -57,6 +60,7 @@ QtObject {
         onTriggered: {
             const target = root.pendingWorkspaceFocus
             if (!target || !root.closing || !root.compositor) {
+                workspaceFocusWatchdogTimer.stop()
                 root.pendingWorkspaceFocus = null
                 root.open = true
                 root.closing = false
@@ -73,20 +77,27 @@ QtObject {
             const activeIndex = active ? Number(active.idx !== undefined
                 ? active.idx : (active.index !== undefined ? active.index : active.id)) : -1
             if (activeIndex === Number(target.index)) {
+                workspaceFocusWatchdogTimer.stop()
                 root.pendingWorkspaceFocus = null
                 root.closing = false
                 return
             }
 
             // Dispatch only after the interactive layer has been unmapped.
-            if (!root.compositor.commitWorkspaceFocus(target.output, target.index)) {
+            let accepted = false
+            try {
+                accepted = root.compositor.commitWorkspaceFocus(target.output, target.index)
+            } catch (error) {
+                console.warn("Collective window overview: workspace focus commit raised an error",
+                             String(error))
+            }
+            if (!accepted) {
+                workspaceFocusWatchdogTimer.stop()
                 root.pendingWorkspaceFocus = null
                 root.open = true
                 root.closing = false
                 console.warn("Collective window overview: workspace focus commit was rejected")
-                return
             }
-            workspaceFocusWatchdogTimer.restart()
         }
     }
     // Focus order is deliberately independent from the spatial presentation.
