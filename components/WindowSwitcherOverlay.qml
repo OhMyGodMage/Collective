@@ -61,6 +61,19 @@ PanelWindow {
         return String(value || "").toLowerCase().replace(/^0x/, "")
     }
 
+    // Hyprland.toplevels is an UntypedObjectModel, not a JavaScript array.
+    // Resolve entries through its model API instead of Array.find().
+    function toplevelForAddress(address) {
+        const key = root.addressKey(address)
+        const model = Hyprland.toplevels
+        for (let index = 0; index < model.count; ++index) {
+            const item = model.get(index)
+            if (item && root.addressKey(item.address) === key)
+                return item
+        }
+        return null
+    }
+
     function closeOverview() {
         if (root.controller)
             root.controller.close()
@@ -349,8 +362,7 @@ PanelWindow {
                             delegate: Item {
                                 id: workspaceWindowPreview
                                 required property var modelData
-                                readonly property var toplevel: Hyprland.toplevels.find(item =>
-                                    root.addressKey(item.address) === root.addressKey(modelData.address)) || null
+                                readonly property var toplevel: root.toplevelForAddress(modelData.address)
                                 x: 6 + Math.max(0, Math.min(1,
                                     Number(modelData.x || 0) / Math.max(1, root.width))) * (parent.width - 12)
                                 y: 6 + Math.max(0, Math.min(1,
