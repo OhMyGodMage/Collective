@@ -291,7 +291,7 @@ Item {
     function openConnectivity() { if (popoutHost) popoutHost.open("connectivity", connectivityModule) }
     function openAudio() { if (popoutHost) popoutHost.open("audio", audioModule) }
     function openMedia() { if (popoutHost) popoutHost.open("media", mediaModule) }
-    function openWindow() { if (popoutHost) popoutHost.open("window", windowTitle) }
+    function openWindow() { if (popoutHost) popoutHost.open("window", centerModules) }
     function openHub() { if (popoutHost) popoutHost.open("hub", cornerHub) }
     function openStage(experience, origin, context) {
         if (!stageController) return
