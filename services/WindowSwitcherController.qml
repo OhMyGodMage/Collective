@@ -152,7 +152,7 @@ QtObject {
     }
 
     // Directional navigation follows actual window positions. If no window is
-    // in the requested direction, retain a predictable focus-history fallback.
+    // in the requested direction, retain a predictable spatial-order fallback.
     function moveSelection(direction) {
         const current = root.orderedWindows.find(
             win => Number(win.id) === Number(root.selectedWindowId))
