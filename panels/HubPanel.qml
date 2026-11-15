@@ -122,12 +122,14 @@ DrawerPage {
         }
 
         ActionTile {
-            width: (parent.width - root.theme.drawer.smallGap) * 0.32
+            width: root.hubAnimationPath.length > 0
+                ? (parent.width - root.theme.drawer.smallGap) * 0.32 : 0
             height: 48
             visible: root.hubAnimationPath.length > 0
             theme: root.theme
             horizontal: true
-            text: "Restore Planet"
+            text: "Planet"
+            Accessible.name: "Restore default planet"
             iconText: "󰑐"
             enabled: !!root.theme.settings && !root.theme.settings.settingsWriting
             onClicked: root.theme.settings.writeGlobalSetting("hub", "animationPath", "")
@@ -190,7 +192,7 @@ DrawerPage {
 
     DepthSection {
         sceneProgress: root.sceneProgress
-        depthIndex: 2
+        depthIndex: 1
         width: parent.width
         theme: root.theme
         label: "Session"
@@ -225,7 +227,7 @@ DrawerPage {
 
     DepthSection {
         sceneProgress: root.sceneProgress
-        depthIndex: 3
+        depthIndex: 2
         width: parent.width
         theme: root.theme
         label: "Scenes"
@@ -284,7 +286,7 @@ DrawerPage {
 
     DepthSection {
         sceneProgress: root.sceneProgress
-        depthIndex: 4
+        depthIndex: 3
         width: parent.width
         theme: root.theme
         visible: root.recentActivity.length > 0
