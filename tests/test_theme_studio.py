@@ -48,12 +48,15 @@ class ThemeStudioTests(unittest.TestCase):
 
     def test_drawers_share_full_content_fade_and_animated_position_marker(self):
         drawer = (ROOT / "components/DrawerPage.qml").read_text()
-        for path in ["panels/SystemPanel.qml", "panels/HubPanel.qml", "panels/ThemeStudioPanel.qml"]:
+        for path in ["panels/SystemPanel.qml", "panels/HubPanel.qml", "panels/ThemeStudioPanel.qml", "panels/MediaPanel.qml", "panels/AudioPanel.qml"]:
             panel = (ROOT / path).read_text()
+            self.assertIn("scrollEnabled: true", panel)
             self.assertIn("scrollFadeEnabled: true", panel)
             self.assertIn("scrollIndicatorEnabled: true", panel)
-        self.assertIn("property bool scrollFadeEnabled: true", drawer)
-        self.assertIn("property bool scrollIndicatorEnabled: true", drawer)
+        self.assertIn("property bool scrollEnabled: false", drawer)
+        self.assertIn("property bool scrollFadeEnabled: false", drawer)
+        self.assertIn("property bool scrollIndicatorEnabled: false", drawer)
+        self.assertIn("interactive: root.scrollEnabled && contentHeight > height", drawer)
         self.assertIn("property real textFadeHeight: 72", drawer)
         self.assertIn("root.theme.popupBg", drawer)
         self.assertIn('GradientStop { position: 1; color: "transparent" }', drawer)
@@ -74,6 +77,7 @@ class ThemeStudioTests(unittest.TestCase):
         bar = (ROOT / "Bar.qml").read_text()
         self.assertIn('function openWindow() { if (popoutHost) popoutHost.open("window", centerModules) }', bar)
         self.assertIn("id: centerModules", bar)
+        self.assertIn("width: implicitWidth\n        height: implicitHeight", bar)
         self.assertIn("Clock { id: centerClock", bar)
         self.assertIn("WindowTitle {", bar)
 
@@ -97,6 +101,7 @@ class ThemeStudioTests(unittest.TestCase):
         self.assertIn('return kind === "window" ? value : root.compactDimension(value, 0.78, 190)', host)
         self.assertIn('root.activeKind === "media"\n        ? root.originCenter >= root.width / 2', host)
         self.assertIn("root.theme.motion.spatial * 0.30", host)
+        self.assertIn('root.edgeAttached || root.activeKind === "window" ? 0', host)
         self.assertIn("theme.settings.frameThickness - 6", host)
         self.assertIn("theme.settings.frameOutlineWidth", host)
         self.assertIn("settings.frameThickness - 6", surface)
