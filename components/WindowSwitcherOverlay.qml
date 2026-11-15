@@ -179,7 +179,7 @@ PanelWindow {
                     z: selected ? 2 : 1
                     Rectangle {
                         anchors.fill: parent
-                        radius: 15
+                        radius: 0
                         clip: true
                         color: root.mix(root.surfaceColor, "#08070d", 0.18)
                         border.width: card.selected ? 3 : 1
@@ -313,12 +313,15 @@ PanelWindow {
                     required property var modelData
                     readonly property var workspaceWindows: root.controller
                         ? root.controller.windowsForWorkspace(modelData.id) : []
-                    width: 236
-                    height: 118
+                    width: 316
+                    height: 178
                     anchors.verticalCenter: parent.verticalCenter
-                    radius: 15
+                    radius: 12
+                    readonly property real focusScale: modelData.is_focused ? 1.0 : 0.94
                     color: root.mix(root.surfaceColor, "#08070d", 0.12)
-                    border.width: modelData.is_focused ? 2.5 : 1
+                    scale: workspaceCard.focusScale
+                    transformOrigin: Item.Center
+                    border.width: modelData.is_focused ? 3 : 1
                     border.color: modelData.is_focused
                         ? root.mix(root.accentColor, "#ffffff", 0.08)
                         : Qt.rgba(1, 1, 1, 0.16)
@@ -326,7 +329,7 @@ PanelWindow {
                     Rectangle {
                         anchors.fill: parent
                         anchors.margins: 7
-                        radius: 10
+                        radius: 8
                         clip: true
                         gradient: Gradient {
                             GradientStop { position: 0; color: root.mix(root.surfaceColor, root.accentColor, 0.18) }
@@ -343,22 +346,38 @@ PanelWindow {
 
                         Repeater {
                             model: workspaceCard.workspaceWindows
-                            delegate: Rectangle {
+                            delegate: Item {
+                                id: workspaceWindowPreview
                                 required property var modelData
-                                x: 8 + Math.max(0, Math.min(1,
-                                    Number(modelData.x || 0) / Math.max(1, root.width))) * (parent.width - 16)
-                                y: 8 + Math.max(0, Math.min(1,
-                                    Number(modelData.y || 0) / Math.max(1, root.height))) * (parent.height - 16)
-                                width: Math.max(9, Math.min(parent.width - 16,
-                                    Number(modelData.width || 0) / Math.max(1, root.width) * (parent.width - 16)))
-                                height: Math.max(7, Math.min(parent.height - 16,
-                                    Number(modelData.height || 0) / Math.max(1, root.height) * (parent.height - 16)))
-                                radius: 4
-                                color: modelData.is_focused
-                                    ? Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.78)
-                                    : Qt.rgba(0.72, 0.69, 0.78, 0.82)
-                                border.width: modelData.is_focused ? 1.5 : 1
-                                border.color: "#bbffffff"
+                                readonly property var toplevel: Hyprland.toplevels.find(item =>
+                                    root.addressKey(item.address) === root.addressKey(modelData.address)) || null
+                                x: 6 + Math.max(0, Math.min(1,
+                                    Number(modelData.x || 0) / Math.max(1, root.width))) * (parent.width - 12)
+                                y: 6 + Math.max(0, Math.min(1,
+                                    Number(modelData.y || 0) / Math.max(1, root.height))) * (parent.height - 12)
+                                width: Math.max(12, Math.min(parent.width - 12,
+                                    Number(modelData.width || 0) / Math.max(1, root.width) * (parent.width - 12)))
+                                height: Math.max(9, Math.min(parent.height - 12,
+                                    Number(modelData.height || 0) / Math.max(1, root.height) * (parent.height - 12)))
+                                clip: true
+
+                                Rectangle {
+                                    anchors.fill: parent
+                                    color: workspaceWindowPreview.modelData.is_focused
+                                        ? Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.32)
+                                        : "#9b8fa8"
+                                    border.width: 1
+                                    border.color: "#bbffffff"
+                                }
+
+                                ScreencopyView {
+                                    anchors.fill: parent
+                                    captureSource: root.visible && workspaceCard.visible
+                                        && workspaceWindowPreview.toplevel
+                                        ? workspaceWindowPreview.toplevel.wayland : null
+                                    live: false
+                                    visible: hasContent
+                                }
                             }
                         }
                     }
