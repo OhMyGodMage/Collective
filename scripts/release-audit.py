@@ -29,6 +29,7 @@ required = [
     "components/DrawerTokens.qml",
     "components/DrawerHeader.qml",
     "components/DrawerPage.qml",
+    "components/RgbAdjustmentGroup.qml",
     "components/ActionTile.qml",
     "components/AudioControlRow.qml",
     "components/StreamControlRow.qml",
@@ -43,10 +44,12 @@ required = [
     "components/MediaSourceCard.qml",
     "components/PopoutHost.qml",
     "modules/CornerHub.qml",
+    "modules/ThemeStudio.qml",
     "modules/PowerProfile.qml",
     "modules/Media.qml",
     "modules/Workspaces.qml",
     "panels/HubPanel.qml",
+    "panels/ThemeStudioPanel.qml",
     "panels/AudioPanel.qml",
     "panels/MediaPanel.qml",
     "panels/WindowPanel.qml",
@@ -865,6 +868,10 @@ if "activeText: barTheme.goldLight" not in profile_module:
 
 popout = (ROOT / "components/PopoutHost.qml").read_text()
 for fragment in [
+    'kind === "theme" ? 420',
+    'kind === "theme" ? 680',
+    "ThemeStudioPanel {",
+    'activeKind === "theme"',
     'kind === "media" ? 540',
     'kind === "media" ? 680',
     "MediaPanel {",
