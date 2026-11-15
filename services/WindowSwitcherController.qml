@@ -36,7 +36,9 @@ QtObject {
     }
 
     property Timer workspaceFocusDispatchTimer: Timer {
-        interval: 100
+        // Let Hyprland finish restoring the previously focused toplevel after
+        // the exclusive layer surface is unmapped before reasserting the target.
+        interval: 180
         repeat: false
         onTriggered: {
             const target = root.pendingWorkspaceFocus
