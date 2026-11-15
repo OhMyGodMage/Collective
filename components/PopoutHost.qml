@@ -111,12 +111,16 @@ Item {
                 + Math.max(0, theme.settings.frameOutlineWidth)
             : 0)
         : 3
-    readonly property real rawCollapsedX: root.originCenter - root.originWidth / 2
+    // The center shelf is eight pixels wider than the module row. Seed the
+    // window drawer from that same outer width so its sides do not pinch inward
+    // between the shelf and the expanded panel.
+    readonly property real collapsedWidth: root.originWidth + (root.activeKind === "window" ? 8 : 0)
+    readonly property real rawCollapsedX: root.originCenter - root.collapsedWidth / 2
     readonly property real collapsedX: Math.max(root.edgeSafetyMargin,
-        Math.min(root.width - root.originWidth - root.edgeSafetyMargin, root.rawCollapsedX))
+        Math.min(root.width - root.collapsedWidth - root.edgeSafetyMargin, root.rawCollapsedX))
     readonly property real bodyX: root.collapsedX + (root.finalPanelX - root.collapsedX) * root.morph
     readonly property real bodyY: root.panelTop
-    readonly property real bodyWidth: root.originWidth + (root.desiredWidth - root.originWidth) * root.morph
+    readonly property real bodyWidth: root.collapsedWidth + (root.desiredWidth - root.collapsedWidth) * root.morph
     readonly property real bodyHeight: Math.max(0, root.desiredHeight * root.morph)
     readonly property real bodyRadius: (theme ? theme.radius : 6) + (12 - (theme ? theme.radius : 6)) * root.morph
 
