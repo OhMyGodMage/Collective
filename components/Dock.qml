@@ -562,9 +562,9 @@ PanelWindow {
                     Repeater {
                         model: 9
                         delegate: Rectangle {
-                            width: 3
-                            height: 3
-                            radius: 1.5
+                            width: 3.5
+                            height: 3.5
+                            radius: 1.75
                             color: root.foreground
                             opacity: 0.88
                         }
