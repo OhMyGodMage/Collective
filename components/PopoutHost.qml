@@ -100,8 +100,11 @@ Item {
     // v3.8.18. The Hub lives close to the physical left edge, so its collapsed
     // seed must never begin outside the visible inner-frame budget.
     readonly property real edgeSafetyMargin: theme && theme.settings
-        ? Math.max(0, theme.settings.frameThickness - 6)
-            + Math.max(0, theme.settings.frameOutlineWidth) : 3
+        ? (theme.settings.frameEnabled
+            ? Math.max(0, theme.settings.frameThickness - 6)
+                + Math.max(0, theme.settings.frameOutlineWidth)
+            : 0)
+        : 3
     readonly property real rawCollapsedX: root.originCenter - root.originWidth / 2
     readonly property real collapsedX: Math.max(root.edgeSafetyMargin,
         Math.min(root.width - root.originWidth - root.edgeSafetyMargin, root.rawCollapsedX))
