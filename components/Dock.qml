@@ -303,7 +303,7 @@ PanelWindow {
 
     Timer {
         id: hideTimer
-        interval: 2600
+        interval: 650
         repeat: false
         onTriggered: root.beginIdleHide()
     }
@@ -529,9 +529,19 @@ PanelWindow {
                 id: appMenuButton
                 width: 40
                 height: dockRow.height
+                // Match app-icon magnification without changing the dock's layout.
+                property real distance: Math.abs((dockRow.x + x + width / 2) - root.pointerX)
+                property real influence: root.pointerInside
+                    ? Math.exp(-Math.pow(distance / 62, 2)) : 0
+                property real iconScale: 1 + 0.68 * influence
 
                 Grid {
                     anchors.centerIn: parent
+                    scale: appMenuButton.iconScale
+                    transformOrigin: Item.Bottom
+                    Behavior on scale {
+                        NumberAnimation { duration: root.motionFast; easing.type: Easing.OutCubic }
+                    }
                     columns: 3
                     spacing: 3
                     Repeater {
