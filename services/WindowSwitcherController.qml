@@ -22,8 +22,12 @@ QtObject {
         interval: 220
         repeat: false
         onTriggered: {
-            if (!root.pendingWorkspaceFocus || !root.closing)
+            if (!root.closing)
                 return
+            if (!root.pendingWorkspaceFocus || !root.compositor) {
+                root.closing = false
+                return
+            }
             // First unmap the keyboard-interactive layer surface. A separate
             // non-interactive curtain masks the compositor's focus restoration.
             root.open = false
@@ -235,7 +239,8 @@ QtObject {
     }
 
     function activateWindow(id) {
-        if (!root.compositor || !root.orderedWindows.some(win => Number(win.id) === Number(id)))
+        if (root.closing || !root.compositor
+            || !root.orderedWindows.some(win => Number(win.id) === Number(id)))
             return false
         const accepted = root.compositor.focusWindow(id)
         if (accepted) {
@@ -250,7 +255,7 @@ QtObject {
     }
 
     function activateWorkspace(workspace) {
-        if (!workspace || !root.compositor)
+        if (root.closing || !workspace || !root.compositor)
             return false
         const output = String(workspace.output || root.targetScreenName)
         const index = Number(workspace.idx !== undefined
