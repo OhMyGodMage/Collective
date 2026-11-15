@@ -47,6 +47,8 @@ def test_window_switcher_controller_separates_focus_and_spatial_order():
     workspace_activation = controller.split("function activateWorkspace(workspace)", 1)[1].split(
         "property var compositorConnections", 1)[0]
     assert "root.pendingWorkspaceFocus = wasAlreadyFocused ? null" in workspace_activation
+    assert "root.close()" in workspace_activation
+    assert workspace_activation.index("root.pendingWorkspaceFocus = wasAlreadyFocused ? null") < workspace_activation.index("root.close()")
     assert "root.compositor.focusWorkspace(" not in workspace_activation
     assert "root.pendingWorkspaceFocus = null" in controller.split(
         "function activateWindow(id)", 1)[1].split("function activateSelected()", 1)[0]
