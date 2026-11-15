@@ -31,8 +31,8 @@ Item {
     property real pendingWidth: 28
     property real pendingHeight: 26
 
-    function compactDimension(value, minimum) {
-        return Math.max(minimum, Math.round(value * 0.90))
+    function compactDimension(value, scale, minimum) {
+        return Math.max(minimum, Math.round(value * scale))
     }
 
     function widthFor(kind) {
@@ -48,7 +48,7 @@ Item {
             : kind === "storage" ? 344
             : kind === "theme" ? 420
             : 320
-        return root.compactDimension(value, 280)
+        return root.compactDimension(value, 0.82, 260)
     }
 
     function heightFor(kind) {
@@ -64,7 +64,7 @@ Item {
             : kind === "storage" ? 292
             : kind === "theme" ? 680
             : 220
-        return root.compactDimension(value, 210)
+        return root.compactDimension(value, 0.78, 190)
     }
 
     readonly property real panelTop: theme ? theme.barHeight : 34
