@@ -29,6 +29,8 @@ def test_window_switcher_controller_separates_focus_and_spatial_order():
         "wasAlreadyFocused",
         "pendingWorkspaceFocus",
         "workspaceFocusCommitTimer",
+        "workspaceFocusDispatchTimer",
+        "handoffCurtainVisible",
         "property bool closing: false",
         "interval: 220",
         "onWindowOpenedEvent",
@@ -51,12 +53,16 @@ def test_window_switcher_controller_separates_focus_and_spatial_order():
     assert "workspaceFocusCommitTimer.restart()" in close_block
     timer_block = controller.split("Timer {", 1)[1].split("readonly property var orderedWindows", 1)[0]
     assert "if (!target || !root.closing || !root.compositor)" in timer_block
-    assert "root.compositor.commitWorkspaceFocus(target.output, target.index)" in timer_block
+    assert "root.open = false" in timer_block
+    assert "workspaceFocusDispatchTimer.restart()" in timer_block
     assert "workspaceFocusCommitFinished" in controller
-    assert "root.open = false" not in timer_block
+    dispatch_timer_block = controller.split("property Timer workspaceFocusDispatchTimer:", 1)[1].split(
+        "// Focus order", 1)[0]
+    assert "root.compositor.commitWorkspaceFocus(target.output, target.index)" in dispatch_timer_block
+    assert "root.open = false" not in dispatch_timer_block
     assert "onWorkspaceFocusCommitFinished(success)" in controller
-    assert "root.open = false" in controller.split(
-        "function onWorkspaceFocusDispatchFinished(success)", 1)[1]
+    assert "root.closing = false" in controller.split(
+        "function onWorkspaceFocusCommitFinished(success)", 1)[1]
     assert "root.closing = true" in close_block
     assert "root.open = false" in close_block
     window_activation = controller.split("function activateWindow(id)", 1)[1].split("function activateSelected()", 1)[0]
@@ -188,6 +194,7 @@ def test_shell_routes_window_switcher_ipc_and_keeps_it_per_output():
         "windowSwitcherController.close()",
         "windowSwitcherController.targetScreenName ===",
         "WindowSwitcherOverlay {",
+        "WindowSwitcherHandoffOverlay {",
         "controller: windowSwitcherController",
     ):
         assert marker in shell, marker
