@@ -39,6 +39,8 @@ class ThemeStudioTests(unittest.TestCase):
             self.assertIn(color, settings)
             self.assertIn(color, panel)
         self.assertIn('border: "#28102b"', panel)
+        self.assertIn('property string borderColor: "#28102b"', settings)
+        self.assertIn('root.borderColor = "#28102b"', settings)
         self.assertNotIn("Theme settings are stored locally.", panel)
         self.assertIn('iconText: "󰔎"\n            title: "Theme Studio"', panel)
 
