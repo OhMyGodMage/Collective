@@ -569,15 +569,6 @@ PanelWindow {
                     }
                 }
 
-                Rectangle {
-                    anchors.left: parent.left
-                    anchors.leftMargin: 3
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 1
-                    height: 38
-                    color: Qt.rgba(root.glassEdge.r, root.glassEdge.g, root.glassEdge.b, 0.22)
-                }
-
                 TapHandler {
                     acceptedButtons: Qt.LeftButton
                     onTapped: {
