@@ -10,27 +10,9 @@ QtObject {
     property var stageController: null
     property var wallpaperPicker: null
     property bool open: false
-    property bool closing: false
     property string targetScreenName: ""
     property var selectedWindowId: -1
     property var focusHistory: []
-    property var pendingWorkspaceFocus: null
-
-    property Timer workspaceFocusCommitTimer: Timer {
-        interval: 220
-        repeat: false
-        onTriggered: {
-            const target = root.pendingWorkspaceFocus
-            root.pendingWorkspaceFocus = null
-            if (target && root.closing && root.compositor) {
-                const accepted = root.compositor.focusWorkspace(target.output, target.index)
-                if (!accepted)
-                    console.warn("Collective window overview: delayed workspace focus was rejected")
-            }
-            root.open = false
-            root.closing = false
-        }
-    }
 
     // Focus order is deliberately independent from the spatial presentation.
     readonly property var orderedWindows: {
@@ -141,17 +123,9 @@ QtObject {
     }
 
     function close() {
-        if (root.closing)
-            return
-        if (root.pendingWorkspaceFocus) {
-            // Release keyboard focus while keeping the overview mapped.
-            // Reassert the chosen workspace before finally hiding the surface.
-            root.closing = true
-            workspaceFocusCommitTimer.restart()
-            return
-        }
+        // Dismissal is presentation-only. Workspace changes are committed
+        // exclusively by activateWorkspace(), never by closing the overview.
         root.open = false
-        root.closing = false
     }
 
     function toggle() {
@@ -223,7 +197,6 @@ QtObject {
             return false
         const accepted = root.compositor.focusWindow(id)
         if (accepted) {
-            root.pendingWorkspaceFocus = null
             root.close()
         }
         return accepted
@@ -247,14 +220,8 @@ QtObject {
         console.info("Collective window overview: selecting workspace",
                     String(workspace.name || index), "index", index, "output", output)
         const wasAlreadyFocused = !!(workspace.is_focused || workspace.is_active)
-        if (!wasAlreadyFocused) {
-            root.pendingWorkspaceFocus = { output: output, index: index }
-            const accepted = root.compositor.focusWorkspace(output, index)
-            if (!accepted)
-                root.pendingWorkspaceFocus = null
-            return accepted
-        }
-        root.pendingWorkspaceFocus = null
+        if (!wasAlreadyFocused)
+            return root.compositor.focusWorkspace(output, index)
         return true
     }
 
