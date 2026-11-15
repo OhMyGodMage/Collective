@@ -43,18 +43,15 @@ SnapshotCompositorState {
 
     function focusWorkspace(output, idx) {
         const index = Number(idx)
-        if (!root.active || index <= 0)
+        if (!root.active || !Number.isFinite(index) || index <= 0)
             return false
+
+        // The overview is opened on the focused output, so the active monitor
+        // is already correct. Dispatch the workspace directly instead of
+        // chaining focusmonitor, which can abort the switch on a monitor-name
+        // mismatch.
         const selector = root.workspaceSelector(output, index)
-        if (output) {
-            Quickshell.execDetached([
-                "sh", "-c",
-                "hyprctl dispatch focusmonitor \"$1\" >/dev/null && hyprctl dispatch workspace \"$2\" >/dev/null",
-                "sh", String(output), selector
-            ])
-        } else {
-            Quickshell.execDetached(["hyprctl", "dispatch", "workspace", selector])
-        }
+        Quickshell.execDetached(["hyprctl", "dispatch", "workspace", selector])
         return true
     }
 
@@ -74,11 +71,11 @@ SnapshotCompositorState {
         // Focus the window's monitor and workspace before addressing the
         // window. Hyprland otherwise cannot activate a window on another
         // workspace from the current desktop.
-        if (output && selector) {
+        if (selector) {
             Quickshell.execDetached([
                 "sh", "-c",
-                "hyprctl dispatch focusmonitor \"$1\" >/dev/null && hyprctl dispatch workspace \"$2\" >/dev/null && hyprctl dispatch focuswindow \"$3\"",
-                "sh", output, selector, "address:" + address
+                "hyprctl dispatch workspace \"$1\" >/dev/null && hyprctl dispatch focuswindow \"$2\"",
+                "sh", selector, "address:" + address
             ])
         } else {
             Quickshell.execDetached(["hyprctl", "dispatch", "focuswindow", "address:" + address])
