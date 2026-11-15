@@ -83,11 +83,11 @@ PanelWindow {
         : WlrKeyboardFocus.None
 
     readonly property int barHeight: settings ? settings.barHeight : 30
-    // Living Frame refinement: the visible enclosure material is 3px on every
+    // Living Frame refinement: the visible enclosure material is 2px on every
     // edge. The configured outline stroke remains independently controlled by
     // settings.frameOutlineWidth and is intentionally unchanged.
     readonly property int frameThickness: settings && settings.frameEnabled
-        ? Math.max(0, settings.frameThickness - 5) : 0
+        ? Math.max(0, settings.frameThickness - 6) : 0
     // Living Frame corners intentionally meet the physical screen edges squarely.
     // The visual SDFs and the input mask use this same zero-radius geometry.
     readonly property int innerRadius: 0
@@ -97,7 +97,7 @@ PanelWindow {
     readonly property real visualBarInset: 2
     readonly property real visualInnerRadius: 0
     readonly property real outlineInnerRadius: 0
-    // All four enclosure edges use the requested 3px material thickness. The
+    // All four enclosure edges use the requested 2px material thickness. The
     // outline stroke remains a separate unchanged width.
     readonly property real visualFrameThickness: root.frameThickness
     // Preserve the established enclosure/bar geometry contract. Shelves use
