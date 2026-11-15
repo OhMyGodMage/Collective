@@ -149,9 +149,12 @@ def test_dock_width_hugs_the_application_menu():
     assert "function focusWindow(id)" in state
     assert "root.windowForId(id)" in state
     assert "root.workspaces.find(ws => Number(ws.id) === Number(win.workspace_id))" in state
-    assert 'Quickshell.execDetached(["hyprctl", "dispatch", "workspace", selector])' in state
+    assert 'workspaceDispatchProcess.exec(["hyprctl", "dispatch", "workspace", selector])' in state
+    assert 'windowDispatchProcess.exec([' in state
     assert r'hyprctl dispatch workspace \"$1\"' in state
     assert r'hyprctl dispatch focuswindow \"$2\"' in state
+    assert 'Collective Hyprland: workspace dispatch failed' in state
+    assert 'Collective Hyprland: window activation failed' in state
     assert "focusmonitor" not in state
     assert '"address:" + address' in state
 
