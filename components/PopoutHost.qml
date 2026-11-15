@@ -39,14 +39,14 @@ Item {
         const value = kind === "hub" ? 380
             : kind === "lab" ? 460
             : kind === "profile" ? 376
-            : kind === "connectivity" ? 432
-            : kind === "audio" ? 440
-            : kind === "media" ? 540
+            : kind === "connectivity" ? 390
+            : kind === "audio" ? 390
+            : kind === "media" ? 420
             : kind === "window" ? 440
             : kind === "calendar" ? 340
             : kind === "system" ? 376
             : kind === "storage" ? 344
-            : kind === "theme" ? 420
+            : kind === "theme" ? 400
             : 320
         return root.compactDimension(value, 0.82, 260)
     }
@@ -55,14 +55,14 @@ Item {
         const value = kind === "hub" ? 780
             : kind === "lab" ? 730
             : kind === "profile" ? 250
-            : kind === "connectivity" ? 704
-            : kind === "audio" ? 720
-            : kind === "media" ? 680
+            : kind === "connectivity" ? 640
+            : kind === "audio" ? 640
+            : kind === "media" ? 620
             : kind === "window" ? 560
             : kind === "calendar" ? 390
             : kind === "system" ? 420
             : kind === "storage" ? 292
-            : kind === "theme" ? 680
+            : kind === "theme" ? 640
             : 220
         return root.compactDimension(value, 0.78, 190)
     }
@@ -101,7 +101,7 @@ Item {
     // seed must never begin outside the visible inner-frame budget.
     readonly property real edgeSafetyMargin: theme && theme.settings
         ? (theme.settings.frameEnabled
-            ? Math.max(0, theme.settings.frameThickness - 5)
+            ? Math.max(0, theme.settings.frameThickness - 6)
                 + Math.max(0, theme.settings.frameOutlineWidth)
             : 0)
         : 3
