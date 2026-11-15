@@ -61,6 +61,7 @@ def test_window_switcher_overlay_uses_hyprland_previews_and_workspace_maps():
         "Qt.Key_Return",
         "Qt.Key_Enter",
         "root.controller.cycle(",
+        "? 1 : -1",
         "root.controller.moveSelection(",
         "root.controller.activateSelected()",
         "root.controller.selectWindow(card.windowData.id)",
@@ -69,7 +70,12 @@ def test_window_switcher_overlay_uses_hyprland_previews_and_workspace_maps():
         "windowsForWorkspace(modelData.id)",
         "anchors.topMargin: 28",
         "anchors.bottom: parent.bottom",
-        "height: 264",
+        "readonly property real aspectRatio:",
+        "Flow {",
+        "cardHeightBase: 236",
+        "border.width: card.selected ? 3 : 1",
+        "width: 236",
+        "height: 118",
         "readonly property bool reducedMotion:",
         "NumberAnimation {",
         "root.revealProgress",
@@ -96,6 +102,7 @@ def test_hyprland_window_activation_switches_workspace_first():
     assert r'hyprctl dispatch focuswindow \"$2\"' in state
     assert "focusmonitor" not in state
     assert 'Quickshell.execDetached(["hyprctl", "dispatch", "workspace", selector])' in state
+    assert '"collective-window-switcher", selector, "address:" + address' in state
     assert '"address:" + address' in state
 
 
