@@ -10,6 +10,7 @@ QtObject {
     property var stageController: null
     property var wallpaperPicker: null
     property bool open: false
+    property bool closing: false
     property string targetScreenName: ""
     property var selectedWindowId: -1
     property var focusHistory: []
@@ -21,8 +22,10 @@ QtObject {
         onTriggered: {
             const target = root.pendingWorkspaceFocus
             root.pendingWorkspaceFocus = null
-            if (target && !root.open && root.compositor)
+            if (target && root.closing && root.compositor)
                 root.compositor.focusWorkspace(target.output, target.index)
+            root.open = false
+            root.closing = false
         }
     }
     // Focus order is deliberately independent from the spatial presentation.
@@ -134,9 +137,19 @@ QtObject {
     }
 
     function close() {
-        root.open = false
-        if (root.pendingWorkspaceFocus)
+        if (root.closing)
+            return
+        if (root.pendingWorkspaceFocus) {
+            // Release exclusive keyboard focus while the overlay remains visible.
+            // Hyprland may restore the previously focused workspace at this point;
+            // the overlay masks that transition until the selected workspace is
+            // reasserted, then the surface is finally hidden.
+            root.closing = true
             workspaceFocusCommitTimer.restart()
+            return
+        }
+        root.open = false
+        root.closing = false
     }
 
     function toggle() {
