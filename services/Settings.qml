@@ -22,6 +22,7 @@ Scope {
     }
     property string musicViewingScene: "live"
     property var musicSavedMoments: []
+    property string hubAnimationPath: ""
 
     property bool animationsEnabled: true
     property int animationFast: 110
@@ -116,6 +117,7 @@ Scope {
         root.systemPollMs = 2000
         root.musicViewingScene = "live"
         root.musicSavedMoments = []
+        root.hubAnimationPath = ""
 
         root.materialColor = "#130714"
         root.materialHoverColor = "#28102b"
@@ -213,6 +215,11 @@ Scope {
     function applyObject(data) {
         if (!data || typeof data !== "object")
             return
+
+        if (data.hub && typeof data.hub === "object" && data.hub.animationPath !== undefined) {
+            const animationPath = String(data.hub.animationPath || "").trim()
+            root.hubAnimationPath = animationPath.startsWith("file:///") ? animationPath : ""
+        }
 
         if (data.music && typeof data.music === "object") {
             const scene = String(data.music.viewingScene || "live").toLowerCase()
@@ -543,6 +550,9 @@ Scope {
                     root.focusModeEnabled = !!root.writingValues.focusMode
                 if (root.writingValues.focusRestoreDnd !== undefined)
                     root.focusRestoreDnd = !!root.writingValues.focusRestoreDnd
+            } else if (section === "hub") {
+                const animationPath = String(root.writingValues.animationPath || "").trim()
+                root.hubAnimationPath = animationPath.startsWith("file:///") ? animationPath : ""
             } else if (section === "stage") {
                 if (typeof root.writingValues.enabled === "boolean") root.stageEnabled = root.writingValues.enabled
                 if (["home", "diorama"].indexOf(root.writingValues.startView) >= 0) root.stageStartView = root.writingValues.startView
