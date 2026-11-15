@@ -95,6 +95,7 @@ def test_hyprland_window_activation_switches_workspace_first():
     assert r'hyprctl dispatch workspace \"$1\"' in state
     assert r'hyprctl dispatch focuswindow \"$2\"' in state
     assert "focusmonitor" not in state
+    assert 'Quickshell.execDetached(["hyprctl", "dispatch", "workspace", selector])' in state
     assert '"address:" + address' in state
 
 
