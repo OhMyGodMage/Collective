@@ -15,8 +15,7 @@ QtObject {
     property var focusHistory: []
     property var pendingWorkspaceFocus: null
 
-    Timer {
-        id: workspaceFocusCommitTimer
+    property Timer workspaceFocusCommitTimer: Timer {
         interval: 220
         repeat: false
         onTriggered: {
