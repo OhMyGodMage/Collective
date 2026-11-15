@@ -11,7 +11,7 @@ Capsule {
     minimumWidth: 24
     drawerHost: root.popoutHost
     drawerKind: "theme"
-    text: ""
+    text: ""
     active: root.popoutHost && root.popoutHost.activeKind === "theme"
     motionActive: active
     activeBackground: root.barTheme.moduleBgHover
