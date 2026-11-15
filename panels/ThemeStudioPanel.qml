@@ -9,9 +9,6 @@ DrawerPage {
     readonly property bool wallpaperMode: !!root.palette
         && root.palette.enabled && root.palette.gradientMode !== 0
 
-    scrollEnabled: true
-    scrollFadeEnabled: true
-    scrollIndicatorEnabled: true
 
     function selectDefaultTheme() {
         const settings = root.theme ? root.theme.settings : null
