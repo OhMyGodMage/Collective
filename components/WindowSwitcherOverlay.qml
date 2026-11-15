@@ -265,6 +265,8 @@ PanelWindow {
                                     id: windowCapture
                                     anchors.fill: parent
                                     captureSource: root.visible && card.windowData
+                                        && card.y + card.height >= cardsViewport.contentY
+                                        && card.y <= cardsViewport.contentY + cardsViewport.height
                                         ? card.modelData.wayland : null
                                     live: false
                                     visible: hasContent
