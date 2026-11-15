@@ -72,6 +72,8 @@ class ThemeStudioTests(unittest.TestCase):
         self.assertIn("return root.compactDimension(value, 280)", host)
         self.assertIn("return root.compactDimension(value, 210)", host)
         self.assertIn("root.theme.motion.spatial * 0.30", host)
+        self.assertIn("theme.settings.frameThickness - 6", host)
+        self.assertIn("theme.settings.frameOutlineWidth", host)
         outline_drawer = surface[surface.index("id: outlineTopBlob"):surface.index("id: outlineSearchBlob")]
         material_drawer = surface[surface.index("id: topBlob"):surface.index("id: searchBlob")]
         for blob in [outline_drawer, material_drawer]:
