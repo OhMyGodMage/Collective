@@ -248,6 +248,9 @@ QtObject {
         // visible switch-back to the original workspace.
         root.pendingWorkspaceFocus = wasAlreadyFocused ? null
             : { output: output, index: index }
+        // Close the exclusive layer surface before committing the workspace
+        // change; otherwise the deferred focus timer has no transition to follow.
+        root.close()
         return true
     }
 
