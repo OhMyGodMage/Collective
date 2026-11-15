@@ -23,6 +23,7 @@ class ThemeStudioTests(unittest.TestCase):
         self.assertIn("function adjustColor(color, group)", palette)
         self.assertIn("root.baseHubColor", palette)
         self.assertIn("root.colorAdjustments", palette)
+        self.assertIn("when: !adjustmentSlider.pressed", (ROOT / "components/RgbAdjustmentGroup.qml").read_text())
         self.assertIn("function resetAdjustments()", palette)
         self.assertIn("function persistConfig(values)", palette)
         self.assertIn("adjustments: next", palette)
