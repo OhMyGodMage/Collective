@@ -51,8 +51,8 @@ def test_window_switcher_controller_separates_focus_and_spatial_order():
     assert "workspaceFocusCommitTimer.restart()" in close_block
     timer_block = controller.split("Timer {", 1)[1].split("readonly property var orderedWindows", 1)[0]
     assert "if (!target || !root.closing || !root.compositor)" in timer_block
-    assert "root.compositor.focusWorkspace(target.output, target.index)" in timer_block
-    assert "workspaceFocusDispatchFinished" in controller
+    assert "root.compositor.commitWorkspaceFocus(target.output, target.index)" in timer_block
+    assert "workspaceFocusCommitFinished" in controller
     assert "root.open = false" not in timer_block
     assert "onWorkspaceFocusDispatchFinished(success)" in controller
     assert "root.open = false" in controller.split(
@@ -170,8 +170,10 @@ def test_hyprland_window_activation_switches_workspace_first():
     assert r'hyprctl dispatch \"$1\"' in state
     assert r'hyprctl dispatch \"$2\"' in state
     assert 'Collective Hyprland: workspace dispatch failed' in state
-    assert "signal workspaceFocusDispatchFinished(bool success)" in state
-    assert "root.workspaceFocusDispatchFinished(success)" in state
+    assert "signal workspaceFocusCommitFinished(bool success)" in state
+    assert "root.workspaceFocusCommitFinished(success)" in state
+    assert "function commitWorkspaceFocus(output, idx)" in state
+    assert 'workspaceFocusCommitProcess.exec(["hyprctl", "dispatch", expression])' in state
     assert 'Collective Hyprland: window activation failed' in state
     assert "focusmonitor" not in state
     assert '"address:" + address' in state
