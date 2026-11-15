@@ -16,8 +16,6 @@ PanelWindow {
 
     readonly property var windows: root.controller ? root.controller.spatialWindows : []
     readonly property var workspaces: root.controller ? root.controller.workspaces : []
-    readonly property color accentColor: root.theme && root.theme.wallpaperCenterFrame
-        ? root.theme.wallpaperCenterFrame : "#c9a7ff"
     readonly property color surfaceColor: root.theme && root.theme.wallpaperMaterialAt
         ? root.theme.wallpaperMaterialAt(0.5) : "#17131e"
     readonly property color textColor: root.theme && root.theme.drawer
@@ -117,30 +115,17 @@ PanelWindow {
     Rectangle {
         anchors.fill: parent
         z: -10
-        gradient: Gradient {
-            // Fully mask the desktop while Hyprland restores focus from the
-            // layer surface and the selected workspace is reasserted.
-            GradientStop {
-                position: 0.0
-                color: root.controller && root.controller.closing ? "#ff090910" : "#ee090910"
-            }
-            GradientStop {
-                position: 0.55
-                color: root.controller && root.controller.closing ? "#ff0d0b16" : "#f00d0b16"
-            }
-            GradientStop {
-                position: 1.0
-                color: root.controller && root.controller.closing ? "#ff06050b" : "#f507060c"
-            }
-        }
-        Rectangle {
-            width: root.width * 0.62
-            height: root.height * 0.62
-            x: root.width * 0.19
-            y: root.height * 0.05
-            radius: width / 2
-            color: root.accentColor
-            opacity: 0.045
+        color: "#99000000"
+    }
+
+    // Keep the preview offset relative to the actual focused workspace.
+    // Reset it when Hyprland confirms a workspace switch so the new active
+    // workspace remains centered instead of overshooting by the old offset.
+    Connections {
+        target: root.controller ? root.controller.compositor : null
+        function onWorkspaceActivatedEvent(id, output, index, focused) {
+            if (focused && String(output || "") === root.screenName)
+                workspaceCarousel.previewOffset = 0
         }
     }
 
