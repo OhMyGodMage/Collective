@@ -82,14 +82,15 @@ Flickable {
     // A single white position marker replaces the conventional scrollbar.
     // Its position follows the scroll range and eases between wheel events.
     Item {
-        parent: root
+        // DrawerPage is inset by the panel's content padding. Place the marker
+        // in the unclipped content host so it sits at the material's outer edge.
+        // bodyClip still clips it to the actual drawer silhouette.
+        parent: root.parent
         z: 21
-        anchors.top: parent.top
-        anchors.right: parent.right
-        anchors.rightMargin: 1
+        x: root.x + root.width + 12
         width: 3
         height: 18
-        y: 12 + (root.contentHeight > root.height
+        y: root.y + 12 + (root.contentHeight > root.height
             ? (root.contentY / (root.contentHeight - root.height))
                 * Math.max(0, root.height - 24 - height)
             : 0)
