@@ -540,7 +540,7 @@ PanelWindow {
             }
             Item {
                 id: appMenuButton
-                width: 40
+                width: 36
                 height: dockRow.height
                 // Match app-icon magnification without changing the dock's layout.
                 property real distance: Math.abs((dockRow.x + x + width / 2) - root.pointerX)
