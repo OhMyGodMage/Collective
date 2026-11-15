@@ -316,7 +316,7 @@ PanelWindow {
             const focused = root.workspaces.findIndex(workspace =>
                 workspace && (workspace.is_focused || workspace.is_active))
             const base = focused >= 0 ? focused : 0
-            return ((base + previewOffset) % count + count) % count
+            return Math.max(0, Math.min(count - 1, base + previewOffset))
         }
         readonly property real cardWidth: Math.min(620, Math.max(340, width * 0.36))
         readonly property real cardHeight: cardWidth * 0.5625
@@ -334,8 +334,17 @@ PanelWindow {
             running: workspaceCarousel.hoverDirection !== 0 && root.workspaces.length > 1
             onTriggered: {
                 const count = root.workspaces.length
-                workspaceCarousel.previewOffset =
-                    ((workspaceCarousel.previewOffset + workspaceCarousel.hoverDirection) % count + count) % count
+                const focused = root.workspaces.findIndex(workspace =>
+                    workspace && (workspace.is_focused || workspace.is_active))
+                const base = focused >= 0 ? focused : 0
+                const minimumOffset = -base
+                const maximumOffset = count - 1 - base
+                const nextOffset = Math.max(minimumOffset, Math.min(maximumOffset,
+                    workspaceCarousel.previewOffset + workspaceCarousel.hoverDirection))
+                if (nextOffset === workspaceCarousel.previewOffset)
+                    workspaceCarousel.hoverDirection = 0
+                else
+                    workspaceCarousel.previewOffset = nextOffset
             }
         }
 
@@ -451,10 +460,10 @@ PanelWindow {
                     radius: 0
                     clip: true
                     color: root.mix(root.surfaceColor, "#08070d", 0.18)
-                    border.width: workspaceCard.distance === 0 ? 1.5 : 0.75
+                    border.width: workspaceCard.distance === 0 ? 0.5 : 0.25
                     border.color: workspaceCard.distance === 0
-                        ? Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.72)
-                        : Qt.rgba(1, 1, 1, 0.09)
+                        ? Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.34)
+                        : Qt.rgba(1, 1, 1, 0.035)
 
                     Rectangle {
                         anchors.fill: parent
@@ -565,7 +574,7 @@ PanelWindow {
                             workspace && (workspace.is_focused || workspace.is_active))
                         const base = focused >= 0 ? focused : 0
                         workspaceCarousel.previewOffset = count > 0
-                            ? ((workspaceCard.index - base) % count + count) % count : 0
+                            ? workspaceCard.index - base : 0
                         if (root.controller)
                             root.controller.activateWorkspace(workspaceCard.modelData)
                     }
