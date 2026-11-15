@@ -46,16 +46,13 @@ SnapshotCompositorState {
         if (!root.active || !Number.isFinite(index) || index <= 0)
             return false
 
-        // Explicitly focus the overview's output before selecting the workspace.
-        // This also handles workspaces that currently belong to another monitor.
+        // The overview is attached to the currently focused output. Use the
+        // normal workspace dispatcher directly; the previous monitor-focus
+        // shell chain could fail before the workspace command was reached.
         const selector = root.workspaceSelector(output, index)
-        console.info("Collective Hyprland: focusing monitor", output,
-                     "then workspace", selector)
-        Quickshell.execDetached([
-            "sh", "-c",
-            "hyprctl dispatch focusmonitor \"$1\" >/dev/null && hyprctl dispatch focusworkspaceoncurrentmonitor \"$2\"",
-            "collective-window-switcher", output, selector
-        ])
+        console.info("Collective Hyprland: dispatching workspace", selector,
+                     "on", output)
+        Quickshell.execDetached(["hyprctl", "dispatch", "workspace", selector])
         return true
     }
 
@@ -72,13 +69,12 @@ SnapshotCompositorState {
         const selector = workspace
             ? root.workspaceSelector(output, root.workspaceIndex(workspace)) : ""
 
-        // Focus the window's output, switch that monitor to the window's
-        // workspace, then address the window.
+        // Switch to the target workspace before focusing its window.
         if (selector) {
             Quickshell.execDetached([
                 "sh", "-c",
-                "hyprctl dispatch focusmonitor \"$1\" >/dev/null && hyprctl dispatch focusworkspaceoncurrentmonitor \"$2\" >/dev/null && hyprctl dispatch focuswindow \"$3\"",
-                "collective-window-switcher", output || root.targetScreenName, selector, "address:" + address
+                "hyprctl dispatch workspace \"$1\" >/dev/null && hyprctl dispatch focuswindow \"$2\"",
+                "collective-window-switcher", selector, "address:" + address
             ])
         } else {
             Quickshell.execDetached(["hyprctl", "dispatch", "focuswindow", "address:" + address])
