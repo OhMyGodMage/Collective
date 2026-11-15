@@ -28,9 +28,10 @@ Flickable {
             // This gives short labels, headings and control captions the same
             // gradual transition instead of dropping to zero at the clip edge.
             const centerY = point.y + item.height / 2
+            const progress = Math.max(0, Math.min(1,
+                (centerY + root.textFadeHeight / 2) / Math.max(1, root.textFadeHeight)))
             const factor = root.scrollFadeEnabled
-                ? Math.max(0, Math.min(1,
-                    (centerY + root.textFadeHeight / 2) / Math.max(1, root.textFadeHeight)))
+                ? progress * progress * (3 - 2 * progress)
                 : 1
             item.opacity = root.textOpacityBase.get(item) * factor
         }
@@ -60,6 +61,8 @@ Flickable {
         event.accepted = true
     }
     onContentYChanged: root.refreshTextOpacity()
+    onSceneProgressChanged: root.refreshTextOpacity()
+    onWidthChanged: Qt.callLater(() => root.refreshTextOpacity())
     onContentHeightChanged: Qt.callLater(() => root.refreshTextOpacity())
     onScrollFadeEnabledChanged: Qt.callLater(() => root.refreshTextOpacity())
     Component.onCompleted: Qt.callLater(() => root.refreshTextOpacity())
