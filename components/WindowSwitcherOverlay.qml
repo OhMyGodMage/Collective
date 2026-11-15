@@ -307,10 +307,16 @@ PanelWindow {
         height: 370
         z: 20
 
+        property int previewOffset: 0
+        property int hoverDirection: 0
         readonly property int currentIndex: {
+            const count = root.workspaces.length
+            if (count <= 0)
+                return 0
             const focused = root.workspaces.findIndex(workspace =>
                 workspace && (workspace.is_focused || workspace.is_active))
-            return focused >= 0 ? focused : 0
+            const base = focused >= 0 ? focused : 0
+            return ((base + previewOffset) % count + count) % count
         }
         readonly property real cardWidth: Math.min(620, Math.max(340, width * 0.36))
         readonly property real cardHeight: cardWidth * 0.5625
@@ -319,6 +325,32 @@ PanelWindow {
         readonly property real frontCenterY: height - cardHeight / 2 - ringRadiusY - 8
         readonly property var orbitAngles: width < 1200
             ? [0, 25, 48, 65, 77, 86] : [0, 28, 54, 71, 82, 89]
+
+        // Edge-hover navigation mirrors the wallpaper picker carousel without
+        // stealing clicks from the workspace cards.
+        Timer {
+            interval: 520
+            repeat: true
+            running: workspaceCarousel.hoverDirection !== 0 && root.workspaces.length > 1
+            onTriggered: {
+                const count = root.workspaces.length
+                workspaceCarousel.previewOffset =
+                    ((workspaceCarousel.previewOffset + workspaceCarousel.hoverDirection) % count + count) % count
+            }
+        }
+
+        HoverHandler {
+            onPointChanged: {
+                const edge = Math.min(132, workspaceCarousel.width * 0.16)
+                const x = point.position.x
+                workspaceCarousel.hoverDirection = x <= edge ? -1
+                    : x >= workspaceCarousel.width - edge ? 1 : 0
+            }
+            onHoveredChanged: {
+                if (!hovered)
+                    workspaceCarousel.hoverDirection = 0
+            }
+        }
 
         Repeater {
             model: root.workspaces
@@ -459,7 +491,12 @@ PanelWindow {
 
                             ScreencopyView {
                                 id: workspaceWindowCapture
-                                anchors.fill: parent
+                                anchors.centerIn: parent
+                                readonly property real sourceAspect: hasContent && sourceSize.height > 0
+                                    ? sourceSize.width / sourceSize.height
+                                    : Math.max(0.2, Number(modelData.width || 1) / Math.max(1, Number(modelData.height || 1)))
+                                width: Math.min(parent.width, parent.height * sourceAspect)
+                                height: Math.min(parent.height, parent.width / sourceAspect)
                                 captureSource: root.visible && workspaceCard.distance <= 2
                                     && workspaceWindowPreview.toplevel
                                     ? workspaceWindowPreview.toplevel.wayland : null
@@ -522,8 +559,11 @@ PanelWindow {
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: if (root.controller)
-                        root.controller.activateWorkspace(workspaceCard.modelData)
+                    onClicked: {
+                        workspaceCarousel.previewOffset = 0
+                        if (root.controller)
+                            root.controller.activateWorkspace(workspaceCard.modelData)
+                    }
                 }
             }
         }
