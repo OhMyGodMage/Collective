@@ -73,6 +73,7 @@ class ThemeStudioTests(unittest.TestCase):
         title = (ROOT / "modules/WindowTitle.qml").read_text()
         self.assertIn('function openWindow() { if (popoutHost) popoutHost.open("window", centerModules) }', bar)
         self.assertIn("id: centerModules", bar)
+        self.assertIn('root.activeKind === "window" ? root.originWidth + 8 : root.widthFor(activeKind)', host)
         self.assertIn("width: implicitWidth\\n        height: implicitHeight", bar)
         self.assertIn("Clock { id: centerClock", bar)
         self.assertIn("WindowTitle {", bar)
