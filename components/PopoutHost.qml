@@ -86,7 +86,10 @@ Item {
         ? root.windowShelfWidth
         : Math.max(1, Math.min(root.widthFor(activeKind),
             Math.max(1, root.width - root.sideMargin * 2)))
-    readonly property int desiredHeight: Math.max(1, Math.min(root.heightFor(activeKind),
+    readonly property int desiredHeight: Math.max(1, Math.min(
+        root.activeKind === "window" && windowPanel.implicitHeight > 0
+            ? Math.ceil(windowPanel.implicitHeight + contentHost.padding * 2)
+            : root.heightFor(root.activeKind),
         Math.max(1, root.height - root.panelTop - root.sideMargin)))
 
     // Edge attachment uses the exact inner boundary of ShellSurface's
@@ -528,6 +531,7 @@ Item {
                 }
 
                 WindowPanel {
+                    id: windowPanel
                     anchors.fill: parent
                     theme: root.theme
                     visible: root.activeKind === "window"
