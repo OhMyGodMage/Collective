@@ -39,7 +39,7 @@ PanelWindow {
     // Keep the shell's right edge tight to the menu instead of reserving an
     // additional empty tail after it.
     readonly property real dockWidth: Math.max(108, Math.min(root.width - 32,
-        60 + root.visibleApps.length * (root.basePitch + (root.pointerInside ? 12 : 0))))
+        60 + root.visibleApps.length * root.basePitch))
     readonly property real dockX: (root.width - root.dockWidth) / 2
     readonly property real popoutWidth: Math.min(root.width - 32, Math.max(340, Math.min(620, root.catalogue.length * 52)))
     readonly property real popoutX: (root.width - root.popoutWidth) / 2
@@ -423,12 +423,10 @@ PanelWindow {
                     property real influence: root.pointerInside
                         ? Math.exp(-Math.pow(distance / 62, 2)) : 0
                     property real iconScale: 1 + 0.68 * influence
-                    width: root.basePitch + 12 * influence
+                    // Keep the dock's footprint fixed; magnification scales
+                    // the icon inside its slot without pushing the app menu away.
+                    width: root.basePitch
                     height: dockRow.height
-
-                    Behavior on width {
-                        NumberAnimation { duration: root.motionFast; easing.type: Easing.OutCubic }
-                    }
 
                     Item {
                         id: iconSlot
