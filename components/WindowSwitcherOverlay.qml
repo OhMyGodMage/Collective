@@ -143,7 +143,7 @@ PanelWindow {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.bottom: workspaceRail.top
+        anchors.bottom: workspaceCarousel.top
         anchors.leftMargin: 48
         anchors.rightMargin: 48
         anchors.topMargin: 28
