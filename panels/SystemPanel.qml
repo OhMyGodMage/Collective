@@ -3,6 +3,7 @@ import "../components"
 
 DrawerPage {
     id: root
+    scrollEnabled: true
     scrollFadeEnabled: true
     scrollIndicatorEnabled: true
     property var stats
