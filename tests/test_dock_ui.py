@@ -60,6 +60,14 @@ class DockIntegrationTests(unittest.TestCase):
         self.assertIn("root.selectedCategory", dock)
         self.assertIn("DragHandler", dock)
 
+    def test_app_menu_button_magnifies_and_dock_hides_quickly(self):
+        dock = (ROOT / "components/Dock.qml").read_text()
+        self.assertIn("property real distance: Math.abs((dockRow.x + x + width / 2) - root.pointerX)", dock)
+        self.assertIn("property real iconScale: 1 + 0.68 * influence", dock)
+        self.assertIn("scale: appMenuButton.iconScale", dock)
+        self.assertIn("interval: 650", dock)
+        self.assertNotIn("interval: 2600", dock)
+
     def test_hover_distance_uses_stable_center_without_width_feedback(self):
         dock = (ROOT / "components/Dock.qml").read_text()
         self.assertIn("dockRow.x + appDelegate.x + root.basePitch / 2", dock)
