@@ -75,13 +75,14 @@ SnapshotCompositorState {
         if (!root.active || !Number.isFinite(index) || index <= 0)
             return false
 
-        // The overview is attached to the currently focused output. Use the
-        // normal workspace dispatcher directly; the previous monitor-focus
-        // shell chain could fail before the workspace command was reached.
+        // Hyprland 0.57+ with a Lua config expects a Lua dispatcher expression;
+        // the legacy "dispatch workspace <id>" form exits with code 7.
         const selector = root.workspaceSelector(output, index)
+        const expression = "hl.dsp.focus({ workspace = " + JSON.stringify(selector)
+            + ", on_current_monitor = true })"
         console.info("Collective Hyprland: dispatching workspace", selector,
-                     "on", output)
-        workspaceDispatchProcess.exec(["hyprctl", "dispatch", "workspace", selector])
+                     "on current monitor", output)
+        workspaceDispatchProcess.exec(["hyprctl", "dispatch", expression])
         return true
     }
 
@@ -98,15 +99,20 @@ SnapshotCompositorState {
         const selector = workspace
             ? root.workspaceSelector(output, root.workspaceIndex(workspace)) : ""
 
-        // Switch to the target workspace before focusing its window.
+        // Both operations use Lua dispatcher expressions on Hyprland 0.57+.
+        // Keep them ordered so focus never races ahead of workspace activation.
+        const windowExpression = "hl.dsp.focus({ window = "
+            + JSON.stringify("address:" + address) + " })"
         if (selector) {
+            const workspaceExpression = "hl.dsp.focus({ workspace = "
+                + JSON.stringify(selector) + ", on_current_monitor = true })"
             windowDispatchProcess.exec([
                 "sh", "-c",
-                "hyprctl dispatch workspace \"$1\" >/dev/null && hyprctl dispatch focuswindow \"$2\"",
-                "collective-window-switcher", selector, "address:" + address
+                "hyprctl dispatch \"$1\" >/dev/null && hyprctl dispatch \"$2\"",
+                "collective-window-switcher", workspaceExpression, windowExpression
             ])
         } else {
-            windowDispatchProcess.exec(["hyprctl", "dispatch", "focuswindow", "address:" + address])
+            windowDispatchProcess.exec(["hyprctl", "dispatch", windowExpression])
         }
         return true
     }
