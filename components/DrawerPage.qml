@@ -85,8 +85,8 @@ Flickable {
         }
     }
 
-    // The old full-height scrollbar is replaced by a short white position
-    // marker aligned with the drawer's bordered edge.
+    // Selected drawers replace the full-height scrollbar with a short white
+    // position marker; all other drawers retain the native QtQuick scrollbar.
     Item {
         parent: root
         z: 21
