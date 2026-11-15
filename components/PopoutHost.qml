@@ -83,13 +83,10 @@ Item {
     readonly property int desiredHeight: Math.max(1, Math.min(root.heightFor(activeKind),
         Math.max(1, root.height - root.panelTop - root.sideMargin)))
 
-    // Hub keeps its fully-open body at the same edge-safe x used by the collapsed seed.
-    // v4.16.35: drawers that would previously clamp to the legacy 18px side
-    // margin now snap to the shell's real side material edge instead. The frame
-    // itself occupies edgeSafetyMargin (6px with the accepted 8px frame), so
-    // leaving the old drawerSideMargin here created the visible 12px air strip
-    // seen beside Audio/Media and Power/Connectivity/System/Storage. Truly
-    // interior drawers keep their origin-centered placement unchanged.
+    // Edge attachment uses the exact inner boundary of ShellSurface's
+    // material frame plus its outline stroke. The material drawer and expanded
+    // outline drawer therefore meet their respective frame contours with the
+    // same one-pixel overlap instead of two different SDF merge gaps.
     readonly property real rawFinalPanelX: root.originCenter - root.desiredWidth / 2
     readonly property bool leftRailClamped: root.rawFinalPanelX <= root.sideMargin
     readonly property bool rightRailClamped: root.rawFinalPanelX >= root.width - root.desiredWidth - root.sideMargin
@@ -103,7 +100,8 @@ Item {
     // v3.8.18. The Hub lives close to the physical left edge, so its collapsed
     // seed must never begin outside the visible inner-frame budget.
     readonly property real edgeSafetyMargin: theme && theme.settings
-        ? Math.max(0, theme.settings.frameThickness - 2) : 8
+        ? Math.max(0, theme.settings.frameThickness - 6)
+            + Math.max(0, theme.settings.frameOutlineWidth) : 3
     readonly property real rawCollapsedX: root.originCenter - root.originWidth / 2
     readonly property real collapsedX: Math.max(root.edgeSafetyMargin,
         Math.min(root.width - root.originWidth - root.edgeSafetyMargin, root.rawCollapsedX))
