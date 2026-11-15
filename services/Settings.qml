@@ -391,6 +391,8 @@ Scope {
 
     property string localSettingsWriteError: ""
     property bool localSettingsWriting: false
+    property bool monitorSettingsWriting: false
+    property string monitorSettingsWriteError: ""
     readonly property string settingsWriteError: root.globalSettingsOwner
         ? root.globalSettingsOwner.settingsWriteError : root.localSettingsWriteError
     readonly property bool settingsWriting: root.globalSettingsOwner
@@ -431,6 +433,45 @@ Scope {
         root.writingValues = Object.assign({}, values)
         root.localSettingsWriting = true
         globalSettingsFile.setText(JSON.stringify(data, null, 2) + "\n")
+        return true
+    }
+
+    // Update only an already-present per-monitor override. This preserves
+    // unrelated monitor customizations and avoids creating empty override files.
+    function writeMonitorSettings(section, values) {
+        if (!root.useMonitorOverride || root.screenName.length === 0)
+            return true
+        if (root.monitorSettingsWriting || !monitorSettingsFile.loaded)
+            return false
+
+        const raw = monitorSettingsFile.text()
+        if (!raw || !raw.trim())
+            return true
+
+        let data
+        try {
+            data = JSON.parse(raw)
+        } catch (e) {
+            root.monitorSettingsWriteError = "Monitor settings JSON is invalid"
+            return false
+        }
+
+        if (!data[section] || typeof data[section] !== "object" || Array.isArray(data[section]))
+            return true
+
+        let changed = false
+        for (const key in values) {
+            if (data[section][key] !== undefined && data[section][key] !== values[key]) {
+                data[section][key] = values[key]
+                changed = true
+            }
+        }
+        if (!changed)
+            return true
+
+        root.monitorSettingsWriteError = ""
+        root.monitorSettingsWriting = true
+        monitorSettingsFile.setText(JSON.stringify(data, null, 2) + "\\n")
         return true
     }
 
@@ -550,6 +591,7 @@ Scope {
         id: monitorSettingsFile
         objectName: "monitorSettingsFile"
         path: root.monitorSettingsPath.length > 0 ? root.monitorSettingsPath : "/dev/null"
+        atomicWrites: true
         printErrors: false
         watchChanges: true
         blockLoading: false
@@ -558,6 +600,15 @@ Scope {
         onFileChanged: {
             this.reload()
             Qt.callLater(() => root.reloadSettings())
+        }
+        onSaved: {
+            root.monitorSettingsWriting = false
+            root.monitorSettingsWriteError = ""
+        }
+        onSaveFailed: error => {
+            root.monitorSettingsWriting = false
+            root.monitorSettingsWriteError = "Could not save monitor settings"
+            console.warn("collective: monitor settings write failed:", error)
         }
     }
 
