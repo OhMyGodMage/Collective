@@ -13,6 +13,18 @@ QtObject {
     property string targetScreenName: ""
     property var selectedWindowId: -1
     property var focusHistory: []
+    property var pendingWorkspaceFocus: null
+    property var workspaceFocusCommitTimer: Timer {
+        interval: 140
+        repeat: false
+        onTriggered: {
+            const target = root.pendingWorkspaceFocus
+            if (!target || root.open || !root.compositor)
+                return
+            root.pendingWorkspaceFocus = null
+            root.compositor.focusWorkspace(target.output, target.index)
+        }
+    }
 
     // Focus order is deliberately independent from the spatial presentation.
     readonly property var orderedWindows: {
@@ -124,6 +136,8 @@ QtObject {
 
     function close() {
         root.open = false
+        if (root.pendingWorkspaceFocus)
+            root.workspaceFocusCommitTimer.restart()
     }
 
     function toggle() {
@@ -215,9 +229,17 @@ QtObject {
         }
         console.info("Collective window overview: selecting workspace",
                     String(workspace.name || index), "index", index, "output", output)
+        const wasAlreadyFocused = !!(workspace.is_focused || workspace.is_active)
         const accepted = root.compositor.focusWorkspace(output, index)
-        if (!accepted)
+        if (!accepted) {
             console.warn("Collective window overview: compositor rejected workspace selection")
+        } else if (!wasAlreadyFocused) {
+            // The overlay owns exclusive keyboard focus. When it is dismissed,
+            // Hyprland can restore the previously focused toplevel and switch
+            // back to its workspace. Re-apply the chosen workspace after the
+            // layer surface releases focus.
+            root.pendingWorkspaceFocus = { output: output, index: index }
+        }
         // Keep the overview open; the compositor's workspace event updates
         // selection after the target workspace becomes active.
         return accepted
