@@ -68,9 +68,9 @@ SnapshotCompositorState {
         const selector = workspace
             ? root.workspaceSelector(output, root.workspaceIndex(workspace)) : ""
 
-        // Focus the window's monitor and workspace before addressing the
-        // window. Hyprland otherwise cannot activate a window on another
-        // workspace from the current desktop.
+        // Switch to the window's workspace before addressing it. The
+        // overview only lists windows on its target output, so the active
+        // monitor is already the correct one.
         if (selector) {
             Quickshell.execDetached([
                 "sh", "-c",
