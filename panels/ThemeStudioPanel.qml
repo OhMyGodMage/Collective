@@ -48,7 +48,7 @@ DrawerPage {
     DrawerHeader {
         width: parent.width
         theme: root.theme
-        iconText: ""
+        iconText: "󰏘"
         title: "Theme Studio"
         subtitle: "Shape Collective's appearance"
     }
