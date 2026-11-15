@@ -81,8 +81,12 @@ Item {
     // The center shelf material extends four pixels beyond the center
     // module row on each side. Match the window drawer to that outer edge so
     // its vertical sides continue the shelf without an inward step.
+    // The window drawer is registered directly against the center shelf's
+    // published geometry, not reconstructed from the clicked item's bounds.
+    readonly property real windowShelfX: root.theme ? root.theme.centerZoneX - 4 : root.originCenter - (root.originWidth + 8) / 2
+    readonly property real windowShelfWidth: root.theme ? root.theme.centerZoneWidth + 8 : root.originWidth + 8
     readonly property int desiredWidth: Math.max(1, Math.min(
-        root.activeKind === "window" ? root.originWidth + 8 : root.widthFor(activeKind),
+        root.activeKind === "window" ? root.windowShelfWidth : root.widthFor(activeKind),
         Math.max(1, root.width - root.sideMargin * 2)))
     readonly property int desiredHeight: Math.max(1, Math.min(root.heightFor(activeKind),
         Math.max(1, root.height - root.panelTop - root.sideMargin)))
@@ -91,16 +95,19 @@ Item {
     // material frame plus its outline stroke. The material drawer and expanded
     // outline drawer therefore meet their respective frame contours with the
     // same one-pixel overlap instead of two different SDF merge gaps.
-    readonly property real rawFinalPanelX: root.originCenter - root.desiredWidth / 2
+    readonly property real rawFinalPanelX: root.activeKind === "window"
+        ? root.windowShelfX : root.originCenter - root.desiredWidth / 2
     readonly property bool leftRailClamped: root.rawFinalPanelX <= root.sideMargin
     readonly property bool rightRailClamped: root.activeKind === "media"
         ? root.originCenter >= root.width / 2
         : root.rawFinalPanelX >= root.width - root.desiredWidth - root.sideMargin
-    readonly property real finalPanelX: root.activeKind === "hub" || root.leftRailClamped
-        ? root.edgeSafetyMargin
-        : root.rightRailClamped
-            ? root.width - root.desiredWidth - root.edgeSafetyMargin
-            : root.rawFinalPanelX
+    readonly property real finalPanelX: root.activeKind === "window"
+        ? root.windowShelfX
+        : root.activeKind === "hub" || root.leftRailClamped
+            ? root.edgeSafetyMargin
+            : root.rightRailClamped
+                ? root.width - root.desiredWidth - root.edgeSafetyMargin
+                : root.rawFinalPanelX
 
     // v3.8.24 restores the edge-safe shared-blob choreography first proven in
     // v3.8.18. The Hub lives close to the physical left edge, so its collapsed
@@ -114,8 +121,10 @@ Item {
     // The center shelf is eight pixels wider than the module row. Seed the
     // window drawer from that same outer width so its sides do not pinch inward
     // between the shelf and the expanded panel.
-    readonly property real collapsedWidth: root.originWidth + (root.activeKind === "window" ? 8 : 0)
-    readonly property real rawCollapsedX: root.originCenter - root.collapsedWidth / 2
+    readonly property real collapsedWidth: root.activeKind === "window"
+        ? root.windowShelfWidth : root.originWidth
+    readonly property real rawCollapsedX: root.activeKind === "window"
+        ? root.windowShelfX : root.originCenter - root.collapsedWidth / 2
     readonly property real collapsedX: Math.max(root.edgeSafetyMargin,
         Math.min(root.width - root.collapsedWidth - root.edgeSafetyMargin, root.rawCollapsedX))
     readonly property real bodyX: root.collapsedX + (root.finalPanelX - root.collapsedX) * root.morph
