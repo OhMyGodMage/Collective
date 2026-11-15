@@ -81,7 +81,7 @@ Column {
                 stepSize: 1
                 snapMode: Slider.SnapAlways
                 value: root.palette ? root.palette.adjustmentValue(root.group, parent.channel) : 0
-                enabled: !!root.palette && root.palette.enabled
+                enabled: !!root.palette && root.palette.enabled && !root.palette.configWriting
 
                 onMoved: {
                     if (root.palette)
