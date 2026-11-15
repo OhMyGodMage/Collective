@@ -179,7 +179,7 @@ PanelWindow {
         anchors.bottomMargin: 16
         clip: true
         contentWidth: width
-        contentHeight: cardsGrid.implicitHeight
+        contentHeight: cardsGrid.height
         boundsBehavior: Flickable.StopAtBounds
         opacity: root.revealProgress
 
