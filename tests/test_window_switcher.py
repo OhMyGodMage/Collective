@@ -68,6 +68,7 @@ def test_compositor_state_exposes_workspace_focus_dispatch():
     state = read("services/CompositorState.qml")
     assert "function focusWorkspace(output, idx)" in state
     assert "root.backend.focusWorkspace(output, idx)" in state
+    assert "commitWorkspaceFocus" not in state
 
 def test_window_switcher_overlay_uses_hyprland_previews_and_workspace_carousel():
     overlay = read("components/WindowSwitcherOverlay.qml")
@@ -182,6 +183,7 @@ def test_hyprland_window_activation_switches_workspace_first():
     assert 'Collective Hyprland: window activation failed' in state
     assert "focusmonitor" not in state
     assert '"address:" + address' in state
+    assert "workspaceFocusCommit" not in state
 
 
 def test_shell_routes_window_switcher_ipc_and_keeps_it_per_output():
