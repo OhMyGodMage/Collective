@@ -29,6 +29,7 @@ def test_window_switcher_controller_separates_focus_and_spatial_order():
         "wasAlreadyFocused",
         "pendingWorkspaceFocus",
         "workspaceFocusCommitTimer",
+        "property bool closing: false",
         "interval: 220",
         "onWindowOpenedEvent",
         "onWindowClosedEvent",
@@ -49,8 +50,12 @@ def test_window_switcher_controller_separates_focus_and_spatial_order():
     assert "root.pendingWorkspaceFocus" in close_block
     assert "workspaceFocusCommitTimer.restart()" in close_block
     timer_block = controller.split("Timer {", 1)[1].split("readonly property var orderedWindows", 1)[0]
-    assert "if (target && !root.open && root.compositor)" in timer_block
+    assert "if (target && root.closing && root.compositor)" in timer_block
     assert "root.compositor.focusWorkspace(target.output, target.index)" in timer_block
+    assert "root.open = false" in timer_block
+    assert "root.closing = false" in timer_block
+    assert "root.closing = true" in close_block
+    assert "root.open = false" in close_block
     window_activation = controller.split("function activateWindow(id)", 1)[1].split("function activateSelected()", 1)[0]
     assert "root.pendingWorkspaceFocus = null" in window_activation
     assert "setInterval(" not in controller
@@ -62,6 +67,8 @@ def test_window_switcher_overlay_uses_hyprland_previews_and_workspace_carousel()
         "PanelWindow {",
         "WlrLayer.Overlay",
         "WlrKeyboardFocus.Exclusive",
+        "root.controller.closing",
+        "WlrKeyboardFocus.None",
         "import Quickshell.Hyprland",
         "model: Hyprland.toplevels",
         "function toplevelForAddress(address)",
