@@ -46,10 +46,8 @@ SnapshotCompositorState {
         if (!root.active || !Number.isFinite(index) || index <= 0)
             return false
 
-        // The overview is opened on the focused output, so the active monitor
-        // is already correct. Dispatch the workspace directly instead of
-        // chaining focusmonitor, which can abort the switch on a monitor-name
-        // mismatch.
+        // Explicitly focus the overview's output before selecting the workspace.
+        // This also handles workspaces that currently belong to another monitor.
         const selector = root.workspaceSelector(output, index)
         console.info("Collective Hyprland: focusing monitor", output,
                      "then workspace", selector)
