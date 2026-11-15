@@ -513,6 +513,8 @@ Item {
             NumberAnimation { duration: root.motion.standard; easing.type: Easing.OutCubic }
         }
         spacing: root.moduleGap
+        width: implicitWidth
+        height: implicitHeight
 
         Clock { id: centerClock; barTheme: root; popoutHost: root.popoutHost }
         WindowTitle {
