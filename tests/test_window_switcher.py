@@ -44,6 +44,12 @@ def test_window_switcher_controller_separates_focus_and_spatial_order():
         assert marker in controller, marker
     assert "import Quickshell" in controller
     assert "Timer {" in controller
+    workspace_activation = controller.split("function activateWorkspace(workspace)", 1)[1].split(
+        "property var compositorConnections", 1)[0]
+    assert "root.pendingWorkspaceFocus = wasAlreadyFocused ? null" in workspace_activation
+    assert "root.compositor.focusWorkspace(" not in workspace_activation
+    assert "root.pendingWorkspaceFocus = null" in controller.split(
+        "function activateWindow(id)", 1)[1].split("function activateSelected()", 1)[0]
     assert "setInterval(" not in controller
 
 
@@ -87,7 +93,6 @@ def test_window_switcher_overlay_uses_hyprland_previews_and_workspace_carousel()
         "id: workspaceCarousel",
         "height: 370",
         "Math.min(620, Math.max(340, width * 0.36))",
-        "height: 370",
         "Math.min(width * 0.53, 980)",
         "readonly property real ringRadiusX:",
         "readonly property real ringRadiusY:",
