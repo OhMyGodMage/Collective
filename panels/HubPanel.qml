@@ -140,10 +140,9 @@ DrawerPage {
                 font.family: root.theme.drawer.labelFont
                 font.pixelSize: 12
                 verticalAlignment: Text.AlignVCenter
-                Layout.fillWidth: true
+                width: Math.max(0, parent.width - 78)
+                elide: Text.ElideRight
             }
-
-            Item { width: 1; height: 1 }
 
             AbstractButton {
                 width: 30
