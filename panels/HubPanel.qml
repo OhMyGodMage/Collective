@@ -105,6 +105,77 @@ DrawerPage {
         onCloseClicked: root.closeRequested()
     }
 
+    AbstractButton {
+        width: parent.width
+        height: 48
+        enabled: !!root.theme.settings && !root.theme.settings.settingsWriting
+        hoverEnabled: true
+        focusPolicy: Qt.StrongFocus
+        Accessible.name: root.hubAnimationPath.length > 0 ? "Change Hub GIF" : "Choose Hub GIF"
+        onClicked: hubAnimationDialog.open()
+
+        background: Rectangle {
+            radius: root.theme.drawer.radius
+            color: parent.down ? root.theme.drawer.selected
+                : parent.hovered ? root.theme.drawer.hover : root.theme.drawer.surface
+            border.width: 1
+            border.color: parent.activeFocus ? root.theme.drawer.text
+                : parent.hovered ? root.theme.drawer.muted : root.theme.drawer.outline
+        }
+
+        contentItem: Row {
+            spacing: 10
+
+            Text {
+                text: ""
+                color: root.theme.drawer.text
+                font.family: root.theme.drawer.iconFont
+                font.pixelSize: 18
+                anchors.verticalCenter: parent.verticalCenter
+            }
+
+            Text {
+                text: root.hubAnimationPath.length > 0 ? "Change Hub GIF" : "Choose Hub GIF"
+                color: root.theme.drawer.text
+                font.family: root.theme.drawer.labelFont
+                font.pixelSize: 12
+                verticalAlignment: Text.AlignVCenter
+                Layout.fillWidth: true
+            }
+
+            Item { width: 1; height: 1 }
+
+            AbstractButton {
+                width: 30
+                height: 30
+                anchors.verticalCenter: parent.verticalCenter
+                enabled: root.hubAnimationPath.length > 0
+                    && !!root.theme.settings && !root.theme.settings.settingsWriting
+                hoverEnabled: true
+                focusPolicy: Qt.StrongFocus
+                Accessible.name: "Restore default planet"
+                onClicked: root.theme.settings.writeGlobalSetting("hub", "animationPath", "")
+
+                background: Rectangle {
+                    radius: width / 2
+                    color: parent.down ? root.theme.drawer.selected
+                        : parent.hovered ? root.theme.drawer.hover : "transparent"
+                    border.width: 1
+                    border.color: parent.hovered ? root.theme.drawer.muted : root.theme.drawer.outline
+                }
+
+                contentItem: Text {
+                    text: "↻"
+                    color: parent.enabled ? root.theme.drawer.text : root.theme.drawer.muted
+                    font.family: root.theme.drawer.labelFont
+                    font.pixelSize: 19
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                }
+            }
+        }
+    }
+
     DepthSection {
         sceneProgress: root.sceneProgress
         depthIndex: 0
@@ -150,49 +221,6 @@ DrawerPage {
     }
 
 
-    Row {
-        width: parent.width
-        spacing: root.theme.drawer.smallGap
-
-        ActionTile {
-            width: parent.width - 36 - root.theme.drawer.smallGap
-            height: 48
-            theme: root.theme
-            horizontal: true
-            text: root.hubAnimationPath.length > 0 ? "Change Hub GIF" : "Choose Hub GIF"
-            iconText: ""
-            enabled: !!root.theme.settings && !root.theme.settings.settingsWriting
-            onClicked: hubAnimationDialog.open()
-        }
-
-        AbstractButton {
-            width: 36
-            height: 36
-            enabled: root.hubAnimationPath.length > 0
-                && !!root.theme.settings && !root.theme.settings.settingsWriting
-            hoverEnabled: true
-            focusPolicy: Qt.StrongFocus
-            Accessible.name: "Restore default planet"
-            onClicked: root.theme.settings.writeGlobalSetting("hub", "animationPath", "")
-
-            background: Rectangle {
-                radius: width / 2
-                color: parent.down ? root.theme.drawer.selected
-                    : parent.hovered ? root.theme.drawer.hover : root.theme.drawer.surface
-                border.width: 1
-                border.color: parent.hovered ? root.theme.drawer.muted : root.theme.drawer.outline
-            }
-
-            contentItem: Text {
-                text: "↻"
-                color: root.theme.drawer.text
-                font.family: root.theme.drawer.labelFont
-                font.pixelSize: 20
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
-            }
-        }
-    }
     DepthSection {
         sceneProgress: root.sceneProgress
         depthIndex: 1
