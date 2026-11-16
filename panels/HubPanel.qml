@@ -87,7 +87,7 @@ DrawerPage {
         id: hubAnimationDialog
         title: "Choose a Hub GIF"
         fileMode: FileDialog.OpenFile
-        currentFolder: "file:///home/Samson/Pictures/Gifs"
+        currentFolder: "file://" + Quickshell.env("HOME") + "/Pictures/Gifs"
         nameFilters: ["GIF animations (*.gif)"]
         onAccepted: {
             const path = selectedFile.toString()
