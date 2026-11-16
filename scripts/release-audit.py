@@ -886,12 +886,17 @@ for fragment in [
     if fragment not in popout:
         raise SystemExit(f"drawer geometry/routing guard missing: {fragment}")
 for fragment in [
-    'readonly property real finalPanelX: root.activeKind === "hub"',
+    'readonly property real rawFinalPanelX: root.activeKind === "window"',
+    'readonly property bool leftRailClamped: root.rawFinalPanelX <= root.sideMargin',
+    'readonly property bool rightRailClamped: root.activeKind === "media"',
+    'readonly property real finalPanelX: root.activeKind === "window"',
+    ': root.activeKind === "hub" || root.leftRailClamped',
     '? root.edgeSafetyMargin',
-    'fully-open body at the same edge-safe x used by the collapsed seed',
+    'readonly property real bodyX: root.activeKind === "window"',
+    ': root.collapsedX + (root.finalPanelX - root.collapsedX) * root.morph',
 ]:
     if fragment not in popout:
-        raise SystemExit(f"v4.16.12 Hub left-rail attachment guard missing: {fragment}")
+        raise SystemExit(f"current Hub/edge-rail attachment guard missing: {fragment}")
 
 # Click-away dismissal and hidden header close affordances remain required.
 drawer_header = (ROOT / "components/DrawerHeader.qml").read_text()
