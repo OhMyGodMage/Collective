@@ -3202,6 +3202,9 @@ def test_release_audit_settings_defaults_match_settings_qml():
     for fragment in [
         'root.accentColor = "#f2c96d"',
         'root.accentStrongColor = "#bd8d36"',
+        'root.sceneMode = "normal"',
+        'root.focusModeEnabled = false',
+        'root.focusRestoreDnd = false',
     ]:
         assert fragment in settings
     for fragment in [
