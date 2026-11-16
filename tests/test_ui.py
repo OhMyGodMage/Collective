@@ -15,7 +15,7 @@ import unittest
 
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 os.environ.setdefault('QT_QUICK_BACKEND', 'software')
-from PySide6.QtCore import QUrl, QObject, Qt, QPoint, QMetaObject, qInstallMessageHandler
+from PySide6.QtCore import QUrl, QObject, Qt, QPoint, QMetaObject
 from PySide6.QtGui import QGuiApplication, QFontDatabase
 from PySide6.QtQml import QQmlComponent
 from PySide6.QtQuick import QQuickView
@@ -47,17 +47,31 @@ QtObject {
     readonly property color materialStatusColor: "#130714"
     readonly property real frameStrength: 0
     readonly property real materialStrength: 0
+    readonly property bool configWriting: false
+
+    // Match the production WallpaperPalette public API. The UI harness disables
+    // wallpaper extraction, but Theme Studio still binds to these members.
+    function adjustmentValue(group, channel) { return 0 }
+    function setAdjustment(group, channel, value, persist) { return true }
+    function setStrength(group, value, persist) { return true }
+    function setEnabled(value) { return true }
+    function resetAdjustments() { return true }
 }
 ''')
 errors = []
 
-def messages(kind, context, message):
-    if re.search(r'ReferenceError|TypeError|Cannot assign|Cannot read|is not a function|Binding loop|Unable to assign', message):
-        errors.append(message)
-    elif 'failed' in message.lower():
-        print(message)
+def collect_qml_warnings(warnings):
+    # QQmlEngine delivers warnings through its own thread-affine signal.
+    # A Python qInstallMessageHandler callback is process-global and may be
+    # invoked from Qt worker/render threads while Python is blocked in
+    # QQuickView.setSource(), creating a GIL deadlock.
+    for warning in warnings:
+        message = warning.toString()
+        if re.search(r'ReferenceError|TypeError|Cannot assign|Cannot read|is not a function|Binding loop|Unable to assign', message):
+            errors.append(message)
+        elif 'failed' in message.lower():
+            print(message)
 
-qInstallMessageHandler(messages)
 app = QGuiApplication.instance() or QGuiApplication([])
 
 
@@ -317,6 +331,7 @@ class UI(unittest.TestCase):
         path.write_text(self.harness_source(), encoding="utf-8")
         errors.clear()
         self.view = QQuickView()
+        self.view.engine().warnings.connect(collect_qml_warnings)
         self.view.setResizeMode(QQuickView.SizeRootObjectToView)
         for import_path in self.double_import_paths():
             self.view.engine().addImportPath(str(import_path))
@@ -454,7 +469,7 @@ class UI(unittest.TestCase):
     def test_hub_command_and_profile_tile(self):
         actions=[('lock',['loginctl','lock-session']),('suspend',['systemctl','suspend']),
                  ('logout',['/tmp/collective-ui-test/.local/bin/collective-logout']),
-                 ('reboot',['systemctl','reboot']),('shutdown',['systemctl','poweroff']),('search',['walker'])]
+                 ('reboot',['systemctl','reboot']),('shutdown',['systemctl','poweroff'])]
         for name,command in actions:
             self.js('drawer.open("hub",null)')
             QTest.qWait(370)

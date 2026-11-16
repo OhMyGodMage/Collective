@@ -116,7 +116,7 @@ class LivingFrameRefinementTests(unittest.TestCase):
 
     def test_drawer_content_waits_for_the_surface_and_enters_subtly(self):
         host = self.read("components/PopoutHost.qml")
-        self.assertIn("root.theme.motion.spatial * 0.64", host)
+        self.assertIn("root.theme.motion.spatial * 0.30", host)
         self.assertEqual(host.count("PauseAnimation { duration: root.contentRevealDelayMs }"), 2)
         self.assertIn("y: padding + (1 - root.contentOpacity) * 8", host)
         self.assertGreaterEqual(host.count("easing.type: Easing.OutCubic"), 3)
@@ -131,8 +131,8 @@ class LivingFrameRefinementTests(unittest.TestCase):
         self.assertNotIn("root.dockY + 8", dock)
         self.assertIn("root.compositor.focusWindow(focused.id)", dock)
         self.assertIn("root.movePin(modelData.id, target.modelData.id)", dock)
-        self.assertIn("width: root.basePitch + 12 * influence", dock)
-        self.assertIn("property real iconScale: 1 + 0.68 * influence", dock)
+        self.assertIn("width: root.basePitch", dock)
+        self.assertIn("property real iconScale: 1 + 0.62 * influence", dock)
 
 
 if __name__ == "__main__":

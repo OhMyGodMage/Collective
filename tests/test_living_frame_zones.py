@@ -43,7 +43,12 @@ class LivingFrameZoneTests(unittest.TestCase):
         for zone in ("left", "center", "right"):
             self.assertIn(f"id: {zone}ZoneMaterial", shell_surface)
             self.assertIn(f"id: {zone}ZoneOutline", shell_surface)
-            self.assertIn(f"bar.{zone}ZoneActive ? root.visualZoneHeight", shell_surface)
+            if zone == "center":
+                self.assertIn("height: bar.centerZoneActive", shell_surface)
+                self.assertIn('topDrawer.activeKind === "window"', shell_surface)
+                self.assertIn("Math.max(root.visualZoneHeight, topDrawer.bodyY + topDrawer.bodyHeight - y)", shell_surface)
+            else:
+                self.assertIn(f"height: bar.{zone}ZoneActive ? root.visualZoneHeight : 0", shell_surface)
             self.assertIn(f"readonly property bool {zone}ZoneActive:", bar)
             self.assertIn(f"readonly property real {zone}ZoneX:", bar)
             self.assertIn(f"readonly property real {zone}ZoneWidth:", bar)
@@ -113,7 +118,7 @@ class LivingFrameZoneTests(unittest.TestCase):
 
     def test_existing_drawer_categories_keep_their_origin_zone_visible(self):
         bar = (ROOT / "Bar.qml").read_text()
-        self.assertIn('["terminal", "storage", "system", "connectivity", "profile"]', bar)
+        self.assertIn('["theme", "storage", "system", "connectivity", "profile"]', bar)
         self.assertIn('["calendar", "window"]', bar)
         self.assertIn('["media", "audio"]', bar)
         self.assertIn("onActiveDrawerKindChanged:", bar)

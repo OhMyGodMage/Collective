@@ -11,7 +11,7 @@ class HubAnimationTests(unittest.TestCase):
         self.assertIn("import QtQuick.Dialogs", panel)
         self.assertIn("FileDialog {", panel)
         self.assertIn('fileMode: FileDialog.OpenFile', panel)
-        self.assertIn('currentFolder: "file:///home/Samson/Pictures/Gifs"', panel)
+        self.assertIn('currentFolder: "file://" + Quickshell.env("HOME") + "/Pictures/Gifs"', panel)
         self.assertLess(panel.index('text: root.hubAnimationPath.length > 0 ? "Change Hub GIF" : "Choose Hub GIF"'), panel.index('label: "At a glance"'))
         self.assertIn('nameFilters: ["GIF animations (*.gif)"]', panel)
         self.assertIn('writeGlobalSetting("hub", "animationPath", path)', panel)
@@ -38,7 +38,7 @@ class HubAnimationTests(unittest.TestCase):
     def test_hub_menu_replaces_stage_shortcut_and_removes_quick_controls(self):
         panel = (ROOT / "panels/HubPanel.qml").read_text()
         self.assertIn("Choose Hub GIF", panel)
-        self.assertIn('text: "Selected: " + decodeURIComponent(root.hubAnimationPath.split("/").pop())', panel)
+        self.assertIn('text: root.hubAnimationPath.length > 0 ? "Change Hub GIF" : "Choose Hub GIF"', panel)
         self.assertIn('text: "↻"', panel)
         self.assertIn('Accessible.name: "Restore default planet"', panel)
         self.assertIn('text: ""', panel)

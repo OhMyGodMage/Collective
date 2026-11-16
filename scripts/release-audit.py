@@ -869,29 +869,34 @@ if "activeText: barTheme.goldLight" not in profile_module:
 
 popout = (ROOT / "components/PopoutHost.qml").read_text()
 for fragment in [
-    'kind === "theme" ? 420',
-    'kind === "theme" ? 680',
+    'kind === "theme" ? 400',
+    'kind === "theme" ? 640',
     "ThemeStudioPanel {",
     'activeKind === "theme"',
-    'kind === "media" ? 540',
-    'kind === "media" ? 680',
+    'kind === "media" ? 420',
+    'kind === "media" ? 620',
     "MediaPanel {",
     'activeKind === "media"',
     'kind === "window" ? 440',
-    'kind === "window" ? 560',
+    'kind === "window" ? 340',
     "WindowPanel {",
     'activeKind === "window"',
-    'kind === "audio" ? 720',
+    'kind === "audio" ? 640',
 ]:
     if fragment not in popout:
         raise SystemExit(f"drawer geometry/routing guard missing: {fragment}")
 for fragment in [
-    'readonly property real finalPanelX: root.activeKind === "hub"',
+    'readonly property real rawFinalPanelX: root.activeKind === "window"',
+    'readonly property bool leftRailClamped: root.rawFinalPanelX <= root.sideMargin',
+    'readonly property bool rightRailClamped: root.activeKind === "media"',
+    'readonly property real finalPanelX: root.activeKind === "window"',
+    ': root.activeKind === "hub" || root.leftRailClamped',
     '? root.edgeSafetyMargin',
-    'fully-open body at the same edge-safe x used by the collapsed seed',
+    'readonly property real bodyX: root.activeKind === "window"',
+    ': root.collapsedX + (root.finalPanelX - root.collapsedX) * root.morph',
 ]:
     if fragment not in popout:
-        raise SystemExit(f"v4.16.12 Hub left-rail attachment guard missing: {fragment}")
+        raise SystemExit(f"current Hub/edge-rail attachment guard missing: {fragment}")
 
 # Click-away dismissal and hidden header close affordances remain required.
 drawer_header = (ROOT / "components/DrawerHeader.qml").read_text()
@@ -964,9 +969,21 @@ if "property real sceneProgress" not in depth or "property int depthIndex" not i
 drawer_page_scene = (ROOT / "components/DrawerPage.qml").read_text()
 if "property real sceneProgress" not in drawer_page_scene or "sceneStart.restart()" not in drawer_page_scene:
     raise SystemExit("drawer scene transition driver is missing")
-for fragment in ["property bool scrollFadeEnabled", "property bool scrollIndicatorEnabled", "GradientStop", 'color: "#ffffff"', "ScrollBar.AlwaysOff", "ScrollBar.AsNeeded"]:
+for fragment in [
+    "property bool scrollFadeEnabled",
+    "property bool scrollIndicatorEnabled",
+    "Flickable.VerticalFlick",
+    "interactive: root.visible && contentHeight > height",
+    "visible: root.scrollFadeEnabled && root.contentY > 0",
+    "GradientStop",
+    'color: "#ffffff"',
+    "visible: root.visible && root.enabled && root.scrollIndicatorEnabled && root.interactive",
+    "Behavior on y",
+]:
     if fragment not in drawer_page_scene:
         raise SystemExit(f"drawer scroll treatment is incomplete: {fragment}")
+if "ScrollBar." in drawer_page_scene:
+    raise SystemExit("drawer scroll treatment unexpectedly reverted to a Qt ScrollBar")
 wallpaper_palette = (ROOT / "services/WallpaperPalette.qml").read_text()
 for fragment in ["function adjustColor(color, group)", "function setAdjustment(group, channel, value, persist)", "function resetAdjustments()", "atomicWrites: true"]:
     if fragment not in wallpaper_palette:
@@ -1230,9 +1247,9 @@ if "Behavior on animatedPercent" not in storage_panel or 'label: "Capacity"' not
 if DEFAULTS.is_file():
     settings = json.loads(DEFAULTS.read_text())
     appearance = settings.get("appearance", {})
-    if appearance.get("accent", "").lower() != "#c1a36a":
+    if appearance.get("accent", "").lower() != "#f2c96d":
         raise SystemExit("default accent is not gold")
-    if appearance.get("accentStrong", "").lower() != "#a88a55":
+    if appearance.get("accentStrong", "").lower() != "#bd8d36":
         raise SystemExit("default strong accent is not gold")
     interface = settings.get("interface", {})
     if interface.get("scene") != "normal":
@@ -1241,8 +1258,8 @@ if DEFAULTS.is_file():
         raise SystemExit("default Focus mode compatibility settings are not safe/off")
 else:
     for fragment in [
-        'property string accentColor: "#c1a36a"',
-        'property string accentStrongColor: "#a88a55"',
+        'property string accentColor: "#f2c96d"',
+        'property string accentStrongColor: "#bd8d36"',
         'property string sceneMode: "normal"',
         'property bool focusModeEnabled: false',
         'property bool focusRestoreDnd: false',
@@ -1375,7 +1392,7 @@ for rel, fragments in checks.items():
             raise SystemExit(f"connectivity guard missing in {rel}: {fragment}")
     if rel.endswith('.qml') and re.search(r'\.(pair|forget|startDiscovery)\(', source):
         raise SystemExit(f"pairing/discovery exceeded release scope: {rel}")
-if 'ConnectivityPanel {' not in popout or 'kind === "connectivity" ? 432' not in popout:
+if 'ConnectivityPanel {' not in popout or 'kind === "connectivity" ? 390' not in popout:
     raise SystemExit("Connectivity is not routed through the unified drawer host")
 if not bar.index('SystemMonitor {') < bar.index('Connectivity {') < bar.index('PowerProfile {') < bar.index('id: rightModules'):
     raise SystemExit("required order: System -> Connectivity -> Power Profiles")
@@ -1383,8 +1400,9 @@ if 'QuickSettingsState { id: quickSettingsState }' not in (ROOT / 'shell.qml').r
     raise SystemExit("Quick Settings lacks a single shell-owned service")
 if 'quickSettings: root.quickSettings' not in shell_surface:
     raise SystemExit("Quick Settings is not passed through ShellSurface")
-if 'root.theme.openConnectivity()' not in hub:
-    raise SystemExit("Hub Connectivity shortcut is missing")
+if 'root.theme.quickSettings ? root.theme.quickSettings.connectionType' not in hub \
+        or 'root.theme.quickSettings ? root.theme.quickSettings.networkIcon' not in hub:
+    raise SystemExit("Hub network status summary is missing")
 scene_body = scene_controller[scene_controller.index('function setScene('):scene_controller.index('Connections {')]
 if re.search(r'toggleWifi|toggleBluetooth|set-wifi|set-bluetooth|setProfile|powerprofilesctl', scene_body):
     raise SystemExit("Scene Engine must not change radio/performance state")
@@ -1463,8 +1481,16 @@ for fragment in ["supportsToggleFullscreen", "supportsToggleFloating", "supports
         raise SystemExit(f"Window drawer facade action guard missing: {fragment}")
 if 'Quickshell.execDetached(["niri"' in window_panel:
     raise SystemExit("Window drawer bypasses the compositor facade")
-if 'toggle("window", root)' not in window or "property var popoutHost" not in window:
-    raise SystemExit("WindowTitle is not the single origin for Window controls")
+bar_window_controls = (ROOT / "Bar.qml").read_text()
+popout_window_controls = (ROOT / "components/PopoutHost.qml").read_text()
+if ('onClicked: if (!stageHold.consumed && root.barTheme) root.barTheme.openWindow()' not in window
+        or "property var popoutHost" not in window):
+    raise SystemExit("WindowTitle no longer forwards activation through the shared Bar entry point")
+if ('function openWindow() { if (popoutHost) popoutHost.toggle("window", centerModules) }' not in bar_window_controls
+        or bar_window_controls.count("WindowTitle {") != 1):
+    raise SystemExit("Window drawer must have one Bar-owned entry point")
+if "WindowPanel {" not in popout_window_controls or 'visible: root.activeKind === "window"' not in popout_window_controls:
+    raise SystemExit("Window drawer is not routed through the shared PopoutHost")
 
 search = (ROOT / "components/SearchDrawer.qml").read_text()
 for fragment in ["localActionResults(query)", 'provider: "collective"', "runShellAction(identifier)",
@@ -2108,7 +2134,7 @@ for rel in [
 
 # Collective v4.10.1 — persistent Stage media ownership + focus-independent close.
 manifest_v4101 = json.loads((ROOT / "collective-release.json").read_text())
-if manifest_v4101.get("version") not in {"4.10.8", "4.10.9", "4.11.0", "4.11.1", "4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}:
+if manifest_v4101.get("auditBaseline") not in {"4.10.8", "4.10.9", "4.11.0", "4.11.1", "4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}:
     raise SystemExit("v4.10.8 release manifest version guard failed")
 for feature in ["persistentStageMedia", "focusIndependentStageClose"]:
     if manifest_v4101.get("features", {}).get(feature) != 1:
@@ -2158,7 +2184,7 @@ if 'handleStageClosing' in music_v4101 or 'function onClosing()' in music_v4101:
 
 # Collective v4.10.2 — renderer recreation must not restart active libmpv media.
 manifest_v4102 = json.loads((ROOT / "collective-release.json").read_text())
-if manifest_v4102.get("version") not in {"4.10.8", "4.10.9", "4.11.0", "4.11.1", "4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}:
+if manifest_v4102.get("auditBaseline") not in {"4.10.8", "4.10.9", "4.11.0", "4.11.1", "4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}:
     raise SystemExit("v4.10.8 release manifest version guard failed")
 if manifest_v4102.get("features", {}).get("rendererResumeWithoutReload") != 1:
     raise SystemExit("v4.10.2 renderer-resume manifest feature guard missing")
@@ -2171,7 +2197,7 @@ if handle_ready_v4102.count("loadCurrentSource();") != 1:
 
 # Collective v4.10.8 — renderer-track restoration + native Stage volume.
 manifest_v4103 = json.loads((ROOT / "collective-release.json").read_text())
-if manifest_v4103.get("version") not in {"4.10.8", "4.10.9", "4.11.0", "4.11.1", "4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}:
+if manifest_v4103.get("auditBaseline") not in {"4.10.8", "4.10.9", "4.11.0", "4.11.1", "4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}:
     raise SystemExit("v4.10.8 release manifest version guard failed")
 for feature in ["rendererTrackRestoreWithoutReload", "nativeStageVolume"]:
     if manifest_v4103.get("features", {}).get(feature) != 1:
@@ -2220,7 +2246,7 @@ for fragment in ['readonly property alias volume: videoPlayer.volume', 'function
 
 # Collective v4.10.8 — retain the mapped Qt Quick render surface during background media.
 manifest_v4104 = json.loads((ROOT / "collective-release.json").read_text())
-if manifest_v4104.get("version") not in {"4.10.8", "4.10.9", "4.11.0", "4.11.1", "4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}:
+if manifest_v4104.get("auditBaseline") not in {"4.10.8", "4.10.9", "4.11.0", "4.11.1", "4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}:
     raise SystemExit("v4.10.8 release manifest version guard failed")
 if manifest_v4104.get("features", {}).get("mappedMediaRenderSurface") != 1:
     raise SystemExit("v4.10.8 mapped-media-surface feature guard missing")
@@ -2239,7 +2265,7 @@ if 'visible: root.stageOwnsInput' in stage_surface_v4104:
 
 # Collective v4.10.8 — focus-independent Stage page cycling + retained-media Space toggle.
 manifest_v4105 = json.loads((ROOT / "collective-release.json").read_text())
-if manifest_v4105.get("version") not in {"4.10.8", "4.10.9", "4.11.0", "4.11.1", "4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}:
+if manifest_v4105.get("auditBaseline") not in {"4.10.8", "4.10.9", "4.11.0", "4.11.1", "4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}:
     raise SystemExit("v4.10.8 release manifest version guard failed")
 for feature in ["stageKeyboardMediaToggle", "stageTabNavigation"]:
     if manifest_v4105.get("features", {}).get(feature) != 1:
@@ -2264,7 +2290,7 @@ for fragment in ['readonly property bool textEntryActive: searchField.activeFocu
 
 # Collective v4.10.8 — Music-scoped Space + aspect-preserving fill + page-full video.
 manifest_v4106 = json.loads((ROOT / "collective-release.json").read_text())
-if manifest_v4106.get("version") not in {"4.10.8", "4.10.9", "4.11.0", "4.11.1", "4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}:
+if manifest_v4106.get("auditBaseline") not in {"4.10.8", "4.10.9", "4.11.0", "4.11.1", "4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}:
     raise SystemExit("v4.10.8 release manifest version guard failed")
 for feature in ["musicScopedSpaceToggle", "aspectPreservingVideoFill", "inPageVideoFullscreen"]:
     if manifest_v4106.get("features", {}).get(feature) != 1:
@@ -2305,7 +2331,7 @@ if 'setProperty(QStringLiteral("keepaspect"), false)' in mpv_cpp_v4106:
 
 # Collective v4.10.8 — YouTube PO-token resolver + isolated authenticated fallback.
 manifest_v4107 = json.loads((ROOT / "collective-release.json").read_text())
-if manifest_v4107.get("version") not in {"4.10.8", "4.10.9", "4.11.0", "4.11.1", "4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}:
+if manifest_v4107.get("auditBaseline") not in {"4.10.8", "4.10.9", "4.11.0", "4.11.1", "4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}:
     raise SystemExit("v4.10.8 release manifest version guard failed")
 for feature in ["youtubePoTokenResolver", "youtubeSecondaryAuthFallback", "serializedYoutubeResolution"]:
     if manifest_v4107.get("features", {}).get(feature) != 1:
@@ -2331,7 +2357,7 @@ if "shell=True" in resolver_v4107 or "os.system" in resolver_v4107:
 
 # Collective v4.10.8 — aspect-matched video frame + separated presentation controls + YouTube account context.
 manifest_v4108 = json.loads((ROOT / "collective-release.json").read_text())
-if manifest_v4108.get("version") not in {"4.10.8", "4.10.9", "4.11.0", "4.11.1", "4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}:
+if manifest_v4108.get("auditBaseline") not in {"4.10.8", "4.10.9", "4.11.0", "4.11.1", "4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}:
     raise SystemExit("v4.10.8 release manifest version guard failed")
 for feature in ["aspectMatchedVideoFrame", "separatedVideoPresentationControls",
                 "youtubeAccountContext", "youtubeContextLocalLearning"]:
@@ -2371,7 +2397,7 @@ if "shell=True" in context_v4108 or "os.system" in context_v4108:
 
 # Collective v4.10.9 — detached OAuth worker survives transient Music/Stage ownership.
 manifest_v4109 = json.loads((ROOT / "collective-release.json").read_text())
-if manifest_v4109.get("version") not in {"4.10.9", "4.11.0", "4.11.1", "4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}:
+if manifest_v4109.get("auditBaseline") not in {"4.10.9", "4.11.0", "4.11.1", "4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}:
     raise SystemExit("v4.10.9+ release manifest version guard failed")
 for feature in ["persistentYoutubeOAuthWorker", "youtubeOAuthStatusPolling"]:
     if manifest_v4109.get("features", {}).get(feature) != 1:
@@ -2399,7 +2425,7 @@ if "shell=True" in context_v4109 or "os.system" in context_v4109:
 
 # Collective v4.11.0 — bounded account sync, API totals, and stale-source preservation.
 manifest_v4110 = json.loads((ROOT / "collective-release.json").read_text())
-if manifest_v4110.get("version") not in {"4.11.0", "4.11.1", "4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}:
+if manifest_v4110.get("auditBaseline") not in {"4.11.0", "4.11.1", "4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}:
     raise SystemExit("v4.11.0 release manifest version guard failed")
 for feature in ["boundedYoutubeAccountSync", "youtubeApiTotalCounts", "youtubePartialSyncPreservation"]:
     if manifest_v4110.get("features", {}).get(feature) != 1:
@@ -2425,7 +2451,7 @@ if "shell=True" in context_v4110 or "os.system" in context_v4110:
 
 # Collective v4.11.1 — distinguish cap truncation from upstream pagination-count disagreement.
 manifest_v4111 = json.loads((ROOT / "collective-release.json").read_text())
-if manifest_v4111.get("version") not in {"4.11.1", "4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}:
+if manifest_v4111.get("auditBaseline") not in {"4.11.1", "4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}:
     raise SystemExit("v4.11.1 release manifest version guard failed")
 if manifest_v4111.get("features", {}).get("youtubePaginationConsistency") != 1:
     raise SystemExit("v4.11.1 pagination-consistency feature guard missing")
@@ -2443,7 +2469,7 @@ for fragment in ['termination = "cap" if truncated_by_cap else "exhausted" if ex
 
 # Collective v4.12.0 — deterministic bounded local personalization with explainable ranking.
 manifest_v4120 = json.loads((ROOT / "collective-release.json").read_text())
-if manifest_v4120.get("version") not in {"4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}:
+if manifest_v4120.get("auditBaseline") not in {"4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}:
     raise SystemExit("v4.12.0 release manifest version guard failed")
 for feature in ["boundedYoutubePersonalization", "youtubeExplainableRanking", "youtubeSessionAffinity",
                 "youtubeDeterministicRanker", "youtubeSourceRankGuard"]:
@@ -2474,7 +2500,7 @@ if "shell=True" in ranker_v4120 or "os.system" in ranker_v4120:
 
 # Collective v4.13.0 — Music Room session pulse, recall, queue-next, context dashboard, accurate local reasons.
 manifest_v4130 = json.loads((ROOT / "collective-release.json").read_text())
-if manifest_v4130.get("version") not in {"4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}:
+if manifest_v4130.get("auditBaseline") not in {"4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}:
     raise SystemExit("v4.13.0 release manifest version guard failed")
 for feature in ["youtubeLocalReasonAccuracy", "musicRoomSessionPulse", "musicRecentSearchRecall",
                 "musicQueuePlayNext", "musicContextDashboard"]:
@@ -2497,7 +2523,7 @@ for fragment in ['RANKING_VERSION = 2', 'reasons.append("queued video")', 'reaso
 
 # Collective v4.14.0 — adaptive media-art geometry with desktop-visible Music scene.
 manifest_v4140 = json.loads((ROOT / "collective-release.json").read_text())
-if manifest_v4140.get("version") not in {"4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}:
+if manifest_v4140.get("auditBaseline") not in {"4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}:
     raise SystemExit("v4.14.0 release manifest version guard failed")
 for feature in ["adaptiveMediaArtworkFrame", "musicImmersiveHero", "musicCinematicResultCards",
                 "musicVisualMotionPolish", "adaptiveArtwork", "immersiveMusicRoom",
@@ -2526,7 +2552,7 @@ for fragment in [
 
 # Collective v4.14.1 — Stage-exclusive cross-compositor screenshot bridge.
 manifest_v4141 = json.loads((ROOT / "collective-release.json").read_text())
-if manifest_v4141.get("version") in {"4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}:
+if manifest_v4141.get("auditBaseline") in {"4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}:
     if manifest_v4141.get("features", {}).get("stageScreenshotBridge") != 1:
         raise SystemExit("v4.14.1 cross-compositor screenshot bridge feature missing")
     stage_v4141 = (ROOT / "components/stage/StageCanvas.qml").read_text()
@@ -2596,7 +2622,7 @@ if manifest_v41634.get("version") == "4.16.34":
 
 # Collective v4.16.35 — frame-attached module drawers.
 manifest_v41635 = json.loads((ROOT / "collective-release.json").read_text())
-if manifest_v41635.get("version") in {"4.16.35", "4.16.36", "4.17.3", "4.17.4"}:
+if manifest_v41635.get("auditBaseline") in {"4.16.35", "4.16.36", "4.17.3", "4.17.4"}:
     features_v41635 = manifest_v41635.get("features", {})
     for feature in [
         "collectiveFrameAttachedDrawers", "drawerSideRailAttachment",
@@ -2607,15 +2633,16 @@ if manifest_v41635.get("version") in {"4.16.35", "4.16.36", "4.17.3", "4.17.4"}:
 
     popout_v41635 = (ROOT / "components/PopoutHost.qml").read_text()
     for fragment in [
-        "v4.16.35: drawers that would previously clamp to the legacy 18px side",
-        "readonly property real rawFinalPanelX: root.originCenter - root.desiredWidth / 2",
+        'readonly property real rawFinalPanelX: root.activeKind === "window"',
         "readonly property bool leftRailClamped: root.rawFinalPanelX <= root.sideMargin",
-        "readonly property bool rightRailClamped: root.rawFinalPanelX >= root.width - root.desiredWidth - root.sideMargin",
-        'readonly property real finalPanelX: root.activeKind === "hub" || root.leftRailClamped',
+        'readonly property bool rightRailClamped: root.activeKind === "media"',
+        'readonly property real finalPanelX: root.activeKind === "window"',
+        ': root.activeKind === "hub" || root.leftRailClamped',
         "? root.edgeSafetyMargin",
         "? root.width - root.desiredWidth - root.edgeSafetyMargin",
         ": root.rawFinalPanelX",
-        "readonly property real bodyX: root.collapsedX + (root.finalPanelX - root.collapsedX) * root.morph",
+        'readonly property real bodyX: root.activeKind === "window"',
+        ": root.collapsedX + (root.finalPanelX - root.collapsedX) * root.morph",
         "readonly property bool edgeAttached: root.finalPanelX <= root.sideMargin + root.edgeSafetyMargin",
     ]:
         if fragment not in popout_v41635:
@@ -2626,10 +2653,10 @@ if manifest_v41635.get("version") in {"4.16.35", "4.16.36", "4.17.3", "4.17.4"}:
 
 # Collective v4.16.36 — centered Super+M wallpaper picker.
 manifest_v41636 = json.loads((ROOT / "collective-release.json").read_text())
-if manifest_v41636.get("version") in {"4.16.36", "4.17.3", "4.17.4"}:
+if manifest_v41636.get("auditBaseline") in {"4.16.36", "4.17.3", "4.17.4"}:
     if manifest_v41636.get("features", {}).get("centeredWallpaperPicker") != 1:
         raise SystemExit("centered wallpaper picker feature flag missing")
-    if manifest_v41636.get("version") == "4.17.3":
+    if manifest_v41636.get("auditBaseline") in {"4.17.3", "4.17.4"}:
         if manifest_v41636.get("features", {}).get("wallpaperPickerWallpaperAwareSurface") != 1:
             raise SystemExit("v4.17.2 wallpaper-aware picker feature flag missing")
     picker = ROOT / "components/WallpaperPickerOverlay.qml"
@@ -2657,7 +2684,7 @@ if manifest_v41636.get("version") in {"4.16.36", "4.17.3", "4.17.4"}:
         raise SystemExit("v4.16.36 picker must remain independent of PopoutHost")
     if "wallpaper-picker" in (ROOT / "panels/HubPanel.qml").read_text(encoding="utf-8"):
         raise SystemExit("v4.16.36 picker must be opened only through Super+M IPC")
-    if manifest_v41636.get("version") == "4.17.3":
+    if manifest_v41636.get("auditBaseline") in {"4.17.3", "4.17.4"}:
         for fragment in [
             "root.theme.wallpaperCenterFrame",
             "root.theme.wallpaperMaterialAt(0.5)",

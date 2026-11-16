@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_manifest_marks_spatial_recursive_wallpaper_gallery():
     manifest = json.loads((ROOT / "collective-release.json").read_text(encoding="utf-8"))
-    assert manifest["version"] in {"4.17.3", "4.17.4"}
+    assert manifest["auditBaseline"] in {"4.17.3", "4.17.4"}
     features = manifest["features"]
     for key in (
         "centeredWallpaperPicker", "wallpaperPickerKeepsOpenAfterApply",

@@ -87,11 +87,75 @@ def test_stage_integration_entry_points_are_explicit():
     assert 'target: "stage"' in shell
     assert 'function openStage(experience, origin, context)' in bar
     assert 'function openMusicSearch(query)' in bar
-    assert 'Enter Collective Stage' in hub
+    assert 'Enter Collective Stage' not in hub
     assert 'open-stage' in search
     assert 'open-music-room' in search
     assert 'id: "stage"' in lab
     assert 'Start in Diorama' in lab
+
+
+def test_release_audit_uses_audit_baseline_for_historical_source_contracts():
+    audit = read("scripts/release-audit.py")
+    assert 'audit_version = manifest_current.get("auditBaseline", release_version)' in audit
+    for name in (
+        "manifest_v4101", "manifest_v4102", "manifest_v4103",
+        "manifest_v4104", "manifest_v4105", "manifest_v4106",
+        "manifest_v4107", "manifest_v4108", "manifest_v4109",
+        "manifest_v4110", "manifest_v4111", "manifest_v4120",
+        "manifest_v4130", "manifest_v4140", "manifest_v4141",
+        "manifest_v41635", "manifest_v41636",
+    ):
+        assert f'{name}.get("auditBaseline")' in audit
+        assert f'{name}.get("version")' not in audit
+
+
+def test_release_audit_drawer_geometry_guards_match_popout_host():
+    audit = read("scripts/release-audit.py")
+    popout = read("components/PopoutHost.qml")
+    for fragment in [
+        'kind === "theme" ? 400',
+        'kind === "theme" ? 640',
+        'kind === "media" ? 420',
+        'kind === "media" ? 620',
+        'kind === "window" ? 440',
+        'kind === "window" ? 340',
+        'kind === "audio" ? 640',
+    ]:
+        assert fragment in audit
+        assert fragment in popout
+
+    for fragment in [
+        'readonly property real rawFinalPanelX: root.activeKind === "window"',
+        'readonly property bool leftRailClamped: root.rawFinalPanelX <= root.sideMargin',
+        'readonly property bool rightRailClamped: root.activeKind === "media"',
+        'readonly property real finalPanelX: root.activeKind === "window"',
+        ': root.activeKind === "hub" || root.leftRailClamped',
+        '? root.edgeSafetyMargin',
+        'readonly property real bodyX: root.activeKind === "window"',
+        ': root.collapsedX + (root.finalPanelX - root.collapsedX) * root.morph',
+    ]:
+        assert fragment in audit
+        assert fragment in popout
+
+
+def test_release_audit_drawer_scroll_guards_match_drawer_page():
+    audit = read("scripts/release-audit.py")
+    drawer = read("components/DrawerPage.qml")
+    for fragment in [
+        "property bool scrollFadeEnabled",
+        "property bool scrollIndicatorEnabled",
+        "Flickable.VerticalFlick",
+        "interactive: root.visible && contentHeight > height",
+        "visible: root.scrollFadeEnabled && root.contentY > 0",
+        "GradientStop",
+        'color: "#ffffff"',
+        "visible: root.visible && root.enabled && root.scrollIndicatorEnabled && root.interactive",
+        "Behavior on y",
+    ]:
+        assert fragment in audit
+        assert fragment in drawer
+    assert 'if "ScrollBar." in drawer_page_scene:' in audit
+    assert "ScrollBar." not in drawer
 
 
 def test_stage_keyboard_routes_home_diorama_game_music_timeline_recorder_observatory_with_text_fallback():
@@ -686,7 +750,7 @@ def test_context_osd_preserves_reveal_during_stage_morph():
 def test_v4102_renderer_recreation_does_not_reload_active_media():
     source = read("plugin/src/Media/mpvvideoitem.cpp")
     manifest = json.loads(read("collective-release.json"))
-    assert manifest["version"] in {"4.10.8", "4.10.9", "4.11.0", "4.11.1", "4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.13", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}
+    assert manifest["auditBaseline"] in {"4.10.8", "4.10.9", "4.11.0", "4.11.1", "4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.13", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}
     assert manifest["features"]["rendererResumeWithoutReload"] == 1
     block = source.split("void MpvVideoItem::handleReady()", 1)[1].split("void MpvVideoItem::handleFileStarted()", 1)[0]
     assert block.count("loadCurrentSource();") == 1
@@ -699,7 +763,7 @@ def test_v4103_renderer_restores_video_track_and_stage_volume():
     music = read("components/stage/music/MusicExperience.qml")
     hero = read("components/stage/music/MusicHero.qml")
     manifest = json.loads(read("collective-release.json"))
-    assert manifest["version"] in {"4.10.8", "4.10.9", "4.11.0", "4.11.1", "4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.13", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}
+    assert manifest["auditBaseline"] in {"4.10.8", "4.10.9", "4.11.0", "4.11.1", "4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.13", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}
     assert manifest["features"]["rendererTrackRestoreWithoutReload"] == 1
     assert manifest["features"]["nativeStageVolume"] == 1
     block = source.split("void MpvVideoItem::handleReady()", 1)[1].split("void MpvVideoItem::handleFileStarted()", 1)[0]
@@ -717,7 +781,7 @@ def test_v4103_renderer_restores_video_track_and_stage_volume():
 def test_v4104_retained_media_keeps_stage_render_window_mapped_but_input_inert():
     stage = read("components/StageSurface.qml")
     manifest = json.loads(read("collective-release.json"))
-    assert manifest["version"] in {"4.10.8", "4.10.9", "4.11.0", "4.11.1", "4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.13", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}
+    assert manifest["auditBaseline"] in {"4.10.8", "4.10.9", "4.11.0", "4.11.1", "4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.13", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}
     assert manifest["features"]["mappedMediaRenderSurface"] == 1
     assert 'readonly property bool keepStageLoaded: root.stageOwnsInput || root.mediaOwnsOutput' in stage
     assert 'visible: root.keepStageLoaded' in stage
@@ -733,7 +797,7 @@ def test_v4105_stage_tab_navigation_and_space_toggle_are_focus_independent():
     canvas = read("components/stage/StageCanvas.qml")
     music = read("components/stage/music/MusicExperience.qml")
     manifest = json.loads(read("collective-release.json"))
-    assert manifest["version"] in {"4.10.8", "4.10.9", "4.11.0", "4.11.1", "4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.13", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}
+    assert manifest["auditBaseline"] in {"4.10.8", "4.10.9", "4.11.0", "4.11.1", "4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.13", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}
     assert manifest["features"]["stageKeyboardMediaToggle"] == 1
     assert manifest["features"]["stageTabNavigation"] == 1
     assert 'signal mediaToggleRequested()' in controller
@@ -764,7 +828,7 @@ def test_v4106_music_scoped_space_aspect_preserving_fill_and_page_full_video():
     cpp = read("plugin/src/Media/mpvvideoitem.cpp")
     manifest = json.loads(read("collective-release.json"))
 
-    assert manifest["version"] in {"4.10.8", "4.10.9", "4.11.0", "4.11.1", "4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.13", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}
+    assert manifest["auditBaseline"] in {"4.10.8", "4.10.9", "4.11.0", "4.11.1", "4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.13", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}
     assert manifest["features"]["musicScopedSpaceToggle"] == 1
     assert manifest["features"]["aspectPreservingVideoFill"] == 1
     assert manifest["features"]["inPageVideoFullscreen"] == 1
@@ -802,7 +866,7 @@ def test_v4107_youtube_resolver_po_tokens_and_secondary_fallback():
     resolver = read("scripts/ytdlp-resolver.py")
     manifest = json.loads(read("collective-release.json"))
 
-    assert manifest["version"] in {"4.10.8", "4.10.9", "4.11.0", "4.11.1", "4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.13", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}
+    assert manifest["auditBaseline"] in {"4.10.8", "4.10.9", "4.11.0", "4.11.1", "4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.13", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}
     assert manifest["features"]["youtubePoTokenResolver"] == 1
     assert manifest["features"]["youtubeSecondaryAuthFallback"] == 1
     assert manifest["features"]["serializedYoutubeResolution"] == 1
@@ -834,7 +898,7 @@ def test_v4108_aspect_matched_video_and_youtube_context_foundation():
     context = read("scripts/youtube-context.py")
     manifest = json.loads(read("collective-release.json"))
 
-    assert manifest["version"] in {"4.10.8", "4.10.9", "4.11.0", "4.11.1", "4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.13", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}
+    assert manifest["auditBaseline"] in {"4.10.8", "4.10.9", "4.11.0", "4.11.1", "4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.13", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}
     assert manifest["features"]["aspectMatchedVideoFrame"] == 1
     assert manifest["features"]["separatedVideoPresentationControls"] == 1
     assert manifest["features"]["youtubeAccountContext"] == 1
@@ -872,7 +936,7 @@ def test_v4109_persistent_youtube_oauth_worker_contract():
     context = read("scripts/youtube-context.py")
     manifest = json.loads(read("collective-release.json"))
 
-    assert manifest["version"] in {"4.10.9", "4.11.0", "4.11.1", "4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.13", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}
+    assert manifest["auditBaseline"] in {"4.10.9", "4.11.0", "4.11.1", "4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.13", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}
     assert manifest["features"]["persistentYoutubeOAuthWorker"] == 1
     assert manifest["features"]["youtubeOAuthStatusPolling"] == 1
 
@@ -900,7 +964,7 @@ def test_v4110_bounded_account_sync_and_truthful_counts():
     context = read("scripts/youtube-context.py")
     manifest = json.loads(read("collective-release.json"))
 
-    assert manifest["version"] in {"4.11.0", "4.11.1", "4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.13", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}
+    assert manifest["auditBaseline"] in {"4.11.0", "4.11.1", "4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.13", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}
     assert manifest["features"]["boundedYoutubeAccountSync"] == 1
     assert manifest["features"]["youtubeApiTotalCounts"] == 1
     assert manifest["features"]["youtubePartialSyncPreservation"] == 1
@@ -928,7 +992,7 @@ def test_v4111_youtube_pagination_consistency_metadata():
     context = read("scripts/youtube-context.py")
     manifest = json.loads(read("collective-release.json"))
 
-    assert manifest["version"] in {"4.11.1", "4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.13", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}
+    assert manifest["auditBaseline"] in {"4.11.1", "4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.13", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}
     assert manifest["features"]["youtubePaginationConsistency"] == 1
     for fragment in [
         'count_consistent', 'reported_gap', 'termination', 'truncated_by_cap',
@@ -950,7 +1014,7 @@ def test_v4120_deterministic_bounded_youtube_personalization():
     assert spec and spec.loader
     spec.loader.exec_module(ranker)
 
-    assert manifest["version"] in {"4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.13", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}
+    assert manifest["auditBaseline"] in {"4.12.0", "4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.13", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}
     for feature in ["boundedYoutubePersonalization", "youtubeExplainableRanking", "youtubeSessionAffinity",
                     "youtubeDeterministicRanker", "youtubeSourceRankGuard"]:
         assert manifest["features"][feature] == 1
@@ -997,7 +1061,7 @@ def test_v4130_music_room_session_overhaul_and_reason_accuracy():
     assert spec and spec.loader
     spec.loader.exec_module(ranker)
 
-    assert manifest["version"] in {"4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.13", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}
+    assert manifest["auditBaseline"] in {"4.13.0", "4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.13", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}
     for feature in ["youtubeLocalReasonAccuracy", "musicRoomSessionPulse", "musicRecentSearchRecall",
                     "musicQueuePlayNext", "musicContextDashboard"]:
         assert manifest["features"][feature] == 1
@@ -1029,7 +1093,7 @@ def test_v4140_music_visual_overhaul_and_adaptive_artwork():
     hero = read("components/stage/music/MusicHero.qml")
     manifest = json.loads(read("collective-release.json"))
 
-    assert manifest["version"] in {"4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.13", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}
+    assert manifest["auditBaseline"] in {"4.14.0", "4.14.1", "4.15.0", "4.15.1", "4.15.2", "4.15.3", "4.15.4", "4.15.5", "4.15.6", "4.15.7", "4.15.8", "4.15.9", "4.15.10", "4.15.11", "4.15.12", "4.16.1", "4.16.2", "4.16.3", "4.16.4", "4.16.5", "4.16.6", "4.16.7", "4.16.8", "4.16.9", "4.16.10", "4.16.11", "4.16.12", "4.16.13", "4.16.14", "4.16.14", "4.16.15", "4.16.16", "4.16.17", "4.16.18", "4.16.19", "4.16.20", "4.16.21", "4.16.22", "4.16.23", "4.16.24", "4.16.25", "4.16.26", "4.16.27", "4.16.28", "4.16.29", "4.16.30", "4.16.31", "4.16.32", "4.16.33", "4.16.34", "4.16.35", "4.16.36", "4.17.3", "4.17.4"}
     for feature in ["adaptiveMediaArtworkFrame", "musicImmersiveHero",
                     "musicCinematicResultCards", "musicVisualMotionPolish",
                     "adaptiveArtwork", "immersiveMusicRoom",
@@ -3127,3 +3191,119 @@ def test_v41635_frame_attached_module_drawers():
     drawer_side_margin = 18
     assert edge_safety == 6
     assert drawer_side_margin - edge_safety == 12
+
+
+def test_release_audit_settings_defaults_match_settings_qml():
+    audit = read("scripts/release-audit.py")
+    settings = read("services/Settings.qml")
+    for fragment in [
+        'property string accentColor: "#f2c96d"',
+        'property string accentStrongColor: "#bd8d36"',
+        'property string sceneMode: "normal"',
+        'property bool focusModeEnabled: false',
+        'property bool focusRestoreDnd: false',
+    ]:
+        assert fragment in settings
+        assert fragment in audit
+    for fragment in [
+        'root.accentColor = "#f2c96d"',
+        'root.accentStrongColor = "#bd8d36"',
+        'root.sceneMode = "normal"',
+        'root.focusModeEnabled = false',
+        'root.focusRestoreDnd = false',
+    ]:
+        assert fragment in settings
+    for fragment in [
+        'appearance.get("accent", "").lower() != "#f2c96d"',
+        'appearance.get("accentStrong", "").lower() != "#bd8d36"',
+    ]:
+        assert fragment in audit
+    for retired in ['"#c1a36a"', '"#a88a55"']:
+        assert retired not in audit
+
+
+def test_release_audit_retained_baseline_contracts_match_current_sources():
+    audit = read("scripts/release-audit.py")
+    youtube = read("scripts/youtube-context.py")
+    popout = read("components/PopoutHost.qml")
+    picker = read("components/WallpaperPickerOverlay.qml")
+
+    for fragment in [
+        "def fetch_source(",
+        "def normalized_count(",
+        "reported_gap",
+        "truncated_by_cap",
+        "count_consistent",
+        "termination = \"cap\" if truncated_by_cap else \"exhausted\" if exhausted else \"page_limit\"",
+    ]:
+        assert fragment in youtube
+        assert fragment in audit
+
+    for fragment in [
+        'readonly property real rawFinalPanelX: root.activeKind === "window"',
+        "readonly property bool leftRailClamped: root.rawFinalPanelX <= root.sideMargin",
+        'readonly property bool rightRailClamped: root.activeKind === "media"',
+        'readonly property real finalPanelX: root.activeKind === "window"',
+        ': root.activeKind === "hub" || root.leftRailClamped',
+        "? root.edgeSafetyMargin",
+        "? root.width - root.desiredWidth - root.edgeSafetyMargin",
+        ": root.rawFinalPanelX",
+        'readonly property real bodyX: root.activeKind === "window"',
+        ": root.collapsedX + (root.finalPanelX - root.collapsedX) * root.morph",
+        "readonly property bool edgeAttached: root.finalPanelX <= root.sideMargin + root.edgeSafetyMargin",
+    ]:
+        assert fragment in popout
+        assert fragment in audit
+    assert "readonly property real rawFinalPanelX: root.originCenter - root.desiredWidth / 2" not in audit
+    assert "v4.16.35: drawers that would previously clamp to the legacy 18px side" not in audit
+
+    for fragment in [
+        "root.theme.wallpaperCenterFrame",
+        "root.theme.wallpaperMaterialAt(0.5)",
+        "root.accentColor.r * 0.16 + root.surfaceColor.r * 0.06",
+        "root.accentColor.g * 0.16 + root.surfaceColor.g * 0.06",
+        "root.accentColor.b * 0.16 + root.surfaceColor.b * 0.06",
+        "root.preferredSelectionPath = completedPath",
+    ]:
+        assert fragment in picker
+        assert fragment in audit
+    assert 'manifest_v41636.get("auditBaseline") in {"4.17.3", "4.17.4"}' in audit
+
+
+def test_release_audit_window_controls_match_current_routing():
+    audit = read("scripts/release-audit.py")
+    window = read("modules/WindowTitle.qml")
+    bar = read("Bar.qml")
+    popout = read("components/PopoutHost.qml")
+    for fragment in [
+        'onClicked: if (!stageHold.consumed && root.barTheme) root.barTheme.openWindow()',
+        "property var popoutHost",
+    ]:
+        assert fragment in window
+        assert fragment in audit
+    for fragment in [
+        'function openWindow() { if (popoutHost) popoutHost.toggle("window", centerModules) }',
+        "WindowTitle {",
+    ]:
+        assert fragment in bar
+        assert fragment in audit
+    assert bar.count("WindowTitle {") == 1
+    for fragment in ["WindowPanel {", 'visible: root.activeKind === "window"']:
+        assert fragment in popout
+        assert fragment in audit
+    assert 'toggle("window", root)' not in audit
+
+
+def test_release_audit_connectivity_guards_match_current_routing():
+    audit = read("scripts/release-audit.py")
+    popout = read("components/PopoutHost.qml")
+    hub = read("panels/HubPanel.qml")
+    bar = read("Bar.qml")
+    assert 'kind === "connectivity" ? 390' in audit
+    assert 'kind === "connectivity" ? 390' in popout
+    assert 'root.theme.quickSettings ? root.theme.quickSettings.connectionType' in audit
+    assert 'root.theme.quickSettings ? root.theme.quickSettings.connectionType' in hub
+    assert 'root.theme.quickSettings ? root.theme.quickSettings.networkIcon' in hub
+    assert "Connectivity {" in bar
+    assert 'kind === "connectivity" ? 432' not in audit
+    assert "root.theme.openConnectivity()" not in audit

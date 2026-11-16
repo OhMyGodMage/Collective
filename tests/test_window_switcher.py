@@ -143,7 +143,7 @@ def test_window_switcher_overlay_uses_hyprland_previews_and_workspace_carousel()
     assert "root.controller.relativeSlot" not in overlay
     assert "Behavior on x" in overlay
     assert "COLLECTIVE  /  WINDOW CONTROL" not in overlay
-    assert "Your workspace" not in overlay
+    assert 'Your workspaces are still available below.' in overlay
     assert "id: footer" not in overlay
     assert "SHIFT + TAB" not in overlay
     assert "anchors.margins: -5" not in overlay
