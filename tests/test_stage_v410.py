@@ -3185,3 +3185,17 @@ def test_v41635_frame_attached_module_drawers():
     drawer_side_margin = 18
     assert edge_safety == 6
     assert drawer_side_margin - edge_safety == 12
+
+def test_release_audit_settings_defaults_match_settings_qml():
+    audit = read("scripts/release-audit.py")
+    settings = read("services/Settings.qml")
+    for fragment in [
+        'property string accentColor: "#f2c96d"',
+        'property string accentStrongColor: "#bd8d36"',
+        'root.accentColor = "#f2c96d"',
+        'root.accentStrongColor = "#bd8d36"',
+    ]:
+        assert fragment in settings
+        assert fragment in audit
+    for retired in ['"#c1a36a"', '"#a88a55"']:
+        assert retired not in audit
