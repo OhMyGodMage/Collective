@@ -1247,9 +1247,9 @@ if "Behavior on animatedPercent" not in storage_panel or 'label: "Capacity"' not
 if DEFAULTS.is_file():
     settings = json.loads(DEFAULTS.read_text())
     appearance = settings.get("appearance", {})
-    if appearance.get("accent", "").lower() != "#c1a36a":
+    if appearance.get("accent", "").lower() != "#f2c96d":
         raise SystemExit("default accent is not gold")
-    if appearance.get("accentStrong", "").lower() != "#a88a55":
+    if appearance.get("accentStrong", "").lower() != "#bd8d36":
         raise SystemExit("default strong accent is not gold")
     interface = settings.get("interface", {})
     if interface.get("scene") != "normal":
