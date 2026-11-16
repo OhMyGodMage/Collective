@@ -11,7 +11,7 @@ class HubAnimationTests(unittest.TestCase):
         self.assertIn("import QtQuick.Dialogs", panel)
         self.assertIn("FileDialog {", panel)
         self.assertIn('fileMode: FileDialog.OpenFile', panel)
-        self.assertIn('currentFolder: "file:///home/Samson/Pictures/Gifs"', panel)
+        self.assertIn('currentFolder: "file://" + Quickshell.env("HOME") + "/Pictures/Gifs"', panel)
         self.assertLess(panel.index('text: root.hubAnimationPath.length > 0 ? "Change Hub GIF" : "Choose Hub GIF"'), panel.index('label: "At a glance"'))
         self.assertIn('nameFilters: ["GIF animations (*.gif)"]', panel)
         self.assertIn('writeGlobalSetting("hub", "animationPath", path)', panel)
