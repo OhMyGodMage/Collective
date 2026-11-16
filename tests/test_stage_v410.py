@@ -132,6 +132,26 @@ def test_release_audit_drawer_geometry_guards_match_popout_host():
         assert fragment in popout
 
 
+def test_release_audit_drawer_scroll_guards_match_drawer_page():
+    audit = read("scripts/release-audit.py")
+    drawer = read("components/DrawerPage.qml")
+    for fragment in [
+        "property bool scrollFadeEnabled",
+        "property bool scrollIndicatorEnabled",
+        "Flickable.VerticalFlick",
+        "interactive: root.visible && contentHeight > height",
+        "visible: root.scrollFadeEnabled && root.contentY > 0",
+        "GradientStop",
+        'color: "#ffffff"',
+        "visible: root.visible && root.enabled && root.scrollIndicatorEnabled && root.interactive",
+        "Behavior on y",
+    ]:
+        assert fragment in audit
+        assert fragment in drawer
+    assert 'if "ScrollBar." in drawer_page_scene:' in audit
+    assert "ScrollBar." not in drawer
+
+
 def test_stage_keyboard_routes_home_diorama_game_music_timeline_recorder_observatory_with_text_fallback():
     source = read("components/stage/StageCanvas.qml")
     for key, text, experience in [
