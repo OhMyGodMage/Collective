@@ -135,14 +135,16 @@ DrawerPage {
             }
 
             Text {
-                anchors.centerIn: parent
-                width: Math.max(0, parent.width - 96)
+                anchors.left: parent.left
+                anchors.leftMargin: 42
+                anchors.right: parent.right
+                anchors.rightMargin: 46
                 height: parent.height
                 text: root.hubAnimationPath.length > 0 ? "Change Hub GIF" : "Choose Hub GIF"
                 color: root.theme.drawer.text
                 font.family: root.theme.drawer.labelFont
                 font.pixelSize: 12
-                horizontalAlignment: Text.AlignHCenter
+                horizontalAlignment: Text.AlignLeft
                 verticalAlignment: Text.AlignVCenter
                 elide: Text.ElideRight
             }
