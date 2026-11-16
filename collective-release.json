@@ -1,5 +1,6 @@
 {
-  "version": "4.17.4",
+  "version": "0.1.0",
+  "auditBaseline": "4.17.4",
   "architecture": 2,
   "stage": {
     "kind": "qml-domain",
@@ -396,6 +397,15 @@
     "stageStatusHeaderAdaptiveWidth": 1,
     "stageMediaTakeoverReturnPageRestored": 1,
     "stageMediaSessionOriginTracking": 1,
-    "wallpaperPickerTiffSupport": 1
+    "wallpaperPickerTiffSupport": 1,
+    "windowSwitcherOverview": 1,
+    "windowSwitcherFocusHistory": 1,
+    "windowSwitcherSpatialCards": 1,
+    "windowSwitcherWorkspaceRail": 1,
+    "windowSwitcherExclusiveKeyboard": 1,
+    "themeStudio": 1,
+    "wallpaperPaletteRgbBalance": 1,
+    "drawerScrollFade": 1,
+    "drawerEdgeScrollIndicator": 1
   }
 }

@@ -67,6 +67,7 @@ Scope {
         function onWindowFocusEvent(id, appId, title) {
             root.forwardFocus(id, appId, title)
         }
+
     }
 
     function workspaceIndex(workspace) { return root.backend ? root.backend.workspaceIndex(workspace) : 0 }

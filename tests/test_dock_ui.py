@@ -26,7 +26,10 @@ class DockIntegrationTests(unittest.TestCase):
         self.assertIn("readonly property bool dockSuppressed", shell_surface)
         self.assertIn("root.stageOwnsInput || searchDrawer.windowVisible || topDrawer.windowVisible", shell_surface)
         self.assertIn("suppressed: shellSurface.dockSuppressed", (ROOT / "shell.qml").read_text())
-        self.assertIn("height: root.autoHidden ? 2", dock)
+        self.assertIn("x: root.dockX", dock)
+        self.assertIn("y: root.dockY", dock)
+        self.assertIn("height: Math.max(0, root.height - root.dockY)", dock)
+        self.assertNotIn("id: edgeReveal", dock)
 
     def test_pins_are_sanitized_and_persisted_globally(self):
         settings = (ROOT / "services/Settings.qml").read_text()
@@ -44,11 +47,12 @@ class DockIntegrationTests(unittest.TestCase):
         self.assertNotIn("root.catalogue.find(item => item && item.id === pins[i])", dock)
         self.assertNotIn("root.windowsOnScreen.filter(win => {", dock)
 
-    def test_app_menu_is_left_aligned_with_a_nine_dot_grid_and_right_divider(self):
+    def test_app_menu_is_right_aligned_with_a_nine_dot_grid_and_left_divider(self):
         dock = (ROOT / "components/Dock.qml").read_text()
-        self.assertLess(dock.index("id: appMenuButton"), dock.index("id: appRepeater"))
+        self.assertGreater(dock.index("id: appMenuButton"), dock.index("id: appRepeater"))
         self.assertIn("model: 9", dock)
-        self.assertIn("anchors.right: parent.right", dock)
+        self.assertIn("anchors.left: parent.left", dock)
+        self.assertIn("anchors.leftMargin: 3", dock)
         self.assertNotIn('text: "⌄"', dock)
 
     def test_hover_magnification_and_category_groups_are_present(self):
@@ -58,6 +62,17 @@ class DockIntegrationTests(unittest.TestCase):
         self.assertIn("root.groupedCatalogue", dock)
         self.assertIn("root.selectedCategory", dock)
         self.assertIn("DragHandler", dock)
+
+    def test_app_menu_button_magnifies_and_dock_hides_quickly(self):
+        dock = (ROOT / "components/Dock.qml").read_text()
+        self.assertIn("property real distance: Math.abs((dockRow.x + x + width / 2) - root.pointerX)", dock)
+        self.assertIn("property real iconScale: 1 + 0.62 * influence", dock)
+        self.assertIn("scale: appMenuButton.iconScale", dock)
+        self.assertIn("interval: 320", dock)
+        self.assertIn("root.pointerOverDock", dock)
+        self.assertIn("distance / Math.max(16, root.basePitch * 0.62)", dock)
+        self.assertIn("visible: appDelegate.directlyHovered", dock)
+        self.assertNotIn("interval: 650", dock)
 
     def test_hover_distance_uses_stable_center_without_width_feedback(self):
         dock = (ROOT / "components/Dock.qml").read_text()

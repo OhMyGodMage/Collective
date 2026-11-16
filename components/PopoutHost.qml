@@ -31,32 +31,40 @@ Item {
     property real pendingWidth: 28
     property real pendingHeight: 26
 
+    function compactDimension(value, scale, minimum) {
+        return Math.max(minimum, Math.round(value * scale))
+    }
+
     function widthFor(kind) {
-        return kind === "hub" ? 380
+        const value = kind === "hub" ? 380
             : kind === "lab" ? 460
             : kind === "profile" ? 376
-            : kind === "connectivity" ? 432
-            : kind === "audio" ? 440
-            : kind === "media" ? 540
+            : kind === "connectivity" ? 390
+            : kind === "audio" ? 390
+            : kind === "media" ? 420
             : kind === "window" ? 440
             : kind === "calendar" ? 340
             : kind === "system" ? 376
             : kind === "storage" ? 344
+            : kind === "theme" ? 400
             : 320
+        return kind === "window" ? value : root.compactDimension(value, 0.82, 260)
     }
 
     function heightFor(kind) {
-        return kind === "hub" ? 780
+        const value = kind === "hub" ? 780
             : kind === "lab" ? 730
             : kind === "profile" ? 250
-            : kind === "connectivity" ? 704
-            : kind === "audio" ? 720
-            : kind === "media" ? 680
-            : kind === "window" ? 560
+            : kind === "connectivity" ? 640
+            : kind === "audio" ? 640
+            : kind === "media" ? 620
+            : kind === "window" ? 340
             : kind === "calendar" ? 390
             : kind === "system" ? 420
             : kind === "storage" ? 292
+            : kind === "theme" ? 640
             : 220
+        return kind === "window" ? value : root.compactDimension(value, 0.78, 190)
     }
 
     readonly property real panelTop: theme ? theme.barHeight : 34
@@ -68,40 +76,67 @@ Item {
         ? theme.settings.drawerContentDelayMs : 95
     readonly property int contentRevealDelayMs: root.theme && root.theme.motion
         && root.theme.motion.enabled
-            ? Math.max(root.contentDelayMs, Math.round(root.theme.motion.spatial * 0.64))
+            ? Math.max(0, Math.min(root.contentDelayMs, Math.round(root.theme.motion.spatial * 0.30)))
             : 0
-    readonly property int desiredWidth: Math.max(1, Math.min(root.widthFor(activeKind),
-        Math.max(1, root.width - root.sideMargin * 2)))
-    readonly property int desiredHeight: Math.max(1, Math.min(root.heightFor(activeKind),
+    // The center shelf is drawn four pixels beyond the centerModules row.
+    // Use that same outer material boundary for the continuous window shape.
+    readonly property real windowShelfX: root.theme ? root.theme.centerZoneX - 4 : root.originCenter - (root.originWidth + 8) / 2
+    readonly property real windowShelfWidth: root.theme ? root.theme.centerZoneWidth + 8 : root.originWidth + 8
+    readonly property real desiredWidth: root.activeKind === "window"
+        ? root.windowShelfWidth
+        : Math.max(1, Math.min(root.widthFor(activeKind),
+            Math.max(1, root.width - root.sideMargin * 2)))
+    readonly property int desiredHeight: Math.max(1, Math.min(
+        root.activeKind === "window" && windowPanel.implicitHeight > 0
+            ? Math.ceil(windowPanel.implicitHeight + contentHost.padding * 2)
+            : root.heightFor(root.activeKind),
         Math.max(1, root.height - root.panelTop - root.sideMargin)))
 
-    // Hub keeps its fully-open body at the same edge-safe x used by the collapsed seed.
-    // v4.16.35: drawers that would previously clamp to the legacy 18px side
-    // margin now snap to the shell's real side material edge instead. The frame
-    // itself occupies edgeSafetyMargin (6px with the accepted 8px frame), so
-    // leaving the old drawerSideMargin here created the visible 12px air strip
-    // seen beside Audio/Media and Power/Connectivity/System/Storage. Truly
-    // interior drawers keep their origin-centered placement unchanged.
-    readonly property real rawFinalPanelX: root.originCenter - root.desiredWidth / 2
+    // Edge attachment uses the exact inner boundary of ShellSurface's
+    // material frame plus its outline stroke. The material drawer and expanded
+    // outline drawer therefore meet their respective frame contours with the
+    // same one-pixel overlap instead of two different SDF merge gaps.
+    readonly property real rawFinalPanelX: root.activeKind === "window"
+        ? root.windowShelfX : root.originCenter - root.desiredWidth / 2
     readonly property bool leftRailClamped: root.rawFinalPanelX <= root.sideMargin
-    readonly property bool rightRailClamped: root.rawFinalPanelX >= root.width - root.desiredWidth - root.sideMargin
-    readonly property real finalPanelX: root.activeKind === "hub" || root.leftRailClamped
-        ? root.edgeSafetyMargin
-        : root.rightRailClamped
-            ? root.width - root.desiredWidth - root.edgeSafetyMargin
-            : root.rawFinalPanelX
+    readonly property bool rightRailClamped: root.activeKind === "media"
+        ? root.originCenter >= root.width / 2
+        : root.rawFinalPanelX >= root.width - root.desiredWidth - root.sideMargin
+    readonly property real finalPanelX: root.activeKind === "window"
+        ? root.windowShelfX
+        : root.activeKind === "hub" || root.leftRailClamped
+            ? root.edgeSafetyMargin
+            : root.rightRailClamped
+                ? root.width - root.desiredWidth - root.edgeSafetyMargin
+                : root.rawFinalPanelX
 
     // v3.8.24 restores the edge-safe shared-blob choreography first proven in
     // v3.8.18. The Hub lives close to the physical left edge, so its collapsed
     // seed must never begin outside the visible inner-frame budget.
     readonly property real edgeSafetyMargin: theme && theme.settings
-        ? Math.max(0, theme.settings.frameThickness - 2) : 8
-    readonly property real rawCollapsedX: root.originCenter - root.originWidth / 2
-    readonly property real collapsedX: Math.max(root.edgeSafetyMargin,
-        Math.min(root.width - root.originWidth - root.edgeSafetyMargin, root.rawCollapsedX))
-    readonly property real bodyX: root.collapsedX + (root.finalPanelX - root.collapsedX) * root.morph
+        ? (theme.settings.frameEnabled
+            ? Math.max(0, theme.settings.frameThickness - 6)
+                + Math.max(0, theme.settings.frameOutlineWidth)
+            : 0)
+        : 3
+    // The center shelf is eight pixels wider than the module row. Seed the
+    // window drawer from that same outer width so its sides do not pinch inward
+    // between the shelf and the expanded panel.
+    readonly property real collapsedWidth: root.activeKind === "window"
+        ? root.windowShelfWidth : root.originWidth
+    readonly property real rawCollapsedX: root.activeKind === "window"
+        ? root.windowShelfX : root.originCenter - root.collapsedWidth / 2
+    readonly property real collapsedX: root.activeKind === "window"
+        ? root.windowShelfX
+        : Math.max(root.edgeSafetyMargin,
+            Math.min(root.width - root.collapsedWidth - root.edgeSafetyMargin, root.rawCollapsedX))
+    readonly property real bodyX: root.activeKind === "window"
+        ? root.windowShelfX
+        : root.collapsedX + (root.finalPanelX - root.collapsedX) * root.morph
     readonly property real bodyY: root.panelTop
-    readonly property real bodyWidth: root.originWidth + (root.desiredWidth - root.originWidth) * root.morph
+    readonly property real bodyWidth: root.activeKind === "window"
+        ? root.windowShelfWidth
+        : root.collapsedWidth + (root.desiredWidth - root.collapsedWidth) * root.morph
     readonly property real bodyHeight: Math.max(0, root.desiredHeight * root.morph)
     readonly property real bodyRadius: (theme ? theme.radius : 6) + (12 - (theme ? theme.radius : 6)) * root.morph
 
@@ -118,7 +153,8 @@ Item {
     // second moving silhouette at the Hub edge. Interior drawers keep the allowance.
     readonly property bool edgeAttached: root.finalPanelX <= root.sideMargin + root.edgeSafetyMargin
         || root.finalPanelX + root.desiredWidth >= root.width - root.sideMargin - root.edgeSafetyMargin
-    readonly property real safeDeformHalf: root.edgeAttached ? 0 : Math.max(0, Math.min(
+    // The centered window drawer should grow from the complete module row without elastic side wings; those wings distort its upper frame join.
+    readonly property real safeDeformHalf: root.edgeAttached || root.activeKind === "window" ? 0 : Math.max(0, Math.min(
         root.requestedDeformHalf, root.leftDeformRoom, root.rightDeformRoom))
     readonly property real surfaceX: root.bodyX - root.safeDeformHalf
     readonly property real surfaceWidth: root.bodyWidth + root.safeDeformHalf * 2
@@ -422,8 +458,6 @@ Item {
                     visible: root.activeKind === "hub"
                     enabled: visible && root.contentOpacity > 0.5
                     onCloseRequested: root.closeHost()
-                    onProfileRequested: root.switchFromCurrent("profile")
-                    onMediaRequested: root.switchFromCurrent("media")
                     onPanelRequested: kind => root.switchFromCurrent(kind)
                 }
 
@@ -449,6 +483,14 @@ Item {
                     theme: root.theme
                     stats: root.stats
                     visible: root.activeKind === "system"
+                    enabled: visible && root.contentOpacity > 0.5
+                    onCloseRequested: root.closeHost()
+                }
+
+                ThemeStudioPanel {
+                    anchors.fill: parent
+                    theme: root.theme
+                    visible: root.activeKind === "theme"
                     enabled: visible && root.contentOpacity > 0.5
                     onCloseRequested: root.closeHost()
                 }
@@ -487,6 +529,7 @@ Item {
                 }
 
                 WindowPanel {
+                    id: windowPanel
                     anchors.fill: parent
                     theme: root.theme
                     visible: root.activeKind === "window"

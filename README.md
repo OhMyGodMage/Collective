@@ -1,10 +1,14 @@
 # Collective
 
-Collective is a Quickshell-based desktop shell and interaction environment. This repository snapshot is **Collective 4.17.4** and includes the panel/modules, searchable shell UI, drawers, Stage experiences, settings/services, compositor adapters, Python helpers, tests, and native Qt Quick modules.
+Collective is a Quickshell-based desktop shell and interaction environment. This repository snapshot starts the new **Collective 0.1.0** version line and includes the panel/modules, searchable shell UI, drawers, Stage experiences, settings/services, compositor adapters, Python helpers, tests, and native Qt Quick modules.
 
-The current `main` baseline is in stable maintenance. Targeted reliability, settings-lifecycle, and Dock improvements are developed on an isolated candidate branch and are not considered merged, released, or deployed until their validation gates pass.
+The `0.1.0` version starts Collective’s reset release line. The manifest’s `auditBaseline` field is internal compatibility metadata used only to retain historical source-audit coverage; it is not the product version.
 
 > **Development status:** Hyprland is the only supported compositor backend. Other compositor integrations have been retired or are unsupported. Support is capability-based; adapter presence does not imply every feature has been runtime-tested.
+
+## Release versioning
+
+Collective follows Semantic Versioning 2.0.0: **MAJOR** for incompatible changes, **MINOR** for backward-compatible features, and **PATCH** for backward-compatible fixes. Strict `MAJOR.MINOR.PATCH` syntax is required; optional SemVer prerelease/build metadata is supported. New feature work after `0.1.0` advances to `0.2.0`; fixes within the current `0.1.x` line use patch increments.
 
 ## Project goals
 

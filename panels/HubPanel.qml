@@ -1,4 +1,6 @@
 import QtQuick
+import QtQuick.Controls
+import QtQuick.Dialogs
 import Quickshell
 import Quickshell.Io
 import "../components"
@@ -13,6 +15,8 @@ DrawerPage {
     readonly property string sceneMode: root.theme && root.theme.settings
         ? root.theme.settings.sceneMode : "normal"
     readonly property int activityRevision: root.theme ? root.theme.activitySerial : 0
+    readonly property string hubAnimationPath: root.theme && root.theme.settings
+        ? String(root.theme.settings.hubAnimationPath || "") : ""
     readonly property var recentActivity: {
         const revision = root.activityRevision
         const history = AttentionBus.history()
@@ -20,8 +24,6 @@ DrawerPage {
             && event.source !== "microphone").slice(0, 5)
     }
 
-    signal profileRequested()
-    signal mediaRequested()
     signal panelRequested(string kind)
 
     function invoke(command, closeAfter) {
@@ -33,11 +35,6 @@ DrawerPage {
     function refreshDnd() {
         if (root.sceneController)
             root.sceneController.refreshDnd()
-    }
-
-    function toggleDnd() {
-        if (root.sceneController)
-            root.sceneController.toggleDnd()
     }
 
     function sceneLabel(mode) {
@@ -86,24 +83,103 @@ DrawerPage {
 
     onVisibleChanged: if (visible) refreshDnd()
 
+    FileDialog {
+        id: hubAnimationDialog
+        title: "Choose a Hub GIF"
+        fileMode: FileDialog.OpenFile
+        currentFolder: "file:///home/Samson/Pictures/Gifs"
+        nameFilters: ["GIF animations (*.gif)"]
+        onAccepted: {
+            const path = selectedFile.toString()
+            if (path.startsWith("file:///") && root.theme && root.theme.settings)
+                root.theme.settings.writeGlobalSetting("hub", "animationPath", path)
+        }
+    }
+
     DrawerHeader {
         width: parent.width
         theme: root.theme
         iconText: theme.drawer.icons.hub
         title: "Collective"
-        subtitle: "Session, shell & quick controls"
+        subtitle: "Session overview & system actions"
         onCloseClicked: root.closeRequested()
     }
 
-    ActionTile {
+    AbstractButton {
         width: parent.width
         height: 48
-        theme: root.theme
-        text: "Enter Collective Stage"
-        iconText: root.theme.drawer.icons.workspace
-        horizontal: true
-        enabled: !!root.theme.stageController && (!root.theme.settings || root.theme.settings.stageEnabled)
-        onClicked: root.theme.openStage("home")
+        enabled: !!root.theme.settings && !root.theme.settings.settingsWriting
+        hoverEnabled: true
+        focusPolicy: Qt.StrongFocus
+        Accessible.name: root.hubAnimationPath.length > 0 ? "Change Hub GIF" : "Choose Hub GIF"
+        onClicked: hubAnimationDialog.open()
+
+        background: Rectangle {
+            radius: root.theme.drawer.radius
+            color: parent.down ? root.theme.drawer.selected
+                : parent.hovered ? root.theme.drawer.hover : root.theme.drawer.surface
+            border.width: 1
+            border.color: parent.activeFocus ? root.theme.drawer.text
+                : parent.hovered ? root.theme.drawer.muted : root.theme.drawer.outline
+        }
+
+        contentItem: Item {
+            Text {
+                anchors.left: parent.left
+                anchors.leftMargin: 14
+                anchors.verticalCenter: parent.verticalCenter
+                text: ""
+                color: root.theme.drawer.text
+                font.family: root.theme.drawer.iconFont
+                font.pixelSize: 18
+            }
+
+            Text {
+                anchors.left: parent.left
+                anchors.leftMargin: 42
+                anchors.right: parent.right
+                anchors.rightMargin: 46
+                height: parent.height
+                text: root.hubAnimationPath.length > 0 ? "Change Hub GIF" : "Choose Hub GIF"
+                color: root.theme.drawer.text
+                font.family: root.theme.drawer.labelFont
+                font.pixelSize: 12
+                horizontalAlignment: Text.AlignLeft
+                verticalAlignment: Text.AlignVCenter
+                elide: Text.ElideRight
+            }
+
+            AbstractButton {
+                width: 30
+                height: 30
+                anchors.right: parent.right
+                anchors.rightMargin: 8
+                anchors.verticalCenter: parent.verticalCenter
+                enabled: root.hubAnimationPath.length > 0
+                    && !!root.theme.settings && !root.theme.settings.settingsWriting
+                hoverEnabled: true
+                focusPolicy: Qt.StrongFocus
+                Accessible.name: "Restore default planet"
+                onClicked: root.theme.settings.writeGlobalSetting("hub", "animationPath", "")
+
+                background: Rectangle {
+                    radius: width / 2
+                    color: parent.down ? root.theme.drawer.selected
+                        : parent.hovered ? root.theme.drawer.hover : "transparent"
+                    border.width: 1
+                    border.color: parent.hovered ? root.theme.drawer.muted : root.theme.drawer.outline
+                }
+
+                contentItem: Text {
+                    text: "↻"
+                    color: parent.enabled ? root.theme.drawer.text : root.theme.drawer.muted
+                    font.family: root.theme.drawer.labelFont
+                    font.pixelSize: 19
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                }
+            }
+        }
     }
 
     DepthSection {
@@ -150,93 +226,10 @@ DrawerPage {
         }
     }
 
+
     DepthSection {
         sceneProgress: root.sceneProgress
         depthIndex: 1
-        width: parent.width
-        theme: root.theme
-        label: "Quick controls"
-        summary: "Immediate actions"
-
-        Grid {
-            width: parent.width
-            columns: 2
-            spacing: root.theme.drawer.smallGap
-
-            ActionTile {
-                width: (parent.width - root.theme.drawer.smallGap) / 2
-                theme: root.theme
-                text: "Power profile"
-                iconText: theme.drawer.icons.balanced
-                checked: !!root.stats && root.stats.powerProfile === "performance"
-                onClicked: root.profileRequested()
-            }
-            ActionTile {
-                width: (parent.width - root.theme.drawer.smallGap) / 2
-                theme: root.theme
-                text: "Notifications"
-                iconText: theme.drawer.icons.bell
-                onClicked: root.invoke(["swaync-client", "-t", "-sw"], true)
-            }
-            ActionTile {
-                width: (parent.width - root.theme.drawer.smallGap) / 2
-                theme: root.theme
-                text: root.dndKnown ? (root.dndEnabled ? "DND on" : "DND off") : "DND"
-                iconText: theme.drawer.icons.dnd
-                checked: root.dndKnown && root.dndEnabled
-                onClicked: root.toggleDnd()
-            }
-            ActionTile {
-                width: (parent.width - root.theme.drawer.smallGap) / 2
-                objectName: "hub-search"
-                theme: root.theme
-                text: "Walker launcher"
-                iconText: theme.drawer.icons.search
-                onClicked: root.invoke(["walker"], true)
-            }
-            ActionTile {
-                width: (parent.width - root.theme.drawer.smallGap) / 2
-                theme: root.theme
-                text: "Media"
-                iconText: theme.drawer.icons.media
-                onClicked: root.mediaRequested()
-            }
-            ActionTile {
-                width: (parent.width - root.theme.drawer.smallGap) / 2
-                theme: root.theme
-                text: "Connectivity"
-                iconText: root.theme.quickSettings ? root.theme.quickSettings.networkIcon : theme.drawer.icons.network
-                onClicked: root.theme.openConnectivity()
-            }
-        }
-    }
-
-    Row {
-        width: parent.width
-        spacing: root.theme.drawer.smallGap
-        ActionTile {
-            width: (parent.width - root.theme.drawer.smallGap) / 2
-            theme: root.theme; horizontal: true
-            text: root.theme.quickSettings && root.theme.quickSettings.wifiBusy ? "Wi-Fi…" : "Wi-Fi"
-            iconText: theme.drawer.icons.wifi
-            checked: !!root.theme.quickSettings && root.theme.quickSettings.wifiEnabled
-            enabled: !!root.theme.quickSettings && root.theme.quickSettings.wifiAvailable && !root.theme.quickSettings.wifiBlocked && !root.theme.quickSettings.wifiBusy
-            onClicked: root.theme.quickSettings.toggleWifi(root.theme)
-        }
-        ActionTile {
-            width: (parent.width - root.theme.drawer.smallGap) / 2
-            theme: root.theme; horizontal: true
-            text: root.theme.quickSettings && root.theme.quickSettings.bluetoothBusy ? "Bluetooth…" : "Bluetooth"
-            iconText: theme.drawer.icons.bluetooth
-            checked: !!root.theme.quickSettings && root.theme.quickSettings.bluetoothPowered
-            enabled: !!root.theme.quickSettings && root.theme.quickSettings.bluetoothAvailable && !!root.theme.quickSettings.bluetooth && !root.theme.quickSettings.bluetooth.blocked && !root.theme.quickSettings.bluetoothBusy
-            onClicked: root.theme.quickSettings.toggleBluetooth(root.theme)
-        }
-    }
-
-    DepthSection {
-        sceneProgress: root.sceneProgress
-        depthIndex: 2
         width: parent.width
         theme: root.theme
         label: "Session"
@@ -271,7 +264,7 @@ DrawerPage {
 
     DepthSection {
         sceneProgress: root.sceneProgress
-        depthIndex: 3
+        depthIndex: 2
         width: parent.width
         theme: root.theme
         label: "Scenes"
@@ -330,7 +323,7 @@ DrawerPage {
 
     DepthSection {
         sceneProgress: root.sceneProgress
-        depthIndex: 4
+        depthIndex: 3
         width: parent.width
         theme: root.theme
         visible: root.recentActivity.length > 0

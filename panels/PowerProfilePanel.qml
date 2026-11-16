@@ -48,10 +48,8 @@ DrawerPage {
 
         Text {
             width: parent.width
-            wrapMode: Text.WordWrap
-            textFormat: Text.PlainText
-            text: root.theme.profileError || (root.theme.profileBusy ? "Applying profile…"
-                : "Gold marks the active system policy; select another profile to switch.")
+            visible: !!root.theme.profileError || root.theme.profileBusy
+            text: root.theme.profileError || "Applying profile…"
             color: root.theme.profileError ? root.theme.drawer.danger : root.theme.drawer.muted
             font.family: root.theme.drawer.labelFont
             font.pixelSize: 10

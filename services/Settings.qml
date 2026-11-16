@@ -22,6 +22,7 @@ Scope {
     }
     property string musicViewingScene: "live"
     property var musicSavedMoments: []
+    property string hubAnimationPath: ""
 
     property bool animationsEnabled: true
     property int animationFast: 110
@@ -34,9 +35,9 @@ Scope {
     property string materialColor: "#130714"
     property string materialHoverColor: "#28102b"
     property string textColor: "#ffffff"
-    property string borderColor: "#ffffff"
-    property string accentColor: "#c1a36a"
-    property string accentStrongColor: "#a88a55"
+    property string borderColor: "#28102b"
+    property string accentColor: "#f2c96d"
+    property string accentStrongColor: "#bd8d36"
     property string urgentColor: "#b84d68"
     property string fontFamily: "HeavyData Nerd Font"
     property int fontSize: 14
@@ -116,13 +117,14 @@ Scope {
         root.systemPollMs = 2000
         root.musicViewingScene = "live"
         root.musicSavedMoments = []
+        root.hubAnimationPath = ""
 
         root.materialColor = "#130714"
         root.materialHoverColor = "#28102b"
         root.textColor = "#ffffff"
-        root.borderColor = "#ffffff"
-        root.accentColor = "#c1a36a"
-        root.accentStrongColor = "#a88a55"
+        root.borderColor = "#28102b"
+        root.accentColor = "#f2c96d"
+        root.accentStrongColor = "#bd8d36"
         root.urgentColor = "#b84d68"
         root.fontFamily = "HeavyData Nerd Font"
         root.fontSize = 14
@@ -213,6 +215,11 @@ Scope {
     function applyObject(data) {
         if (!data || typeof data !== "object")
             return
+
+        if (data.hub && typeof data.hub === "object" && data.hub.animationPath !== undefined) {
+            const animationPath = String(data.hub.animationPath || "").trim()
+            root.hubAnimationPath = animationPath.startsWith("file:///") ? animationPath : ""
+        }
 
         if (data.music && typeof data.music === "object") {
             const scene = String(data.music.viewingScene || "live").toLowerCase()
@@ -391,6 +398,8 @@ Scope {
 
     property string localSettingsWriteError: ""
     property bool localSettingsWriting: false
+    property bool monitorSettingsWriting: false
+    property string monitorSettingsWriteError: ""
     readonly property string settingsWriteError: root.globalSettingsOwner
         ? root.globalSettingsOwner.settingsWriteError : root.localSettingsWriteError
     readonly property bool settingsWriting: root.globalSettingsOwner
@@ -431,6 +440,45 @@ Scope {
         root.writingValues = Object.assign({}, values)
         root.localSettingsWriting = true
         globalSettingsFile.setText(JSON.stringify(data, null, 2) + "\n")
+        return true
+    }
+
+    // Update only an already-present per-monitor override. This preserves
+    // unrelated monitor customizations and avoids creating empty override files.
+    function writeMonitorSettings(section, values) {
+        if (!root.useMonitorOverride || root.screenName.length === 0)
+            return true
+        if (root.monitorSettingsWriting || !monitorSettingsFile.loaded)
+            return false
+
+        const raw = monitorSettingsFile.text()
+        if (!raw || !raw.trim())
+            return true
+
+        let data
+        try {
+            data = JSON.parse(raw)
+        } catch (e) {
+            root.monitorSettingsWriteError = "Monitor settings JSON is invalid"
+            return false
+        }
+
+        if (!data[section] || typeof data[section] !== "object" || Array.isArray(data[section]))
+            return true
+
+        let changed = false
+        for (const key in values) {
+            if (data[section][key] !== undefined && data[section][key] !== values[key]) {
+                data[section][key] = values[key]
+                changed = true
+            }
+        }
+        if (!changed)
+            return true
+
+        root.monitorSettingsWriteError = ""
+        root.monitorSettingsWriting = true
+        monitorSettingsFile.setText(JSON.stringify(data, null, 2) + "\n")
         return true
     }
 
@@ -502,6 +550,9 @@ Scope {
                     root.focusModeEnabled = !!root.writingValues.focusMode
                 if (root.writingValues.focusRestoreDnd !== undefined)
                     root.focusRestoreDnd = !!root.writingValues.focusRestoreDnd
+            } else if (section === "hub") {
+                const animationPath = String(root.writingValues.animationPath || "").trim()
+                root.hubAnimationPath = animationPath.startsWith("file:///") ? animationPath : ""
             } else if (section === "stage") {
                 if (typeof root.writingValues.enabled === "boolean") root.stageEnabled = root.writingValues.enabled
                 if (["home", "diorama"].indexOf(root.writingValues.startView) >= 0) root.stageStartView = root.writingValues.startView
@@ -550,6 +601,7 @@ Scope {
         id: monitorSettingsFile
         objectName: "monitorSettingsFile"
         path: root.monitorSettingsPath.length > 0 ? root.monitorSettingsPath : "/dev/null"
+        atomicWrites: true
         printErrors: false
         watchChanges: true
         blockLoading: false
@@ -558,6 +610,15 @@ Scope {
         onFileChanged: {
             this.reload()
             Qt.callLater(() => root.reloadSettings())
+        }
+        onSaved: {
+            root.monitorSettingsWriting = false
+            root.monitorSettingsWriteError = ""
+        }
+        onSaveFailed: error => {
+            root.monitorSettingsWriting = false
+            root.monitorSettingsWriteError = "Could not save monitor settings"
+            console.warn("collective: monitor settings write failed:", error)
         }
     }
 

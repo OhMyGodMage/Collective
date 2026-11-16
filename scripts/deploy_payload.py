@@ -3,6 +3,9 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path, PurePosixPath
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from versioning import is_valid_version
 import stat
 
 NATIVE_MANIFEST = "native-build-manifest.json"
@@ -108,7 +111,7 @@ def load_release_metadata(source_root: Path) -> tuple[dict, dict]:
     if not isinstance(release, dict) or not isinstance(native, dict):
         fail("release metadata or native build manifest is malformed")
     version, commit = str(release.get("version", "")).strip(), str(native.get("sourceCommit", "")).strip()
-    if not version or len(commit) != 40 or any(c not in "0123456789abcdef" for c in commit.lower()):
+    if not is_valid_version(version) or len(commit) != 40 or any(c not in "0123456789abcdef" for c in commit.lower()):
         fail("release version or native build sourceCommit is invalid")
     if native.get("releaseVersion") != version:
         fail("native build manifest releaseVersion does not match collective-release.json")

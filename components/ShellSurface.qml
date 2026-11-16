@@ -27,6 +27,7 @@ PanelWindow {
     // Stage lives in a sibling full-output overlay, but ShellSurface still needs
     // its modal lifetime so bar/search do not reappear mid-close animation.
     property bool stageOverlayActive: false
+    property bool windowSwitcherActive: false
     property real stageTransitionProgress: 0
     readonly property bool stageOwnsInput: root.stageOverlayActive
         || (!!stageController && stageController.outputName === screenName && stageController.visible)
@@ -38,10 +39,12 @@ PanelWindow {
     readonly property bool shellScreenshotSupported:
         !!root.compositor && root.compositor.supportsScreenshotBridge === true
     readonly property bool modalShellOwnsKeyboard:
-        (topDrawer.windowVisible || searchDrawer.open) && !root.stageOwnsInput
+        (topDrawer.windowVisible || searchDrawer.open) && !root.stageOwnsInput && !root.windowSwitcherActive
     property bool screenshotBridgeActive: false
 
     readonly property real shellMorphOpacity: {
+        if (root.windowSwitcherActive)
+            return 0
         if (!root.stageOwnsInput)
             return 1
         const p = Math.max(0, Math.min(1, Number(root.stageTransitionProgress || 0)))
@@ -122,10 +125,10 @@ PanelWindow {
 
     // Match the existing modal drawer policy: while Search is open, clicks outside
     // its visible shape are delivered to this shell surface rather than the client.
-    readonly property bool shellOutsideClickModal: topDrawer.windowVisible || searchDrawer.windowVisible
+    readonly property bool shellOutsideClickModal: topDrawer.windowVisible || searchDrawer.windowVisible || root.windowSwitcherActive
     // The independent Dock surface yields while any shell-owned modal surface
     // or Stage is active, preventing overlapping pointer/keyboard ownership.
-    readonly property bool dockSuppressed: root.stageOwnsInput || searchDrawer.windowVisible || topDrawer.windowVisible
+    readonly property bool dockSuppressed: root.stageOwnsInput || root.windowSwitcherActive || searchDrawer.windowVisible || topDrawer.windowVisible
 
     mask: Region {
         id: interactiveRegions
@@ -239,9 +242,11 @@ PanelWindow {
                 ? topDrawer.surfaceWidth + root.outlineWidth * 2 : 0
             height: topDrawer.windowVisible
                 ? topDrawer.surfaceHeight + root.outlineWidth * 2 : 0
-            group: root.outlineEnabled && topDrawer.windowVisible
+            group: root.outlineEnabled && topDrawer.windowVisible && topDrawer.activeKind !== "window"
                 ? outlineBlobGroup : null
             radius: topDrawer.bodyRadius + root.outlineWidth
+            topLeftRadius: 0
+            topRightRadius: 0
             deformScale: 0
         }
 
@@ -292,8 +297,10 @@ PanelWindow {
             radius: 14 + root.outlineWidth
             topLeftRadius: 0
             topRightRadius: 0
-            bottomLeftRadius: 14 + root.outlineWidth
-            bottomRightRadius: 14 + root.outlineWidth
+            bottomLeftRadius: topDrawer.windowVisible && topDrawer.activeKind === "window"
+                ? topDrawer.bodyRadius + root.outlineWidth : 14 + root.outlineWidth
+            bottomRightRadius: topDrawer.windowVisible && topDrawer.activeKind === "window"
+                ? topDrawer.bodyRadius + root.outlineWidth : 14 + root.outlineWidth
             deformScale: 0
         }
         BlobRect {
@@ -374,17 +381,29 @@ PanelWindow {
             x: bar.centerZoneX - 4
             y: root.zoneAttachmentY
             width: bar.centerZoneWidth + 8
-            height: bar.centerZoneActive ? root.visualZoneHeight : 0
+            // When the Window drawer is open, this is one continuous material
+            // shape: the center shelf grows downward to the drawer's bottom.
+            // Avoid joining two independently softened SDF edges at the seam.
+            height: bar.centerZoneActive
+                ? (topDrawer.windowVisible && topDrawer.activeKind === "window"
+                    ? Math.max(root.visualZoneHeight, topDrawer.bodyY + topDrawer.bodyHeight - y)
+                    : root.visualZoneHeight)
+                : 0
             group: height > 0 ? blobGroup : null
             radius: 14
             topLeftRadius: 0
             topRightRadius: 0
-            bottomLeftRadius: 14
-            bottomRightRadius: 14
+            bottomLeftRadius: topDrawer.windowVisible && topDrawer.activeKind === "window"
+                ? topDrawer.bodyRadius : 14
+            bottomRightRadius: topDrawer.windowVisible && topDrawer.activeKind === "window"
+                ? topDrawer.bodyRadius : 14
             deformScale: 0
             stiffness: root.settings ? root.settings.blobStiffness : 200
             damping: root.settings ? root.settings.blobDamping : 16
-            Behavior on height { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
+            Behavior on height {
+                enabled: !(topDrawer.windowVisible && topDrawer.activeKind === "window")
+                NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic }
+            }
             Behavior on x { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
             Behavior on width { NumberAnimation { duration: bar.motion.spatial; easing.type: Easing.OutCubic } }
         }
@@ -414,8 +433,12 @@ PanelWindow {
             y: topDrawer.surfaceY
             width: topDrawer.windowVisible ? topDrawer.surfaceWidth : 0
             height: topDrawer.windowVisible ? topDrawer.surfaceHeight : 0
-            group: topDrawer.windowVisible ? blobGroup : null
+            // Keep the BlobRect geometry alive because PopoutHost consumes its
+            // deformation matrix, but render no second shape for Window.
+            group: topDrawer.windowVisible && topDrawer.activeKind !== "window" ? blobGroup : null
             radius: topDrawer.bodyRadius
+            topLeftRadius: 0
+            topRightRadius: 0
             // v3.8.25-r2: keep shared SDF morphing, but do not apply a second
             // per-shape velocity/shear transform to the edge-attached top drawer.
             // topDrawer.deformationMatrix therefore remains identity while the
@@ -509,7 +532,7 @@ PanelWindow {
     MouseArea {
         id: drawerDismissArea
         anchors.fill: parent
-        enabled: topDrawer.windowVisible && !root.stageOwnsInput
+        enabled: topDrawer.windowVisible && !root.stageOwnsInput && !root.windowSwitcherActive
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
 
         onPressed: event => {
@@ -525,7 +548,7 @@ PanelWindow {
 
     Collective.Bar {
         id: bar
-        enabled: !root.stageOwnsInput
+        enabled: !root.stageOwnsInput && !root.windowSwitcherActive
         opacity: root.shellMorphOpacity
         x: 0
         y: 0
@@ -572,7 +595,7 @@ PanelWindow {
         id: searchOutsideDismiss
         anchors.fill: parent
         z: -1
-        visible: searchDrawer.windowVisible && !topDrawer.windowVisible && !root.stageOwnsInput
+        visible: searchDrawer.windowVisible && !topDrawer.windowVisible && !root.stageOwnsInput && !root.windowSwitcherActive
         enabled: visible
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
         onClicked: searchDrawer.closeDrawer()
@@ -580,11 +603,18 @@ PanelWindow {
 
     SearchDrawer {
         id: searchDrawer
-        enabled: !root.stageOwnsInput
+        enabled: !root.stageOwnsInput && !root.windowSwitcherActive
         opacity: root.shellMorphOpacity
         theme: bar
         topDrawer: topDrawer
         deformationMatrix: searchBlob.deformMatrix
+    }
+
+    onWindowSwitcherActiveChanged: {
+        if (root.windowSwitcherActive) {
+            topDrawer.closeHost()
+            searchDrawer.closeDrawer()
+        }
     }
 
     Connections {

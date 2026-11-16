@@ -19,10 +19,13 @@ PanelWindow {
     property bool groupsOpen: false
     property string selectedCategory: "All"
     property bool pointerInside: false
-    property bool edgeHovered: false
     property bool dragging: false
     property int lastDragTarget: -1
     property real pointerX: -10000
+    property real pointerY: -10000
+    readonly property bool pointerOverDock: root.pointerInside
+        && root.pointerY >= root.dockY
+        && root.pointerY <= root.dockY + root.dockHeight
     property real baseIconSize: 38
     readonly property real basePitch: Math.max(24, Math.min(52,
         (root.width - 120) / Math.max(1, root.visibleApps.length) - 13))
@@ -35,8 +38,11 @@ PanelWindow {
 
     readonly property bool autoHidden: hideTimerTriggered
     property bool hideTimerTriggered: false
+    // 20px total glass inset + the 40px app-menu target + the icon pitches.
+    // Keep the shell's right edge tight to the menu instead of reserving an
+    // additional empty tail after it.
     readonly property real dockWidth: Math.max(108, Math.min(root.width - 32,
-        64 + root.visibleApps.length * (root.basePitch + (root.pointerInside ? 12 : 0))))
+        60 + root.visibleApps.length * root.basePitch))
     readonly property real dockX: (root.width - root.dockWidth) / 2
     readonly property real popoutWidth: Math.min(root.width - 32, Math.max(340, Math.min(620, root.catalogue.length * 52)))
     readonly property real popoutX: (root.width - root.popoutWidth) / 2
@@ -157,15 +163,14 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
 
-    // Only the dock and (when open) its compact app-group panel accept input.
-    // When hidden, a two-pixel bottom-edge target remains for reveal.
+    // The reveal hitbox follows the dock's horizontal footprint and extends
+    // from its resting position to the screen edge below it. This remains
+    // stable while the dock animates out of view.
     mask: Region {
-        // The dock is the base input region. The app shelf is unioned into it
-        // only while open, leaving the space between them click-through.
-        x: root.autoHidden ? 0 : root.dockX
-        y: root.autoHidden ? root.height - 2 : root.dockY
-        width: root.autoHidden ? root.width : root.dockWidth
-        height: root.autoHidden ? 2 : root.dockHeight
+        x: root.dockX
+        y: root.dockY
+        width: root.dockWidth
+        height: Math.max(0, root.height - root.dockY)
 
         Region {
             x: root.popoutX
@@ -300,7 +305,7 @@ PanelWindow {
 
     Timer {
         id: hideTimer
-        interval: 2600
+        interval: 320
         repeat: false
         onTriggered: root.beginIdleHide()
     }
@@ -343,13 +348,19 @@ PanelWindow {
             id: dockHover
             onHoveredChanged: {
                 root.pointerInside = hovered
-                if (hovered)
+                if (hovered) {
+                    root.pointerX = point.position.x
+                    root.pointerY = point.position.y + dockContent.y
                     root.reveal()
-                else if (!root.groupsOpen)
+                } else if (!root.groupsOpen) {
                     hideTimer.restart()
+                }
             }
             onPointChanged: {
                 root.pointerX = point.position.x
+                // dockContent translates while hidden; restore panel-local Y
+                // before comparing against the dock's fixed geometry.
+                root.pointerY = point.position.y + dockContent.y
                 root.reveal()
             }
         }
@@ -407,50 +418,6 @@ PanelWindow {
             spacing: 0
             Behavior on x { NumberAnimation { duration: root.motionSpatial; easing.type: Easing.OutCubic } }
 
-            Item {
-                id: appMenuButton
-                width: 40
-                height: dockRow.height
-
-                Grid {
-                    anchors.centerIn: parent
-                    columns: 3
-                    spacing: 3
-                    Repeater {
-                        model: 9
-                        delegate: Rectangle {
-                            width: 3
-                            height: 3
-                            radius: 1.5
-                            color: root.foreground
-                            opacity: 0.88
-                        }
-                    }
-                }
-
-                Rectangle {
-                    anchors.right: parent.right
-                    anchors.rightMargin: 3
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 1
-                    height: 38
-                    color: Qt.rgba(root.glassEdge.r, root.glassEdge.g, root.glassEdge.b, 0.22)
-                }
-
-                TapHandler {
-                    acceptedButtons: Qt.LeftButton
-                    onTapped: {
-                        root.groupsOpen = !root.groupsOpen
-                        if (root.groupsOpen) {
-                            root.selectedCategory = "All"
-                            root.reveal()
-                        } else {
-                            hideTimer.restart()
-                        }
-                    }
-                }
-            }
-
             Repeater {
                 id: appRepeater
                 model: root.visibleApps
@@ -461,15 +428,15 @@ PanelWindow {
                     required property var modelData
                     // Use the unexpanded pitch center: reading width here feeds the hover-driven width binding back into itself.
                     property real distance: Math.abs((dockRow.x + appDelegate.x + root.basePitch / 2) - root.pointerX)
-                    property real influence: root.pointerInside
-                        ? Math.exp(-Math.pow(distance / 62, 2)) : 0
-                    property real iconScale: 1 + 0.68 * influence
-                    width: root.basePitch + 12 * influence
+                    property real influence: root.pointerOverDock
+                        ? Math.exp(-Math.pow(distance / Math.max(16, root.basePitch * 0.62), 2)) : 0
+                    property real iconScale: 1 + 0.62 * influence
+                    readonly property bool directlyHovered: root.pointerOverDock
+                        && distance <= root.basePitch / 2
+                    // Keep the dock's footprint fixed; magnification scales
+                    // the icon inside its slot without pushing the app menu away.
+                    width: root.basePitch
                     height: dockRow.height
-
-                    Behavior on width {
-                        NumberAnimation { duration: root.motionFast; easing.type: Easing.OutCubic }
-                    }
 
                     Item {
                         id: iconSlot
@@ -523,8 +490,11 @@ PanelWindow {
                         font.weight: Font.DemiBold
                         horizontalAlignment: Text.AlignHCenter
                         elide: Text.ElideRight
-                        visible: appDelegate.influence > 0.35
-                        opacity: Math.min(1, appDelegate.influence * 1.8)
+                        visible: appDelegate.directlyHovered
+                        opacity: appDelegate.directlyHovered ? 1 : 0
+                        Behavior on opacity {
+                            NumberAnimation { duration: root.motionFast; easing.type: Easing.OutCubic }
+                        }
                     }
 
                     TapHandler {
@@ -568,6 +538,54 @@ PanelWindow {
                     }
                 }
             }
+            Item {
+                id: appMenuButton
+                width: 40
+                height: dockRow.height
+                // Keep the original button size while tightening its visual gap to the apps.
+                property real visualOffset: -4
+                property real distance: Math.abs((dockRow.x + x + width / 2 + visualOffset) - root.pointerX)
+                property real influence: root.pointerOverDock
+                    ? Math.exp(-Math.pow(distance / Math.max(16, root.basePitch * 0.62), 2)) : 0
+                property real iconScale: 1 + 0.62 * influence
+
+                Grid {
+                    anchors.centerIn: parent
+                    anchors.horizontalCenterOffset: appMenuButton.visualOffset
+                    scale: appMenuButton.iconScale
+                    transformOrigin: Item.Bottom
+                    Behavior on scale {
+                        NumberAnimation { duration: root.motionFast; easing.type: Easing.OutCubic }
+                    }
+                    columns: 3
+                    spacing: 3
+                    Repeater {
+                        model: 9
+                        delegate: Rectangle {
+                            width: 3.5
+                            height: 3.5
+                            radius: 1.75
+                            color: root.foreground
+                            opacity: 0.88
+                        }
+                    }
+                }
+
+                TapHandler {
+                    acceptedButtons: Qt.LeftButton
+                    onTapped: {
+                        root.groupsOpen = !root.groupsOpen
+                        if (root.groupsOpen) {
+                            root.selectedCategory = "All"
+                            root.reveal()
+                        } else {
+                            hideTimer.restart()
+                        }
+                    }
+                }
+            }
+
+
 
         }
 
@@ -739,19 +757,4 @@ PanelWindow {
         }
     }
 
-    Item {
-        id: edgeReveal
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        height: 2
-        visible: root.autoHidden
-        HoverHandler {
-            onHoveredChanged: {
-                root.edgeHovered = hovered
-                if (hovered)
-                    root.reveal()
-            }
-        }
-    }
 }

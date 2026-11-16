@@ -18,6 +18,7 @@ Item {
         screenName: root.wallpaperPaletteScreenName
         passive: true
     }
+    readonly property var wallpaperPalette: moduleWallpaperPalette
     property var compositor
     property var quickSettings
     property var stats
@@ -62,7 +63,7 @@ Item {
 
     readonly property string activeDrawerKind: root.popoutHost && root.popoutHost.windowVisible
         ? String(root.popoutHost.activeKind || "") : ""
-    readonly property bool leftZonePinned: ["terminal", "storage", "system", "connectivity", "profile"].indexOf(root.activeDrawerKind) >= 0
+    readonly property bool leftZonePinned: ["theme", "storage", "system", "connectivity", "profile"].indexOf(root.activeDrawerKind) >= 0
     readonly property bool centerZonePinned: ["calendar", "window"].indexOf(root.activeDrawerKind) >= 0
     readonly property bool rightZonePinned: ["media", "audio"].indexOf(root.activeDrawerKind) >= 0
 
@@ -290,7 +291,7 @@ Item {
     function openConnectivity() { if (popoutHost) popoutHost.open("connectivity", connectivityModule) }
     function openAudio() { if (popoutHost) popoutHost.open("audio", audioModule) }
     function openMedia() { if (popoutHost) popoutHost.open("media", mediaModule) }
-    function openWindow() { if (popoutHost) popoutHost.open("window", windowTitle) }
+    function openWindow() { if (popoutHost) popoutHost.toggle("window", centerModules) }
     function openHub() { if (popoutHost) popoutHost.open("hub", cornerHub) }
     function openStage(experience, origin, context) {
         if (!stageController) return
@@ -401,7 +402,8 @@ Item {
     readonly property color border: root.settings ? root.settings.borderColor : "#ffffff"
     readonly property color borderStrong: root.border
 
-    readonly property color accent: root.border
+    readonly property color accent: root.wallpaperAwareModules
+        ? moduleWallpaperPalette.wallpaperPrimary : root.goldLight
     readonly property color accentLight: root.withAlpha(root.accent, 0.82)
     readonly property color accentSoft: root.withAlpha(root.accent, 0.13)
     readonly property color accentHover: root.withAlpha(root.accent, 0.09)
@@ -485,7 +487,7 @@ Item {
             NumberAnimation { duration: root.motion.effects; easing.type: Easing.OutCubic }
         }
 
-        Terminal { barTheme: root; popoutHost: root.popoutHost }
+        ThemeStudio { barTheme: root; popoutHost: root.popoutHost }
         Storage { barTheme: root; stats: root.stats; popoutHost: root.popoutHost }
         SystemMonitor { barTheme: root; stats: root.stats; popoutHost: root.popoutHost }
         Connectivity {
@@ -511,6 +513,8 @@ Item {
             NumberAnimation { duration: root.motion.standard; easing.type: Easing.OutCubic }
         }
         spacing: root.moduleGap
+        width: implicitWidth
+        height: implicitHeight
 
         Clock { id: centerClock; barTheme: root; popoutHost: root.popoutHost }
         WindowTitle {
