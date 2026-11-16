@@ -1258,8 +1258,8 @@ if DEFAULTS.is_file():
         raise SystemExit("default Focus mode compatibility settings are not safe/off")
 else:
     for fragment in [
-        'property string accentColor: "#c1a36a"',
-        'property string accentStrongColor: "#a88a55"',
+        'property string accentColor: "#f2c96d"',
+        'property string accentStrongColor: "#bd8d36"',
         'property string sceneMode: "normal"',
         'property bool focusModeEnabled: false',
         'property bool focusRestoreDnd: false',
