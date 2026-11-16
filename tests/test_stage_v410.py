@@ -3186,6 +3186,7 @@ def test_v41635_frame_attached_module_drawers():
     assert edge_safety == 6
     assert drawer_side_margin - edge_safety == 12
 
+
 def test_release_audit_settings_defaults_match_settings_qml():
     audit = read("scripts/release-audit.py")
     settings = read("services/Settings.qml")
@@ -3197,8 +3198,14 @@ def test_release_audit_settings_defaults_match_settings_qml():
     ]:
         assert fragment in settings
         assert fragment in audit
+    for fragment in [
+        'appearance.get("accent", "").lower() != "#f2c96d"',
+        'appearance.get("accentStrong", "").lower() != "#bd8d36"',
+    ]:
+        assert fragment in audit
     for retired in ['"#c1a36a"', '"#a88a55"']:
         assert retired not in audit
+
 
 def test_release_audit_connectivity_guards_match_current_routing():
     audit = read("scripts/release-audit.py")
