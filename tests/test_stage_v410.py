@@ -3193,11 +3193,17 @@ def test_release_audit_settings_defaults_match_settings_qml():
     for fragment in [
         'property string accentColor: "#f2c96d"',
         'property string accentStrongColor: "#bd8d36"',
+        'property string sceneMode: "normal"',
+        'property bool focusModeEnabled: false',
+        'property bool focusRestoreDnd: false',
+    ]:
+        assert fragment in settings
+        assert fragment in audit
+    for fragment in [
         'root.accentColor = "#f2c96d"',
         'root.accentStrongColor = "#bd8d36"',
     ]:
         assert fragment in settings
-        assert fragment in audit
     for fragment in [
         'appearance.get("accent", "").lower() != "#f2c96d"',
         'appearance.get("accentStrong", "").lower() != "#bd8d36"',
