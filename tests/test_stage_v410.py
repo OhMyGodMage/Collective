@@ -3199,3 +3199,17 @@ def test_release_audit_settings_defaults_match_settings_qml():
         assert fragment in audit
     for retired in ['"#c1a36a"', '"#a88a55"']:
         assert retired not in audit
+
+def test_release_audit_connectivity_guards_match_current_routing():
+    audit = read("scripts/release-audit.py")
+    popout = read("components/PopoutHost.qml")
+    hub = read("panels/HubPanel.qml")
+    bar = read("Bar.qml")
+    assert 'kind === "connectivity" ? 390' in audit
+    assert 'kind === "connectivity" ? 390' in popout
+    assert 'root.theme.quickSettings ? root.theme.quickSettings.connectionType' in audit
+    assert 'root.theme.quickSettings ? root.theme.quickSettings.connectionType' in hub
+    assert 'root.theme.quickSettings ? root.theme.quickSettings.networkIcon' in hub
+    assert "Connectivity {" in bar
+    assert 'kind === "connectivity" ? 432' not in audit
+    assert "root.theme.openConnectivity()" not in audit
