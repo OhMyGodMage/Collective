@@ -1392,7 +1392,7 @@ for rel, fragments in checks.items():
             raise SystemExit(f"connectivity guard missing in {rel}: {fragment}")
     if rel.endswith('.qml') and re.search(r'\.(pair|forget|startDiscovery)\(', source):
         raise SystemExit(f"pairing/discovery exceeded release scope: {rel}")
-if 'ConnectivityPanel {' not in popout or 'kind === "connectivity" ? 432' not in popout:
+if 'ConnectivityPanel {' not in popout or 'kind === "connectivity" ? 390' not in popout:
     raise SystemExit("Connectivity is not routed through the unified drawer host")
 if not bar.index('SystemMonitor {') < bar.index('Connectivity {') < bar.index('PowerProfile {') < bar.index('id: rightModules'):
     raise SystemExit("required order: System -> Connectivity -> Power Profiles")
@@ -1400,8 +1400,9 @@ if 'QuickSettingsState { id: quickSettingsState }' not in (ROOT / 'shell.qml').r
     raise SystemExit("Quick Settings lacks a single shell-owned service")
 if 'quickSettings: root.quickSettings' not in shell_surface:
     raise SystemExit("Quick Settings is not passed through ShellSurface")
-if 'root.theme.openConnectivity()' not in hub:
-    raise SystemExit("Hub Connectivity shortcut is missing")
+if 'root.theme.quickSettings ? root.theme.quickSettings.connectionType' not in hub \
+        or 'root.theme.quickSettings ? root.theme.quickSettings.networkIcon' not in hub:
+    raise SystemExit("Hub network status summary is missing")
 scene_body = scene_controller[scene_controller.index('function setScene('):scene_controller.index('Connections {')]
 if re.search(r'toggleWifi|toggleBluetooth|set-wifi|set-bluetooth|setProfile|powerprofilesctl', scene_body):
     raise SystemExit("Scene Engine must not change radio/performance state")
