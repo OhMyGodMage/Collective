@@ -118,6 +118,19 @@ def test_release_audit_drawer_geometry_guards_match_popout_host():
         assert fragment in audit
         assert fragment in popout
 
+    for fragment in [
+        'readonly property real rawFinalPanelX: root.activeKind === "window"',
+        'readonly property bool leftRailClamped: root.rawFinalPanelX <= root.sideMargin',
+        'readonly property bool rightRailClamped: root.activeKind === "media"',
+        'readonly property real finalPanelX: root.activeKind === "window"',
+        ': root.activeKind === "hub" || root.leftRailClamped',
+        '? root.edgeSafetyMargin',
+        'readonly property real bodyX: root.activeKind === "window"',
+        ': root.collapsedX + (root.finalPanelX - root.collapsedX) * root.morph',
+    ]:
+        assert fragment in audit
+        assert fragment in popout
+
 
 def test_stage_keyboard_routes_home_diorama_game_music_timeline_recorder_observatory_with_text_fallback():
     source = read("components/stage/StageCanvas.qml")
