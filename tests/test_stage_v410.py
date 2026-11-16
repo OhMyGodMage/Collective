@@ -3216,6 +3216,30 @@ def test_release_audit_settings_defaults_match_settings_qml():
         assert retired not in audit
 
 
+def test_release_audit_window_controls_match_current_routing():
+    audit = read("scripts/release-audit.py")
+    window = read("modules/WindowTitle.qml")
+    bar = read("Bar.qml")
+    popout = read("components/PopoutHost.qml")
+    for fragment in [
+        'onClicked: if (!stageHold.consumed && root.barTheme) root.barTheme.openWindow()',
+        "property var popoutHost",
+    ]:
+        assert fragment in window
+        assert fragment in audit
+    for fragment in [
+        'function openWindow() { if (popoutHost) popoutHost.toggle("window", centerModules) }',
+        "WindowTitle {",
+    ]:
+        assert fragment in bar
+        assert fragment in audit
+    assert bar.count("WindowTitle {") == 1
+    for fragment in ["WindowPanel {", 'visible: root.activeKind === "window"']:
+        assert fragment in popout
+        assert fragment in audit
+    assert 'toggle("window", root)' not in audit
+
+
 def test_release_audit_connectivity_guards_match_current_routing():
     audit = read("scripts/release-audit.py")
     popout = read("components/PopoutHost.qml")
