@@ -94,6 +94,15 @@ def test_stage_integration_entry_points_are_explicit():
     assert 'Start in Diorama' in lab
 
 
+def test_release_audit_uses_audit_baseline_for_historical_source_contracts():
+    audit = read("scripts/release-audit.py")
+    assert 'audit_version = manifest_current.get("auditBaseline", release_version)' in audit
+    for name in ("manifest_v4101", "manifest_v4102", "manifest_v4103",
+                 "manifest_v4104", "manifest_v4105", "manifest_v4106"):
+        assert f'{name}.get("auditBaseline")' in audit
+        assert f'{name}.get("version")' not in audit
+
+
 def test_stage_keyboard_routes_home_diorama_game_music_timeline_recorder_observatory_with_text_fallback():
     source = read("components/stage/StageCanvas.qml")
     for key, text, experience in [
