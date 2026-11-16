@@ -47,6 +47,15 @@ QtObject {
     readonly property color materialStatusColor: "#130714"
     readonly property real frameStrength: 0
     readonly property real materialStrength: 0
+    readonly property bool configWriting: false
+
+    // Match the production WallpaperPalette public API. The UI harness disables
+    // wallpaper extraction, but Theme Studio still binds to these members.
+    function adjustmentValue(group, channel) { return 0 }
+    function setAdjustment(group, channel, value, persist) { return true }
+    function setStrength(group, value, persist) { return true }
+    function setEnabled(value) { return true }
+    function resetAdjustments() { return true }
 }
 ''')
 errors = []
