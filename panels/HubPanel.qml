@@ -123,30 +123,35 @@ DrawerPage {
                 : parent.hovered ? root.theme.drawer.muted : root.theme.drawer.outline
         }
 
-        contentItem: Row {
-            spacing: 10
-
+        contentItem: Item {
             Text {
+                anchors.left: parent.left
+                anchors.leftMargin: 14
+                anchors.verticalCenter: parent.verticalCenter
                 text: ""
                 color: root.theme.drawer.text
                 font.family: root.theme.drawer.iconFont
                 font.pixelSize: 18
-                anchors.verticalCenter: parent.verticalCenter
             }
 
             Text {
+                anchors.centerIn: parent
+                width: Math.max(0, parent.width - 96)
+                height: parent.height
                 text: root.hubAnimationPath.length > 0 ? "Change Hub GIF" : "Choose Hub GIF"
                 color: root.theme.drawer.text
                 font.family: root.theme.drawer.labelFont
                 font.pixelSize: 12
+                horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
-                width: Math.max(0, parent.width - 78)
                 elide: Text.ElideRight
             }
 
             AbstractButton {
                 width: 30
                 height: 30
+                anchors.right: parent.right
+                anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
                 enabled: root.hubAnimationPath.length > 0
                     && !!root.theme.settings && !root.theme.settings.settingsWriting
