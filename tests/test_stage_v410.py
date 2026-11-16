@@ -97,8 +97,14 @@ def test_stage_integration_entry_points_are_explicit():
 def test_release_audit_uses_audit_baseline_for_historical_source_contracts():
     audit = read("scripts/release-audit.py")
     assert 'audit_version = manifest_current.get("auditBaseline", release_version)' in audit
-    for name in ("manifest_v4101", "manifest_v4102", "manifest_v4103",
-                 "manifest_v4104", "manifest_v4105", "manifest_v4106"):
+    for name in (
+        "manifest_v4101", "manifest_v4102", "manifest_v4103",
+        "manifest_v4104", "manifest_v4105", "manifest_v4106",
+        "manifest_v4107", "manifest_v4108", "manifest_v4109",
+        "manifest_v4110", "manifest_v4111", "manifest_v4120",
+        "manifest_v4130", "manifest_v4140", "manifest_v4141",
+        "manifest_v41635", "manifest_v41636",
+    ):
         assert f'{name}.get("auditBaseline")' in audit
         assert f'{name}.get("version")' not in audit
 
@@ -3214,6 +3220,54 @@ def test_release_audit_settings_defaults_match_settings_qml():
         assert fragment in audit
     for retired in ['"#c1a36a"', '"#a88a55"']:
         assert retired not in audit
+
+
+def test_release_audit_retained_baseline_contracts_match_current_sources():
+    audit = read("scripts/release-audit.py")
+    youtube = read("scripts/youtube-context.py")
+    popout = read("components/PopoutHost.qml")
+    picker = read("components/WallpaperPickerOverlay.qml")
+
+    for fragment in [
+        "def fetch_source(",
+        "def normalized_count(",
+        "reported_gap",
+        "truncated_by_cap",
+        "count_consistent",
+        "termination = \"cap\" if truncated_by_cap else \"exhausted\" if exhausted else \"page_limit\"",
+    ]:
+        assert fragment in youtube
+        assert fragment in audit
+
+    for fragment in [
+        'readonly property real rawFinalPanelX: root.activeKind === "window"',
+        "readonly property bool leftRailClamped: root.rawFinalPanelX <= root.sideMargin",
+        'readonly property bool rightRailClamped: root.activeKind === "media"',
+        'readonly property real finalPanelX: root.activeKind === "window"',
+        ': root.activeKind === "hub" || root.leftRailClamped',
+        "? root.edgeSafetyMargin",
+        "? root.width - root.desiredWidth - root.edgeSafetyMargin",
+        ": root.rawFinalPanelX",
+        'readonly property real bodyX: root.activeKind === "window"',
+        ": root.collapsedX + (root.finalPanelX - root.collapsedX) * root.morph",
+        "readonly property bool edgeAttached: root.finalPanelX <= root.sideMargin + root.edgeSafetyMargin",
+    ]:
+        assert fragment in popout
+        assert fragment in audit
+    assert "readonly property real rawFinalPanelX: root.originCenter - root.desiredWidth / 2" not in audit
+    assert "v4.16.35: drawers that would previously clamp to the legacy 18px side" not in audit
+
+    for fragment in [
+        "root.theme.wallpaperCenterFrame",
+        "root.theme.wallpaperMaterialAt(0.5)",
+        "root.accentColor.r * 0.16 + root.surfaceColor.r * 0.06",
+        "root.accentColor.g * 0.16 + root.surfaceColor.g * 0.06",
+        "root.accentColor.b * 0.16 + root.surfaceColor.b * 0.06",
+        "root.preferredSelectionPath = completedPath",
+    ]:
+        assert fragment in picker
+        assert fragment in audit
+    assert 'manifest_v41636.get("auditBaseline") in {"4.17.3", "4.17.4"}' in audit
 
 
 def test_release_audit_window_controls_match_current_routing():
