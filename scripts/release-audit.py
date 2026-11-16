@@ -869,19 +869,19 @@ if "activeText: barTheme.goldLight" not in profile_module:
 
 popout = (ROOT / "components/PopoutHost.qml").read_text()
 for fragment in [
-    'kind === "theme" ? 420',
-    'kind === "theme" ? 680',
+    'kind === "theme" ? 400',
+    'kind === "theme" ? 640',
     "ThemeStudioPanel {",
     'activeKind === "theme"',
-    'kind === "media" ? 540',
-    'kind === "media" ? 680',
+    'kind === "media" ? 420',
+    'kind === "media" ? 620',
     "MediaPanel {",
     'activeKind === "media"',
     'kind === "window" ? 440',
-    'kind === "window" ? 560',
+    'kind === "window" ? 340',
     "WindowPanel {",
     'activeKind === "window"',
-    'kind === "audio" ? 720',
+    'kind === "audio" ? 640',
 ]:
     if fragment not in popout:
         raise SystemExit(f"drawer geometry/routing guard missing: {fragment}")
