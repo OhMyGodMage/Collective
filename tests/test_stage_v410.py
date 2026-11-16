@@ -103,6 +103,22 @@ def test_release_audit_uses_audit_baseline_for_historical_source_contracts():
         assert f'{name}.get("version")' not in audit
 
 
+def test_release_audit_drawer_geometry_guards_match_popout_host():
+    audit = read("scripts/release-audit.py")
+    popout = read("components/PopoutHost.qml")
+    for fragment in [
+        'kind === "theme" ? 400',
+        'kind === "theme" ? 640',
+        'kind === "media" ? 420',
+        'kind === "media" ? 620',
+        'kind === "window" ? 440',
+        'kind === "window" ? 340',
+        'kind === "audio" ? 640',
+    ]:
+        assert fragment in audit
+        assert fragment in popout
+
+
 def test_stage_keyboard_routes_home_diorama_game_music_timeline_recorder_observatory_with_text_fallback():
     source = read("components/stage/StageCanvas.qml")
     for key, text, experience in [
