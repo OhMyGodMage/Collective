@@ -15,7 +15,7 @@ import unittest
 
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 os.environ.setdefault('QT_QUICK_BACKEND', 'software')
-from PySide6.QtCore import QUrl, QObject, Qt, QPoint, QMetaObject, qInstallMessageHandler
+from PySide6.QtCore import QUrl, QObject, Qt, QPoint, QMetaObject
 from PySide6.QtGui import QGuiApplication, QFontDatabase
 from PySide6.QtQml import QQmlComponent
 from PySide6.QtQuick import QQuickView
@@ -51,13 +51,18 @@ QtObject {
 ''')
 errors = []
 
-def messages(kind, context, message):
-    if re.search(r'ReferenceError|TypeError|Cannot assign|Cannot read|is not a function|Binding loop|Unable to assign', message):
-        errors.append(message)
-    elif 'failed' in message.lower():
-        print(message)
+def collect_qml_warnings(warnings):
+    # QQmlEngine delivers warnings through its own thread-affine signal.
+    # A Python qInstallMessageHandler callback is process-global and may be
+    # invoked from Qt worker/render threads while Python is blocked in
+    # QQuickView.setSource(), creating a GIL deadlock.
+    for warning in warnings:
+        message = warning.toString()
+        if re.search(r'ReferenceError|TypeError|Cannot assign|Cannot read|is not a function|Binding loop|Unable to assign', message):
+            errors.append(message)
+        elif 'failed' in message.lower():
+            print(message)
 
-qInstallMessageHandler(messages)
 app = QGuiApplication.instance() or QGuiApplication([])
 
 
@@ -317,6 +322,7 @@ class UI(unittest.TestCase):
         path.write_text(self.harness_source(), encoding="utf-8")
         errors.clear()
         self.view = QQuickView()
+        self.view.engine().warnings.connect(collect_qml_warnings)
         self.view.setResizeMode(QQuickView.SizeRootObjectToView)
         for import_path in self.double_import_paths():
             self.view.engine().addImportPath(str(import_path))
