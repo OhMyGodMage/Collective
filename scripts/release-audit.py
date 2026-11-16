@@ -969,9 +969,21 @@ if "property real sceneProgress" not in depth or "property int depthIndex" not i
 drawer_page_scene = (ROOT / "components/DrawerPage.qml").read_text()
 if "property real sceneProgress" not in drawer_page_scene or "sceneStart.restart()" not in drawer_page_scene:
     raise SystemExit("drawer scene transition driver is missing")
-for fragment in ["property bool scrollFadeEnabled", "property bool scrollIndicatorEnabled", "GradientStop", 'color: "#ffffff"', "ScrollBar.AlwaysOff", "ScrollBar.AsNeeded"]:
+for fragment in [
+    "property bool scrollFadeEnabled",
+    "property bool scrollIndicatorEnabled",
+    "Flickable.VerticalFlick",
+    "interactive: root.visible && contentHeight > height",
+    "visible: root.scrollFadeEnabled && root.contentY > 0",
+    "GradientStop",
+    'color: "#ffffff"',
+    "visible: root.visible && root.enabled && root.scrollIndicatorEnabled && root.interactive",
+    "Behavior on y",
+]:
     if fragment not in drawer_page_scene:
         raise SystemExit(f"drawer scroll treatment is incomplete: {fragment}")
+if "ScrollBar." in drawer_page_scene:
+    raise SystemExit("drawer scroll treatment unexpectedly reverted to a Qt ScrollBar")
 wallpaper_palette = (ROOT / "services/WallpaperPalette.qml").read_text()
 for fragment in ["function adjustColor(color, group)", "function setAdjustment(group, channel, value, persist)", "function resetAdjustments()", "atomicWrites: true"]:
     if fragment not in wallpaper_palette:
