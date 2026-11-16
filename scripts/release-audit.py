@@ -1481,8 +1481,16 @@ for fragment in ["supportsToggleFullscreen", "supportsToggleFloating", "supports
         raise SystemExit(f"Window drawer facade action guard missing: {fragment}")
 if 'Quickshell.execDetached(["niri"' in window_panel:
     raise SystemExit("Window drawer bypasses the compositor facade")
-if 'toggle("window", root)' not in window or "property var popoutHost" not in window:
-    raise SystemExit("WindowTitle is not the single origin for Window controls")
+bar_window_controls = (ROOT / "Bar.qml").read_text()
+popout_window_controls = (ROOT / "components/PopoutHost.qml").read_text()
+if ('onClicked: if (!stageHold.consumed && root.barTheme) root.barTheme.openWindow()' not in window
+        or "property var popoutHost" not in window):
+    raise SystemExit("WindowTitle no longer forwards activation through the shared Bar entry point")
+if ('function openWindow() { if (popoutHost) popoutHost.toggle("window", centerModules) }' not in bar_window_controls
+        or bar_window_controls.count("WindowTitle {") != 1):
+    raise SystemExit("Window drawer must have one Bar-owned entry point")
+if "WindowPanel {" not in popout_window_controls or 'visible: root.activeKind === "window"' not in popout_window_controls:
+    raise SystemExit("Window drawer is not routed through the shared PopoutHost")
 
 search = (ROOT / "components/SearchDrawer.qml").read_text()
 for fragment in ["localActionResults(query)", 'provider: "collective"', "runShellAction(identifier)",
