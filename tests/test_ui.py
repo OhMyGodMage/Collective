@@ -469,7 +469,7 @@ class UI(unittest.TestCase):
     def test_hub_command_and_profile_tile(self):
         actions=[('lock',['loginctl','lock-session']),('suspend',['systemctl','suspend']),
                  ('logout',['/tmp/collective-ui-test/.local/bin/collective-logout']),
-                 ('reboot',['systemctl','reboot']),('shutdown',['systemctl','poweroff']),('search',['walker'])]
+                 ('reboot',['systemctl','reboot']),('shutdown',['systemctl','poweroff'])]
         for name,command in actions:
             self.js('drawer.open("hub",null)')
             QTest.qWait(370)

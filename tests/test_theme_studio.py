@@ -80,7 +80,7 @@ class ThemeStudioTests(unittest.TestCase):
         self.assertIn('root.activeKind === "window"\n        ? root.windowShelfX\n        : root.collapsedX + (root.finalPanelX - root.collapsedX) * root.morph', host)
         self.assertIn('root.activeKind === "window"\n        ? root.windowShelfWidth\n        : root.collapsedWidth + (root.desiredWidth - root.collapsedWidth) * root.morph', host)
         self.assertIn('readonly property real bodyWidth: root.activeKind === "window"', host)
-        self.assertIn("root.activeKind === \"window\"", surface)
+        self.assertIn('topDrawer.activeKind === "window"', surface)
         self.assertIn("topDrawer.bodyY + topDrawer.bodyHeight - y", surface)
         self.assertIn('group: topDrawer.windowVisible && topDrawer.activeKind !== "window" ? blobGroup : null', surface)
         self.assertIn('group: root.outlineEnabled && topDrawer.windowVisible && topDrawer.activeKind !== "window"\n                ? outlineBlobGroup : null', surface)

@@ -38,7 +38,7 @@ class HubAnimationTests(unittest.TestCase):
     def test_hub_menu_replaces_stage_shortcut_and_removes_quick_controls(self):
         panel = (ROOT / "panels/HubPanel.qml").read_text()
         self.assertIn("Choose Hub GIF", panel)
-        self.assertIn('text: "Selected: " + decodeURIComponent(root.hubAnimationPath.split("/").pop())', panel)
+        self.assertIn('text: root.hubAnimationPath.length > 0 ? "Change Hub GIF" : "Choose Hub GIF"', panel)
         self.assertIn('text: "↻"', panel)
         self.assertIn('Accessible.name: "Restore default planet"', panel)
         self.assertIn('text: ""', panel)

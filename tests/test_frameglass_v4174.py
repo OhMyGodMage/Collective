@@ -41,7 +41,7 @@ def test_saved_moments_use_existing_settings_writer_and_are_bounded():
 
 
 def test_manifest_declares_scenes_chapters_and_frame_preview_gate():
-    assert MANIFEST["version"] == "4.17.4"
+    assert MANIFEST["auditBaseline"] == "4.17.4"
     features = MANIFEST["features"]
     assert features["musicViewingScenes"] == 1
     assert features["musicFrameglassTimeline"] == 1
